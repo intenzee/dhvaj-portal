@@ -199,8 +199,8 @@ export const FIRM_CHECK_GROUPS: FirmCheckGroup[] = [
       },
       {
         key: FIRM_CHECK.teamOnlyAccess,
-        label: 'Strict access: people see only the clients and engagements assigned to them',
-        whenOff: "Everyone in an office sees that office's clients and engagements.",
+        label: 'Only the engagement team can open and work on an engagement',
+        whenOff: 'Anyone in the engagement’s office can work on it.',
       },
     ],
   },
