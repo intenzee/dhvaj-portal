@@ -15,11 +15,14 @@ export function EntityPicker({
   onChange,
   exclude,
   placeholder = 'Search clients by name or PAN…',
+  mine,
 }: {
   value: Picked | null;
   onChange: (v: Picked | null) => void;
   exclude: Set<string>;
   placeholder?: string;
+  /** Only clients I am partner/manager of (strict access). */
+  mine?: 'partner' | 'manager' | 'any';
 }): JSX.Element {
   const [term, setTerm] = useState('');
   const [debounced, setDebounced] = useState('');
@@ -31,9 +34,11 @@ export function EntityPicker({
   }, [term]);
 
   const q = useQuery({
-    queryKey: ['entities', 'pick', debounced],
+    queryKey: ['entities', 'pick', debounced, mine ?? ''],
     queryFn: () =>
-      apiFetch<Paginated<EntityRow>>(`/entities?search=${encodeURIComponent(debounced)}&limit=6`),
+      apiFetch<Paginated<EntityRow>>(
+        `/entities?search=${encodeURIComponent(debounced)}&limit=6${mine ? `&mine=${mine}` : ''}`,
+      ),
     enabled: debounced.length >= 2,
   });
 

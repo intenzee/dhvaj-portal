@@ -11,7 +11,6 @@ import {
   ENGAGEMENT_STATUS,
   ENGAGEMENT_STATUSES,
   FEATURE_FLAG,
-  PERMISSION,
   type EngagementKind,
   type Paginated,
   type EngagementStatus,
@@ -19,7 +18,8 @@ import {
 import { useFeatureFlags } from '@/lib/feature-flags';
 import { KIND_LABEL } from '@/lib/engagement-kinds';
 import { useAuth } from '@/lib/auth';
-import { can } from '@/lib/principal';
+import { useFirmChecks } from '@/lib/firm-checks';
+import { mayOpenEngagements } from '@/lib/client-access';
 import { apiFetch } from '@/lib/api';
 import { humanize } from '@/lib/format';
 import { servicesLabel, type EngagementRow } from '@/lib/types';
@@ -113,6 +113,7 @@ function EngagementsInner(): JSX.Element {
   const [offset, setOffset] = useState(0);
   const [startFresh, setStartFresh] = useState(false);
   const isMp = principal?.effectiveRole === 'managing_partner';
+  const checks = useFirmChecks();
   const [sections, setSectionsUrl] = useUrlSections();
   // The home panel's View all opens this page on my engagements only.
   const mine = params.get('mine') === 'true';
@@ -164,7 +165,7 @@ function EngagementsInner(): JSX.Element {
                 Start fresh
               </button>
             )}
-            {can(principal, PERMISSION.engagementCreate) && (
+            {mayOpenEngagements(principal, checks) && (
               <Link
                 href="/engagements/new"
                 className="inline-flex items-center gap-2 rounded-lg bg-primary-600 px-3.5 py-2 text-sm font-medium text-white hover:bg-primary-700"

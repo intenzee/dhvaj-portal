@@ -43,6 +43,7 @@ import { useAuth } from '@/lib/auth';
 import { FeeInput } from '@/components/billing/fee-input';
 import { can } from '@/lib/principal';
 import { useFirmChecks } from '@/lib/firm-checks';
+import { engagementClientScope } from '@/lib/client-access';
 import type { EmployeeRow, EngagementLeadRow, EntityDetail } from '@/lib/types';
 import { EntityPicker, type Picked } from '@/components/entity-picker';
 import { PageHeader, Card, CardBody, Button, Spinner, Badge } from '@/components/ui';
@@ -486,6 +487,7 @@ export function NewEngagementWizard(): JSX.Element {
                   setAcks([]);
                 }}
                 exclude={new Set()}
+                mine={engagementClientScope(principal, checks)}
               />
             </Field>
           )}

@@ -41,6 +41,8 @@ import { ChangePasswordModal } from './change-password-modal';
 import { NewQuickTaskModal } from './quick-tasks/new-quick-task-modal';
 import { QuickTaskInboxButton } from './quick-tasks/quick-task-inbox';
 import { ChatButton } from './chat/chat-button';
+import { mayOpenEngagements } from '@/lib/client-access';
+import { useFirmChecks } from '@/lib/firm-checks';
 import { NotificationGate } from './notification-gate';
 import { IdleSignOut } from './idle-sign-out';
 
@@ -382,7 +384,13 @@ function QuickCreate({
 }): JSX.Element | null {
   const [open, setOpen] = useState(false);
   const [composing, setComposing] = useState(false);
-  const actions = CREATE_ACTIONS.filter((a) => can(principal, a.permission));
+  const checks = useFirmChecks();
+  const actions = CREATE_ACTIONS.filter((a) =>
+    // Strict access: only a client's partner or manager opens engagements.
+    a.permission === PERMISSION.engagementCreate
+      ? mayOpenEngagements(principal, checks)
+      : can(principal, a.permission),
+  );
   // A quick task needs only an employee record to give it.
   const mayTask = !!principal.employeeId && can(principal, PERMISSION.notificationRead);
 
