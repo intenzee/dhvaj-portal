@@ -82,16 +82,16 @@ export interface ClientLeadFilters {
 
 // ── Review & sign-off readiness (engagement tab) ────────────────────────────
 
-export const SIGN_OFF_CHECK_STATUS = { ok: 'ok', warn: 'warn', block: 'block' } as const;
-export type SignOffCheckStatus = (typeof SIGN_OFF_CHECK_STATUS)[keyof typeof SIGN_OFF_CHECK_STATUS];
+export const ENGAGEMENT_SIGN_OFF_STATUS = { ok: 'ok', warn: 'warn', block: 'block' } as const;
+export type EngagementSignOffCheckStatus = (typeof ENGAGEMENT_SIGN_OFF_STATUS)[keyof typeof ENGAGEMENT_SIGN_OFF_STATUS];
 
 /** One line of the partner's "is everything filled in?" list. */
-export interface SignOffCheck {
+export interface EngagementSignOffCheck {
   /** Stable key, e.g. `open_tasks`, `review_points`, `client_items`, `filings`, `documents`, `time`, `team`, `invoice`. */
   key: string;
   label: string;
   /** `block` stops sign-off; `warn` is shown but does not stop it. */
-  status: SignOffCheckStatus;
+  status: EngagementSignOffCheckStatus;
   /** "3 tasks still open", "All 12 filings lodged". */
   detail: string;
   count?: number;
@@ -100,7 +100,7 @@ export interface SignOffCheck {
 }
 
 /** GET /engagements/:id/sign-off-readiness */
-export interface SignOffReadiness {
+export interface EngagementSignOffReadiness {
   engagementId: string;
   isSignedOff: boolean;
   signedOffByName: string | null;
@@ -111,5 +111,5 @@ export interface SignOffReadiness {
   canSignOff: boolean;
   /** The signed-in person is someone who may sign off here (EP, or a lead when the model allows). */
   isSigner: boolean;
-  checks: SignOffCheck[];
+  checks: EngagementSignOffCheck[];
 }
