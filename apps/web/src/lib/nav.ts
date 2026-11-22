@@ -62,6 +62,8 @@ export interface NavItem {
   practice?: boolean;
   /** With ff_work_links: folded into this My Work tab; the old route redirects (WF-106). */
   foldedInto?: string;
+  /** With ff_work_links: a folded item still kept in the sidebar for these roles (the route still redirects). */
+  keepFor?: RoleSlug[];
   /** With ff_work_links: a count pill read from `path` (`{ total }`), e.g. reviews waiting (WF-105). */
   badge?: { queryKey: readonly string[]; path: string };
   /** Shown only while this rollout flag is on (e.g. Today behind ff_today_view). */
@@ -228,6 +230,8 @@ export const NAV_SECTIONS: NavSection[] = [
         hint: 'Engagements waiting for a reviewer or a partner sign-off.',
         permission: PERMISSION.engagementRead,
         foldedInto: '/my-work?tab=to-review',
+        // Partners review and sign off: their queue keeps its own sidebar entry.
+        keepFor: [ROLE.partner, ROLE.managingPartner],
         ready: true,
       },
       {
@@ -613,7 +617,7 @@ function canSee(item: NavItem, principal: Principal | null, opts: NavOptions): b
   if (item.practice && isDeskOnly(principal)) return false;
   if (item.onlyFor && !holdsAny(principal, item.onlyFor)) return false;
   if (!opts.workLinks) return true;
-  if (item.foldedInto) return false;
+  if (item.foldedInto && !(item.keepFor && holdsAny(principal, item.keepFor))) return false;
   return !(item.hideFor && onlyIn(principal, item.hideFor));
 }
 

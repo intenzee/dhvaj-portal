@@ -1,11 +1,12 @@
 import { Body, Controller, Get, Param, ParseUUIDPipe, Post, Query } from '@nestjs/common';
 import { ApiOperation, ApiTags } from '@nestjs/swagger';
-import { PERMISSION, type Paginated } from '@hsdg/contracts';
+import { PERMISSION, type Paginated, type EngagementSignOffReadiness } from '@hsdg/contracts';
 import { CurrentPrincipal, RequirePermissions } from '../../auth/auth.decorators';
 import { rlsContextFromPrincipal, type Principal } from '../../auth/principal';
 import { PaginationQueryDto, paginate } from '../../../common/pagination/pagination.dto';
 import type { EngagementDetail } from '../engagements.types';
 import { EngagementReviewsService } from './engagement-reviews.service';
+import { SignOffReadinessService } from './sign-off-readiness.service';
 import type { ReviewRecord } from './reviews.types';
 import { RecordReviewDto } from './dto/record-review.dto';
 import { SignOffDto } from './dto/sign-off.dto';
@@ -20,7 +21,26 @@ import { SetReviewPlanDto } from './dto/set-review-plan.dto';
 @ApiTags('engagement-reviews')
 @Controller('engagements')
 export class EngagementReviewsController {
-  constructor(private readonly reviews: EngagementReviewsService) {}
+  constructor(
+    private readonly reviews: EngagementReviewsService,
+    private readonly readinessService: SignOffReadinessService,
+  ) {}
+
+  @Get(':id/sign-off-readiness')
+  @RequirePermissions(PERMISSION.engagementRead)
+  @ApiOperation({
+    summary: 'Is the engagement ready for sign-off?',
+    description:
+      "The partner's checklist: open tasks and review points block sign-off; client items, " +
+      'unlodged filings, no documents, no hours, no team and no invoice are warnings. Also ' +
+      'says whether the caller may sign off now.',
+  })
+  readiness(
+    @CurrentPrincipal() principal: Principal,
+    @Param('id', new ParseUUIDPipe()) id: string,
+  ): Promise<EngagementSignOffReadiness> {
+    return this.readinessService.readiness(rlsContextFromPrincipal(principal), id);
+  }
 
   @Get(':id/reviews')
   @RequirePermissions(PERMISSION.engagementRead)

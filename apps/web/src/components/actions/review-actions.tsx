@@ -15,7 +15,14 @@ import { Field, Select, Textarea } from '@/components/form';
  * Record a review or perform the terminal sign-off. Buttons show only for users
  * the server would accept (see engagementAbilities); the backend still enforces.
  */
-export function ReviewActions({ engagement }: { engagement: EngagementDetail }): JSX.Element | null {
+export function ReviewActions({
+  engagement,
+  signOffBlock,
+}: {
+  engagement: EngagementDetail;
+  /** Why sign-off is not possible yet (the Review & sign-off tab's blocking checks). */
+  signOffBlock?: string | null;
+}): JSX.Element | null {
   const qc = useQueryClient();
   const toast = useToast();
   const { principal } = useAuth();
@@ -24,6 +31,7 @@ export function ReviewActions({ engagement }: { engagement: EngagementDetail }):
   const [reviewType, setReviewType] = useState('manager_review');
   const [outcome, setOutcome] = useState('cleared');
   const [notes, setNotes] = useState('');
+  const [points, setPoints] = useState('');
 
   const invalidate = (): void => {
     qc.invalidateQueries({ queryKey: ['engagement', engagement.id] });
@@ -35,15 +43,23 @@ export function ReviewActions({ engagement }: { engagement: EngagementDetail }):
     mutationFn: () =>
       apiFetch(`/engagements/${engagement.id}/reviews`, {
         method: 'POST',
-        body: { reviewType, outcome, notes: notes.trim() || undefined, version: engagement.version },
+        body: {
+          reviewType,
+          outcome,
+          notes: notes.trim() || undefined,
+          reviewPoints: reviewPointsFrom(points),
+          version: engagement.version,
+        },
       }),
     onSuccess: () => {
       toast('Review recorded.');
       invalidate();
       setOpen(false);
       setNotes('');
+      setPoints('');
     },
-    onError: (err) => toast(err instanceof ApiError ? err.message : 'Review was rejected.', 'error'),
+    onError: (err) =>
+      toast(err instanceof ApiError ? err.message : 'Review was rejected.', 'error'),
   });
 
   const signOff = useMutation({
@@ -56,7 +72,8 @@ export function ReviewActions({ engagement }: { engagement: EngagementDetail }):
       toast('Engagement signed off.');
       invalidate();
     },
-    onError: (err) => toast(err instanceof ApiError ? err.message : 'Sign-off was rejected.', 'error'),
+    onError: (err) =>
+      toast(err instanceof ApiError ? err.message : 'Sign-off was rejected.', 'error'),
   });
 
   if (!abilities.canRecordReview) return null;
@@ -70,8 +87,12 @@ export function ReviewActions({ engagement }: { engagement: EngagementDetail }):
         {abilities.canSignOff && (
           <Button
             size="sm"
-            disabled={engagement.openReviewPointCount > 0 || signOff.isPending}
-            title={engagement.openReviewPointCount > 0 ? 'Resolve open review points first' : undefined}
+            disabled={engagement.openReviewPointCount > 0 || !!signOffBlock || signOff.isPending}
+            title={
+              engagement.openReviewPointCount > 0
+                ? 'Resolve open review points first'
+                : (signOffBlock ?? undefined)
+            }
             onClick={() => signOff.mutate()}
           >
             Sign off
@@ -118,10 +139,33 @@ export function ReviewActions({ engagement }: { engagement: EngagementDetail }):
             </Field>
           </div>
           <Field label="Notes">
-            <Textarea value={notes} onChange={(e) => setNotes(e.target.value)} placeholder="Optional notes…" />
+            <Textarea
+              value={notes}
+              onChange={(e) => setNotes(e.target.value)}
+              placeholder="Optional notes…"
+            />
+          </Field>
+          <Field
+            label="Review points"
+            hint="One per line. Each stays open until resolved and blocks sign-off."
+          >
+            <Textarea
+              value={points}
+              onChange={(e) => setPoints(e.target.value)}
+              placeholder="e.g. Reconcile the GSTR-2B difference for March"
+            />
           </Field>
         </div>
       </Modal>
     </>
   );
+}
+
+/** The modal's review points: one matter per non-blank line (none ⇒ omitted). Pure — tested. */
+export function reviewPointsFrom(text: string): { matter: string }[] | undefined {
+  const matters = text
+    .split('\n')
+    .map((l) => l.trim())
+    .filter(Boolean);
+  return matters.length ? matters.map((matter) => ({ matter })) : undefined;
 }

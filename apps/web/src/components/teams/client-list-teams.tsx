@@ -1,6 +1,6 @@
 'use client';
 
-import { useState } from 'react';
+import { useState, type ReactNode } from 'react';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import type { ColumnDef } from '@tanstack/react-table';
 import { UsersRound } from 'lucide-react';
@@ -23,7 +23,15 @@ const selectClass =
  * a few lines: the Team filter (a team, "My teams", "No team"), a Team column,
  * a select column and the bulk Assign team bar.
  */
-export function useClientListTeams(onFilterChange: () => void) {
+export function useClientListTeams(
+  onFilterChange: () => void,
+  opts: {
+    /** Rows are selectable for other bulk actions too (strict access: hand clients out). */
+    selectable?: boolean;
+    /** More buttons for the bulk bar, given the selected ids and a clear-selection callback. */
+    bulkActions?: (entityIds: string[], done: () => void) => ReactNode;
+  } = {},
+) {
   const { principal } = useAuth();
   const canRead = can(principal, PERMISSION.teamRead);
   const canManage = can(principal, PERMISSION.teamManage);
@@ -31,6 +39,7 @@ export function useClientListTeams(onFilterChange: () => void) {
   const [team, setTeam] = useState('');
   const [selected, setSelected] = useState<Set<string>>(new Set());
   const [assigning, setAssigning] = useState(false);
+  const canSelect = canManage || !!opts.selectable;
 
   const toggle = (id: string): void =>
     setSelected((s) => {
@@ -78,7 +87,7 @@ export function useClientListTeams(onFilterChange: () => void) {
       header: 'Team',
       cell: ({ row }) => row.original.team?.name ?? <span className="text-ink-faint">—</span>,
     };
-    return [...(canManage ? [select] : []), ...columns, ...(canRead ? [teamCol] : [])];
+    return [...(canSelect ? [select] : []), ...columns, ...(canRead ? [teamCol] : [])];
   };
 
   const filter = canRead ? (
@@ -103,14 +112,17 @@ export function useClientListTeams(onFilterChange: () => void) {
   ) : null;
 
   const bulkBar =
-    canManage && selected.size > 0 ? (
+    canSelect && selected.size > 0 ? (
       <div className="mb-3 flex flex-wrap items-center gap-3 rounded-lg border border-primary-200 bg-primary-50 px-4 py-2 text-sm text-primary-700">
         <span>
           {selected.size} client{selected.size === 1 ? '' : 's'} selected
         </span>
-        <Button size="sm" onClick={() => setAssigning(true)}>
-          <UsersRound className="h-4 w-4" /> Assign team
-        </Button>
+        {canManage && (
+          <Button size="sm" onClick={() => setAssigning(true)}>
+            <UsersRound className="h-4 w-4" /> Assign team
+          </Button>
+        )}
+        {opts.bulkActions?.([...selected], () => setSelected(new Set()))}
         <button
           type="button"
           className="text-xs hover:underline"

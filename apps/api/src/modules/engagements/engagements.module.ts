@@ -15,6 +15,7 @@ import { EngagementsController } from './engagements.controller';
 import { EngagementLifecycleService } from './lifecycle/engagement-lifecycle.service';
 import { EngagementWorkflowService } from './lifecycle/engagement-workflow.service';
 import { EngagementReviewsService } from './reviews/engagement-reviews.service';
+import { SignOffReadinessService } from './reviews/sign-off-readiness.service';
 import { EngagementReviewsController } from './reviews/engagement-reviews.controller';
 import { TimeTrackingService } from './time/time-tracking.service';
 import { TimeTrackingController } from './time/time-tracking.controller';
@@ -61,6 +62,7 @@ import { EngagementTabsController } from './tabs/engagement-tabs.controller';
     EngagementLifecycleService,
     EngagementWorkflowService,
     EngagementReviewsService,
+    SignOffReadinessService,
     TimeTrackingService,
     TimeAutoService,
     TimeCloserScheduler,
