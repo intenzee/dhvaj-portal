@@ -7,6 +7,7 @@ import { EntitiesService } from './entities.service';
 import { ClientMergeService } from './client-merge.service';
 import { BranchesService } from './branches.service';
 import { DataChecksService } from './data-checks.service';
+import { ClientLeadsService } from './client-leads.service';
 import { EntitiesController } from './entities.controller';
 import { EntityTypesController } from './entity-types.controller';
 import { IndustriesController } from './industries.controller';
@@ -24,7 +25,13 @@ import { StreamRegistrationController } from './stream-registration.controller';
     IndustriesController,
     StreamRegistrationController,
   ],
-  providers: [EntitiesService, ClientMergeService, BranchesService, DataChecksService],
+  providers: [
+    EntitiesService,
+    ClientMergeService,
+    BranchesService,
+    DataChecksService,
+    ClientLeadsService,
+  ],
   exports: [EntitiesService],
 })
 export class EntitiesModule {}

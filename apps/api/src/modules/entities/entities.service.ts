@@ -72,6 +72,7 @@ import type {
   RelationshipType,
   SecurityType,
   ClientTeamRef,
+  ClientLeadRef,
 } from '@hsdg/contracts';
 
 import { addressState, registrationState, stateMismatchError } from './registration-state';
@@ -82,7 +83,7 @@ const ENTITY_SUMMARY_COLS = `
   e.pan, e.status, e.legal_status, e.regulatory_profile_status, e.listing_status,
   e.current_accounting_framework, e.country_of_incorporation, e.client_id,
   e.group_id, e.incorporation_date, e.version, e.home_office_id,
-  e.entity_type_id, e.parent_entity_id, e.team_id`;
+  e.entity_type_id, e.parent_entity_id, e.team_id, e.client_partner_id, e.client_manager_id`;
 
 /**
  * The client's missing master items (§5/§27/§28) as a text[] of
@@ -124,7 +125,12 @@ const ENTITY_SUMMARY_SELECT = `
          (SELECT ec.full_name FROM hsdg.entity_contacts ec
             WHERE ec.entity_id = e.id AND ec.is_primary LIMIT 1) AS primary_contact_name,
          ${missingInfoSql('e', 'et.category')} AS missing_info,
-         hsdg.client_team_ref(e.team_id) AS team
+         hsdg.client_team_ref(e.team_id) AS team,
+         hsdg.employee_ref(e.client_partner_id) AS client_partner,
+         hsdg.employee_ref(e.client_manager_id) AS client_manager,
+         hsdg.ctx_is_business_firmwide() AS can_set_partner,
+         (hsdg.ctx_is_business_firmwide()
+           OR COALESCE(e.client_partner_id = hsdg.ctx_employee_id(), false)) AS can_set_manager
   FROM hsdg.entities e
   JOIN hsdg.entity_types et ON et.id = e.entity_type_id
   JOIN hsdg.offices o ON o.id = e.home_office_id`;
@@ -159,6 +165,10 @@ interface SummaryRow {
   missing_info: MissingInfoCode[];
   team_id: string | null;
   team: ClientTeamRef | null;
+  client_partner_id: string | null;
+  client_manager_id: string | null;
+  client_partner: ClientLeadRef | null;
+  client_manager: ClientLeadRef | null;
 }
 
 interface DetailRow extends SummaryRow {
@@ -174,6 +184,8 @@ interface DetailRow extends SummaryRow {
   act_export: boolean;
   act_ecommerce: boolean;
   act_regulated: boolean;
+  can_set_partner: boolean;
+  can_set_manager: boolean;
 }
 
 const num = (v: string | null): number | null => (v === null ? null : Number(v));
@@ -260,6 +272,25 @@ export class EntitiesService {
       params.push(filter.team);
       conditions.push(`e.team_id = $${params.length}`);
     }
+    if (filter.mine) {
+      const me = 'hsdg.ctx_employee_id()';
+      conditions.push(
+        filter.mine === 'partner'
+          ? `e.client_partner_id = ${me}`
+          : filter.mine === 'manager'
+            ? `e.client_manager_id = ${me}`
+            : `(e.client_partner_id = ${me} OR e.client_manager_id = ${me})`,
+      );
+    }
+    if (filter.clientPartnerId) {
+      params.push(filter.clientPartnerId);
+      conditions.push(`e.client_partner_id = $${params.length}`);
+    }
+    if (filter.clientManagerId) {
+      params.push(filter.clientManagerId);
+      conditions.push(`e.client_manager_id = $${params.length}`);
+    }
+    if (filter.noPartner) conditions.push('e.client_partner_id IS NULL');
     if (filter.section?.length) {
       // A client is in a section while it has a live engagement there.
       params.push(filter.section, CLOSED_ENGAGEMENT_STATUSES);
@@ -288,7 +319,9 @@ export class EntitiesService {
                    WHERE ec.entity_id = sub.id AND ec.is_primary LIMIT 1)
                   AS primary_contact_name,
                 ${missingInfoSql('sub', 'sub.type_category')} AS missing_info,
-                hsdg.client_team_ref(sub.team_id) AS team
+                hsdg.client_team_ref(sub.team_id) AS team,
+                hsdg.employee_ref(sub.client_partner_id) AS client_partner,
+                hsdg.employee_ref(sub.client_manager_id) AS client_manager
          FROM (
            SELECT ${ENTITY_SUMMARY_COLS}, o.code AS office_code,
                   et.slug AS type_slug, et.name AS type_name, et.category AS type_category,
@@ -1821,6 +1854,8 @@ export class EntitiesService {
 
     const detail: EntityDetail = {
       ...mapSummary(row),
+      canSetPartner: row.can_set_partner,
+      canSetManager: row.can_set_manager,
       roc: row.roc,
       authorisedCapital: num(row.authorised_capital),
       paidUpCapital: num(row.paid_up_capital),
@@ -2273,6 +2308,8 @@ function mapSummary(row: SummaryRow): EntitySummary {
     })),
     version: row.version,
     team: row.team ?? null,
+    clientPartner: row.client_partner ?? null,
+    clientManager: row.client_manager ?? null,
   };
 }
 

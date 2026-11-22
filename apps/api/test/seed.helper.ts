@@ -26,8 +26,9 @@ export async function seedIdentityFixtures(): Promise<{
     await client.query(seedSql);
     // The suites were written against the strict portal: every check on. A
     // suite testing the relaxed portal switches them off itself.
+    // Strict access (RBAC-1) came after them; its own suite switches it on.
     await client.query(`UPDATE hsdg.firm_settings SET strict_checks = $1::jsonb`, [
-      JSON.stringify(STRICT_FIRM_CHECKS),
+      JSON.stringify({ ...STRICT_FIRM_CHECKS, assigned_clients_only: false }),
     ]);
     const users = await client.query<{ email: string; id: string }>(
       'SELECT email::text AS email, id FROM hsdg.users',

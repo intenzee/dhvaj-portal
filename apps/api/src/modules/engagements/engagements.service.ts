@@ -15,6 +15,7 @@ import {
   OPEN_TASK_STATUSES,
   ROLE,
   STATUTORY_AUDIT_SERVICE_CODE,
+  isBusinessFirmwide,
   type EngagementKind,
   type EngagementStatus,
   type KycGate,
@@ -208,12 +209,33 @@ export class EngagementsService {
     opts: CreateEngagementOptions = {},
   ): Promise<EngagementDetail> {
     // The client must be one the caller can see (office or via engagement).
-    const entity = await client.query<{ id: string; home_office_id: string }>(
-      `SELECT id, home_office_id FROM hsdg.entities WHERE id = $1`,
+    const entity = await client.query<{
+      id: string;
+      home_office_id: string;
+      client_partner_id: string | null;
+      client_manager_id: string | null;
+    }>(
+      `SELECT id, home_office_id, client_partner_id, client_manager_id
+         FROM hsdg.entities WHERE id = $1`,
       [input.entityId],
     );
     if (!entity.rows[0]) {
       throw new BadRequestException('Entity not found or not accessible.');
+    }
+    // RBAC-1 · strict access: engagements are opened by the Managing Partner,
+    // an administrator, or the client's own partner or manager (RLS agrees).
+    const checks = await firmChecks(client);
+    if (
+      isStrict(checks, FIRM_CHECK.assignedClientsOnly) &&
+      !isBusinessFirmwide(ctx.role, ctx.roles)
+    ) {
+      const me = ctx.employeeId;
+      const row = entity.rows[0];
+      if (!me || (row.client_partner_id !== me && row.client_manager_id !== me)) {
+        throw new ForbiddenException(
+          "Only the client's partner or manager, the Managing Partner or an administrator can open an engagement for this client.",
+        );
+      }
     }
     const officeId = input.officeCode
       ? await this.resolveOfficeId(client, input.officeCode)
@@ -233,7 +255,6 @@ export class EngagementsService {
     // A non-partner creating an accepted engagement has no EP to default to;
     // say so plainly rather than letting the EP trigger fire. With the
     // engagement_partner_required check off it is accepted without one.
-    const checks = await firmChecks(client);
     if (
       epId === null &&
       isAccepted(input.status) &&
@@ -461,16 +482,19 @@ export class EngagementsService {
    * engagement is still open, its own Engagement Partner changes its manager
    * and team, and its Manager its team. RLS agrees: both are its leads.
    */
-  private assertMayChange(
+  private async assertMayChange(
+    client: PoolClient,
     ctx: RlsContext,
     e: EngagementDetail,
     canAssign: boolean,
     what: 'team' | 'manager',
-  ): void {
+  ): Promise<void> {
     if (canAssign) return;
     const me = ctx.employeeId;
-    const isEp = !!me && e.engagementPartnerId === me;
-    const isManager = !!me && e.engagementManagerId === me;
+    const lead = await this.clientLeadOn(client, e.entityId, me);
+    // RBAC-1: the client's partner acts as the EP, its manager as the manager.
+    const isEp = (!!me && e.engagementPartnerId === me) || lead.partner;
+    const isManager = (!!me && e.engagementManagerId === me) || lead.manager;
     if (what === 'manager' ? !isEp : !(isEp || isManager)) {
       throw new ForbiddenException(
         what === 'manager'
@@ -497,7 +521,7 @@ export class EngagementsService {
     return this.db.withRlsContext(ctx, async (client) => {
       const before = await selectEngagementDetail(client, id);
       if (!before) throw new NotFoundException('Engagement not found.');
-      this.assertMayChange(ctx, before, canAssign, 'manager');
+      await this.assertMayChange(client, ctx, before, canAssign, 'manager');
 
       await this.setLead(
         client,
@@ -588,7 +612,7 @@ export class EngagementsService {
     return this.db.withRlsContext(ctx, async (client) => {
       const before = await selectEngagementDetail(client, id);
       if (!before) throw new NotFoundException('Engagement not found.');
-      this.assertMayChange(ctx, before, canAssign, 'team');
+      await this.assertMayChange(client, ctx, before, canAssign, 'team');
       await this.allowPeopleChange(client);
       try {
         await client.query(
@@ -636,7 +660,7 @@ export class EngagementsService {
     return this.db.withRlsContext(ctx, async (client) => {
       const before = await selectEngagementDetail(client, id);
       if (!before) throw new NotFoundException('Engagement not found.');
-      this.assertMayChange(ctx, before, canAssign, 'team');
+      await this.assertMayChange(client, ctx, before, canAssign, 'team');
       if (employeeId === before.engagementPartnerId) {
         throw new ConflictException(
           `${before.engagementPartnerName ?? 'They'} is the Engagement Partner. Change the Engagement Partner first.`,
@@ -1006,6 +1030,22 @@ export class EngagementsService {
 
   /** Classify the caller's grade for accountability defaulting (partner ⇒ EP,
    *  manager ⇒ manager). Reads only the caller's own visible employee row. */
+  /** RBAC-1: whether `me` is this client's partner and/or manager. */
+  private async clientLeadOn(
+    client: PoolClient,
+    entityId: string,
+    me: string | undefined,
+  ): Promise<{ partner: boolean; manager: boolean }> {
+    if (!me) return { partner: false, manager: false };
+    const { rows } = await client.query<{ partner: boolean; manager: boolean }>(
+      `SELECT COALESCE(client_partner_id = $2, false) AS partner,
+              COALESCE(client_manager_id = $2, false) AS manager
+         FROM hsdg.entities WHERE id = $1`,
+      [entityId, me],
+    );
+    return rows[0] ?? { partner: false, manager: false };
+  }
+
   private async callerGradeClass(
     client: PoolClient,
     employeeId: string,

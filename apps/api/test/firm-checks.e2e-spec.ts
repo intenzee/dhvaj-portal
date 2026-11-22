@@ -2,6 +2,9 @@ import type { INestApplication } from '@nestjs/common';
 import request from 'supertest';
 import { Client } from 'pg';
 import { STRICT_FIRM_CHECKS, type WorkflowSettings } from '@hsdg/contracts';
+
+// As the seed leaves them: every check on but strict access (RBAC-1), which has its own suite.
+const SEEDED_CHECKS = { ...STRICT_FIRM_CHECKS, assigned_clients_only: false };
 import { seedIdentityFixtures } from './seed.helper';
 import { createTestApp } from './create-test-app';
 
@@ -45,7 +48,7 @@ describe("The firm's checks (e2e)", () => {
 
   afterAll(async () => {
     await su?.query(`UPDATE hsdg.firm_settings SET strict_checks = $1::jsonb`, [
-      JSON.stringify(STRICT_FIRM_CHECKS),
+      JSON.stringify(SEEDED_CHECKS),
     ]);
     await su?.end();
     await app?.close();
@@ -53,7 +56,7 @@ describe("The firm's checks (e2e)", () => {
 
   it('everyone reads the checks; only the managing partner and the administrator may switch them', async () => {
     const seen = await settings(sy);
-    expect(seen.checks).toEqual(STRICT_FIRM_CHECKS);
+    expect(seen.checks).toEqual(SEEDED_CHECKS);
     expect(seen.checksEditable).toBe(false);
     expect((await settings(pa)).checksEditable).toBe(false);
     expect((await settings(mp)).checksEditable).toBe(true);
@@ -68,7 +71,7 @@ describe("The firm's checks (e2e)", () => {
     await patch(mp, { version: seen.version, checks: {} }).expect(400);
 
     const after = (await patch(mp, off).expect(200)).body as WorkflowSettings;
-    expect(after.checks).toEqual({ ...STRICT_FIRM_CHECKS, review_required: false });
+    expect(after.checks).toEqual({ ...SEEDED_CHECKS, review_required: false });
     expect(after).toMatchObject({ version: seen.version + 1, updatedByName: 'Managing Partner' });
     // The version read is stale now.
     await patch(admin, { version: seen.version, checks: { review_required: true } }).expect(409);

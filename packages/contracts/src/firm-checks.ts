@@ -32,6 +32,8 @@ export const FIRM_CHECK = {
   independenceAckRequired: 'independence_ack_required',
   oneComplianceEngagement: 'one_compliance_engagement',
   teamOnlyAccess: 'team_only_access',
+  /** RBAC-1 · strict access: below the Managing Partner, only assigned clients and engagements. */
+  assignedClientsOnly: 'assigned_clients_only',
 } as const;
 export type FirmCheckKey = (typeof FIRM_CHECK)[keyof typeof FIRM_CHECK];
 export const FIRM_CHECK_KEYS: FirmCheckKey[] = Object.values(FIRM_CHECK);
@@ -201,6 +203,12 @@ export const FIRM_CHECK_GROUPS: FirmCheckGroup[] = [
         key: FIRM_CHECK.teamOnlyAccess,
         label: 'Only the engagement team can open and work on an engagement',
         whenOff: 'Anyone in the engagement’s office can work on it.',
+      },
+      {
+        key: FIRM_CHECK.assignedClientsOnly,
+        label:
+          'Strict access: people see only the clients and engagements assigned to them (client partner, client manager, engagement team)',
+        whenOff: 'Partners, managers and staff also see the clients and engagements of their office.',
       },
     ],
   },

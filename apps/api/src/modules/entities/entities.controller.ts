@@ -27,6 +27,8 @@ import {
   type MergeClientsResult,
   type MergePreview,
   type Paginated,
+  type BulkClientLeadsResult,
+  type ClientLeadCandidate,
 } from '@hsdg/contracts';
 import { CurrentPrincipal, RequirePermissions } from '../auth/auth.decorators';
 import { rlsContextFromPrincipal, type Principal } from '../auth/principal';
@@ -35,6 +37,12 @@ import { EntitiesService } from './entities.service';
 import { ClientMergeService } from './client-merge.service';
 import { BranchesService } from './branches.service';
 import { DataChecksService } from './data-checks.service';
+import { ClientLeadsService } from './client-leads.service';
+import {
+  BulkClientLeadsDto,
+  ClientLeadCandidatesQueryDto,
+  UpdateClientLeadsDto,
+} from './dto/client-leads.dto';
 import { ApplyDataCheckDto, DataCheckPageDto } from './dto/data-checks.dto';
 import { AddBranchDto, CombineBranchesDto, UpdateBranchDto } from './dto/branches.dto';
 import { DismissDuplicateDto, MergeClientsDto } from './dto/merge-clients.dto';
@@ -65,6 +73,7 @@ export class EntitiesController {
     private readonly merges: ClientMergeService,
     private readonly branches: BranchesService,
     private readonly dataChecks: DataChecksService,
+    private readonly leads: ClientLeadsService,
   ) {}
 
   @Get()
@@ -86,12 +95,44 @@ export class EntitiesController {
     if (query.section?.length) filter.section = query.section;
     if (query.missing) filter.missing = query.missing;
     if (query.team) filter.team = query.team;
+    if (query.mine) filter.mine = query.mine;
+    if (query.clientPartnerId) filter.clientPartnerId = query.clientPartnerId;
+    if (query.clientManagerId) filter.clientManagerId = query.clientManagerId;
+    if (query.noPartner === 'true') filter.noPartner = true;
     const result = await this.entities.listEntities(
       rlsContextFromPrincipal(principal),
       filter,
       query,
     );
     return paginate(result, query);
+  }
+
+  @Get('lead-candidates')
+  @RequirePermissions(PERMISSION.entityRead)
+  @ApiOperation({
+    summary: "People who may be a client's partner or manager",
+    description:
+      'role=partner: Partners and the Managing Partner. role=manager: Managers and above. Active only, by name.',
+  })
+  leadCandidates(
+    @CurrentPrincipal() principal: Principal,
+    @Query() query: ClientLeadCandidatesQueryDto,
+  ): Promise<ClientLeadCandidate[]> {
+    return this.leads.candidates(rlsContextFromPrincipal(principal), query.role);
+  }
+
+  @Post('leads/bulk')
+  @RequirePermissions(PERMISSION.entityManage)
+  @ApiOperation({
+    summary: 'Give several clients to a partner and/or manager (audited)',
+    description:
+      "Each client on its own: the partner is set by the Managing Partner or an administrator; the manager also by the client's partner. Clients the caller may not change are skipped with the reason.",
+  })
+  bulkLeads(
+    @CurrentPrincipal() principal: Principal,
+    @Body() dto: BulkClientLeadsDto,
+  ): Promise<BulkClientLeadsResult> {
+    return this.leads.bulk(rlsContextFromPrincipal(principal), dto);
   }
 
   @Get('duplicate-check')
@@ -299,6 +340,21 @@ export class EntitiesController {
     @Body() dto: CreateEntityDto,
   ): Promise<EntityDetail> {
     return this.entities.createEntity(rlsContextFromPrincipal(principal), dto);
+  }
+
+  @Patch(':id/leads')
+  @RequirePermissions(PERMISSION.entityManage)
+  @ApiOperation({
+    summary: "Set or clear a client's partner and manager (audited)",
+    description:
+      "The partner: the Managing Partner or an administrator. The manager: they, or the client's partner. 403 otherwise; 409 on a stale version.",
+  })
+  updateLeads(
+    @CurrentPrincipal() principal: Principal,
+    @Param('id', new ParseUUIDPipe()) id: string,
+    @Body() dto: UpdateClientLeadsDto,
+  ): Promise<EntityDetail> {
+    return this.leads.update(rlsContextFromPrincipal(principal), id, dto);
   }
 
   @Patch(':id')

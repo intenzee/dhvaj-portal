@@ -1,5 +1,5 @@
 import { ApiPropertyOptional } from '@nestjs/swagger';
-import { IsIn, IsOptional, IsString, Matches } from 'class-validator';
+import { IsIn, IsOptional, IsString, IsUUID, Matches } from 'class-validator';
 import {
   ENTITY_STATUSES,
   MISSING_FILTERS,
@@ -49,4 +49,30 @@ export class EntityListQueryDto extends PaginationQueryDto {
   @IsOptional()
   @Matches(/^(none|mine|[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12})$/i)
   team?: string;
+
+  @ApiPropertyOptional({
+    enum: ['partner', 'manager', 'any'],
+    description: 'RBAC-1: clients I am partner of, manager of, or either.',
+  })
+  @IsOptional()
+  @IsIn(['partner', 'manager', 'any'])
+  mine?: 'partner' | 'manager' | 'any';
+
+  @ApiPropertyOptional({ format: 'uuid', description: "RBAC-1: this partner's clients." })
+  @IsOptional()
+  @IsUUID()
+  clientPartnerId?: string;
+
+  @ApiPropertyOptional({ format: 'uuid', description: "RBAC-1: this manager's clients." })
+  @IsOptional()
+  @IsUUID()
+  clientManagerId?: string;
+
+  @ApiPropertyOptional({
+    enum: ['true', 'false'],
+    description: 'RBAC-1: clients with no partner yet.',
+  })
+  @IsOptional()
+  @IsIn(['true', 'false'])
+  noPartner?: 'true' | 'false';
 }

@@ -136,10 +136,10 @@ describe('Entity Master (e2e)', () => {
   });
 
   describe('writes (permission-gated + audited)', () => {
-    it('forbids a Manager (no entity.manage) from creating (403)', async () => {
+    it('forbids a Senior (no entity.manage) from creating (403)', async () => {
       await request(app.getHttpServer())
         .post('/api/v1/entities')
-        .set(bearer(await token('manager.x@dhvaj.in')))
+        .set(bearer(await token('senior.y@dhvaj.in')))
         .send({ legalName: 'X Ltd', typeSlug: 'private_limited', officeCode: 'NORTH' })
         .expect(403);
     });

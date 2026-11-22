@@ -25,6 +25,9 @@ import type {
   ClientTeamRef,
   EntityTypeSource,
   ClientBranch,
+  ClientLeadRef,
+  ClientLeadsAbilities,
+  ClientLeadFilters,
 } from '@hsdg/contracts';
 
 export interface EntityTypeRecord {
@@ -138,6 +141,9 @@ export interface EntitySummary {
   version: number;
   /** CM-8: the client's team, if any. */
   team: ClientTeamRef | null;
+  /** RBAC-1: the client's partner and manager. */
+  clientPartner: ClientLeadRef | null;
+  clientManager: ClientLeadRef | null;
 }
 
 export interface AddressRecord {
@@ -203,7 +209,7 @@ export interface RegulatoryAttributeRecord {
 }
 
 /** Full entity view: summary plus children and derived missing-info. */
-export interface EntityDetail extends EntitySummary {
+export interface EntityDetail extends EntitySummary, ClientLeadsAbilities {
   // Constitution / business scalars (§8/§18).
   roc: string | null;
   authorisedCapital: number | null;
@@ -487,4 +493,9 @@ export interface EntityFilter {
   missing?: MissingFilter;
   /** CM-8: a team id, 'none' (no team) or 'mine' (a team I am on). */
   team?: string;
+  /** RBAC-1: clients I lead, or a given partner / manager, or no partner yet. */
+  mine?: ClientLeadFilters['mine'];
+  clientPartnerId?: string;
+  clientManagerId?: string;
+  noPartner?: boolean;
 }

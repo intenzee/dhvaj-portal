@@ -8,7 +8,7 @@
  *   Article / Senior — only the engagements they are on (engagement team,
  *              EP/EM or a task given to them), and those clients read-only.
  *
- * With the firm check `team_only_access` on ("strict access"), nobody below
+ * With the firm check `assigned_clients_only` on ("strict access"), nobody below
  * Managing Partner / administrator sees a client or engagement through their
  * office any more; only through the links above.
  */
