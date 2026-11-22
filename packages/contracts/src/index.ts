@@ -133,3 +133,4 @@ export * from './client-kyc';
 export * from './itr';
 export * from './chat';
 export * from './attendance';
+export * from './client-leads';
