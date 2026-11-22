@@ -42,7 +42,13 @@ import {
 } from '@/components/engagement/overview-widgets';
 import { engagementAbilities } from '@/lib/engagement-permissions';
 import { formatDate, humanize } from '@/lib/format';
-import type { EngagementDetail, MyTask, ComplianceRow, MyClientDependency } from '@/lib/types';
+import type {
+  EngagementDetail,
+  EntityDetail,
+  MyTask,
+  ComplianceRow,
+  MyClientDependency,
+} from '@/lib/types';
 import {
   PageHeader,
   Spinner,
@@ -59,6 +65,8 @@ import { EngagementQuickTasks } from '@/components/quick-tasks/engagement-quick-
 import { StatusBadge, PriorityBadge } from '@/components/status-badge';
 import { LifecycleActions } from '@/components/actions/lifecycle-actions';
 import { ReviewActions } from '@/components/actions/review-actions';
+import { SignOffPanel } from '@/components/reviews/sign-off-panel';
+import { SIGN_OFF_TAB, SIGN_OFF_TAB_DEF, canSeeSignOffTab } from '@/lib/sign-off';
 import { CreateTaskModal } from '@/components/actions/create-task-modal';
 import { RequestDependencyModal } from '@/components/actions/request-dependency-modal';
 import { TaskStatusControl } from '@/components/actions/task-status-control';
@@ -266,8 +274,32 @@ export default function EngagementDetailPage(): JSX.Element {
       : kind === ENGAGEMENT_KIND.statutoryAudit && isOn(FEATURE_FLAG.complianceTabs)
         ? 'audit'
         : 'legacy';
+  const eng = useQuery({
+    queryKey: ['engagement', id],
+    queryFn: () => apiFetch<EngagementDetail>(`/engagements/${id}`),
+    retry: (count, err) => !(err instanceof ApiError && err.status === 404) && count < 1,
+  });
+  // Strict access: the client's partner sees the sign-off tab too (EP and firm-wide always do).
+  const engPartnerId = eng.data?.engagementPartnerId ?? null;
+  const signOffNeedsClient =
+    !!eng.data &&
+    layout !== 'audit' &&
+    !canSeeSignOffTab(principal, { engagementPartnerId: engPartnerId }, null);
+  const clientQ = useQuery({
+    queryKey: ['entity', eng.data?.entityId],
+    queryFn: () => apiFetch<EntityDetail>(`/entities/${eng.data!.entityId}`),
+    enabled: signOffNeedsClient,
+  });
+  const showSignOff =
+    !!eng.data &&
+    layout !== 'audit' &&
+    canSeeSignOffTab(
+      principal,
+      { engagementPartnerId: engPartnerId },
+      clientQ.data?.clientPartner?.id,
+    );
   const pageFy = url.get('fy') ?? tabsQ.data?.financialYear ?? null;
-  const visibleTabs =
+  const layoutTabs =
     layout === 'compliance' && tabsQ.data
       ? complianceTabs(tabsQ.data, pageFy)
       : layout === 'audit'
@@ -275,12 +307,16 @@ export default function EngagementDetailPage(): JSX.Element {
         : kind === ENGAGEMENT_KIND.assignment && isOn(FEATURE_FLAG.certificates)
           ? TABS_WITH_CERTIFICATES
           : TABS;
+  // The audit layout has its own completion and sign-off in the audit file.
+  const visibleTabs = showSignOff ? [...layoutTabs, SIGN_OFF_TAB_DEF] : layoutTabs;
   const requested = url.get('tab') ?? 'overview';
   const tab: TabKey = visibleTabs.some((t) => t.key === requested) ? requested : 'overview';
   // A link to a tab this engagement doesn't have (a stream that was ended, say)
   // lands on Overview with a notice — once the tabs are known, not while loading.
   const tabsSettled =
-    !flagsLoading && (layout === 'legacy' ? !tabsQ.isLoading : Boolean(tabsQ.data));
+    !flagsLoading &&
+    !clientQ.isLoading &&
+    (layout === 'legacy' ? !tabsQ.isLoading : Boolean(tabsQ.data));
   const missingTab = tabsSettled && requested !== tab ? requested : null;
   const setTab = (key: TabKey) =>
     url.set({
@@ -308,11 +344,6 @@ export default function EngagementDetailPage(): JSX.Element {
   const [linkForDep, setLinkForDep] = useState<MyClientDependency | null>(null);
   // Audit-file phase open in the workspace pop-up (null ⇒ none open).
 
-  const eng = useQuery({
-    queryKey: ['engagement', id],
-    queryFn: () => apiFetch<EngagementDetail>(`/engagements/${id}`),
-    retry: (count, err) => !(err instanceof ApiError && err.status === 404) && count < 1,
-  });
   const tasks = useQuery({
     queryKey: ['engagement', id, 'tasks'],
     queryFn: () => apiFetch<Paginated<MyTask>>(`/engagements/${id}/tasks?limit=50`),
@@ -937,6 +968,11 @@ export default function EngagementDetailPage(): JSX.Element {
 
       {/* ── Notes (§26) ──────────────────────────────────────────────────── */}
       {tab === 'notes' && <NotesSection engagementId={e.id} />}
+
+      {/* ── Review & sign-off (partners; legacy and compliance layouts) ─── */}
+      {tab === SIGN_OFF_TAB && (
+        <SignOffPanel engagement={e} tabKeys={visibleTabs.map((t) => t.key)} onOpenTab={setTab} />
+      )}
     </div>
   );
 }

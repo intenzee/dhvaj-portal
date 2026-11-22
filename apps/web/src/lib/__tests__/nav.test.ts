@@ -142,15 +142,19 @@ describe('visibleNav with ff_work_links (WF-106, WF-107)', () => {
     },
   );
 
-  it.each(['manager', 'partner', 'managing_partner', 'admin'] as RoleSlug[])(
+  it.each([
+    ['manager', ['Client Dependencies', 'Reviews & Sign-offs', 'Tasks']],
+    ['admin', ['Client Dependencies', 'Reviews & Sign-offs', 'Tasks']],
+    // Partners keep their review & sign-off queue (strict-access RBAC).
+    ['partner', ['Client Dependencies', 'Tasks']],
+    ['managing_partner', ['Client Dependencies', 'Tasks']],
+  ] as [RoleSlug, string[]][])(
     'a %s keeps the back-office, minus the lists folded into My Work',
-    (role) => {
+    (role, folded) => {
       const all = [...STAFF, PERMISSION.userManage];
       const off = labels(as([role], all), false);
       const on = labels(as([role], all));
-      expect(off.filter((l) => !on.includes(l)).sort()).toEqual(
-        ['Client Dependencies', 'Reviews & Sign-offs', 'Tasks'].sort(),
-      );
+      expect(off.filter((l) => !on.includes(l)).sort()).toEqual(folded.sort());
       expect(on).toEqual(
         expect.arrayContaining(['Services', 'Resource Management', 'Reports & MIS']),
       );

@@ -5,6 +5,7 @@
  */
 import type {
   BillingModel,
+  ClientLeadRef,
   ClientTeamRef,
   ClientVerdict,
   MergedInto,
@@ -172,6 +173,9 @@ export interface EntityRow {
   missingInfo: MissingInfoItem[];
   /** CM-8: the client's team, if any. */
   team?: ClientTeamRef | null;
+  /** Strict access: the partner the client is assigned to, and the manager it is handed to. */
+  clientPartner?: ClientLeadRef | null;
+  clientManager?: ClientLeadRef | null;
 }
 
 export interface EntityType {
@@ -317,6 +321,9 @@ export interface MissingInfoItem {
   severity: 'required' | 'recommended';
 }
 export interface EntityDetail extends EntityRow {
+  /** May the caller change the client partner / manager (PATCH /entities/:id/leads)? */
+  canSetPartner?: boolean;
+  canSetManager?: boolean;
   /** Set once this client was merged into another and archived. */
   mergedInto: MergedInto | null;
   displayName: string | null;

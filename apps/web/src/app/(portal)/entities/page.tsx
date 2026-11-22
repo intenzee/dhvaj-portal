@@ -22,6 +22,7 @@ import { ExportClientMasterButton } from '@/components/entities/client-master';
 import { PossibleDuplicatesList } from '@/components/entities/duplicate-clients';
 import { useDuplicates } from '@/components/entities/merge-clients-modal';
 import { useClientListTeams } from '@/components/teams/client-list-teams';
+import { useClientListLeads } from '@/components/entities/client-leads';
 import { OfficesToCombineList, useBranchCandidates } from '@/components/entities/offices-review';
 import { DataCheckView } from '@/components/entities/data-check';
 
@@ -83,9 +84,13 @@ function EntitiesInner(): JSX.Element {
     setOffset(0);
   };
 
-  const teams = useClientListTeams(() => setOffset(0));
+  const leads = useClientListLeads(() => setOffset(0));
+  const teams = useClientListTeams(() => setOffset(0), {
+    selectable: leads.canAssign,
+    bulkActions: leads.canAssign ? leads.bulkActions : undefined,
+  });
   const q = useQuery({
-    queryKey: ['entities', search, sections, missing, offset, teams.team],
+    queryKey: ['entities', search, sections, missing, offset, teams.team, leads.leads],
     queryFn: () =>
       apiFetch<Paginated<EntityRow>>(
         entityListPath({
@@ -95,6 +100,7 @@ function EntitiesInner(): JSX.Element {
           sections,
           missing: missing || null,
           team: teams.team,
+          leads: leads.leads,
         }),
       ),
   });
@@ -197,6 +203,7 @@ function EntitiesInner(): JSX.Element {
                 </option>
               ))}
             </select>
+            {leads.filter}
             {teams.filter}
           </div>
           {teams.bulkBar}
@@ -209,7 +216,7 @@ function EntitiesInner(): JSX.Element {
             )}
             {q.data && (
               <DataTable
-                columns={teams.withTeamColumns(columns, q.data.items)}
+                columns={teams.withTeamColumns([...columns, ...leads.columns], q.data.items)}
                 data={q.data.items}
                 empty={
                   missing

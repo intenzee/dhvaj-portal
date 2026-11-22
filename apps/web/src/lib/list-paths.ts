@@ -1,4 +1,9 @@
-import { workSectionsParam, type MissingFilter, type WorkSection } from '@hsdg/contracts';
+import {
+  workSectionsParam,
+  type ClientLeadFilters,
+  type MissingFilter,
+  type WorkSection,
+} from '@hsdg/contracts';
 
 /**
  * API paths for the client and engagement lists, and the home panel's "View
@@ -25,6 +30,8 @@ export function entityListPath(o: {
   missing?: MissingFilter | null;
   /** CM-8: a team id, 'mine' or 'none'. */
   team?: string | null;
+  /** Strict access: by client partner / manager, "my clients", or no partner yet. */
+  leads?: ClientLeadFilters;
 }): string {
   return withQuery('/entities', {
     limit: o.limit,
@@ -33,6 +40,10 @@ export function entityListPath(o: {
     missing: o.missing,
     section: workSectionsParam(o.sections ?? []),
     team: o.team,
+    clientPartnerId: o.leads?.clientPartnerId,
+    clientManagerId: o.leads?.clientManagerId,
+    mine: o.leads?.mine,
+    noPartner: o.leads?.noPartner,
   });
 }
 

@@ -44,6 +44,7 @@ import { ClientReturnsCard } from '@/components/entities/client-returns';
 import { FeesCard } from '@/components/entities/fees-card';
 import { KycCard } from '@/components/client-kyc/kyc-card';
 import { ClientTeamLine } from '@/components/teams/client-team-line';
+import { ClientLeadsLine } from '@/components/entities/client-leads';
 import {
   ClientLogins,
   CredentialAccessNote,
@@ -128,6 +129,7 @@ export default function EntityDetailPage(): JSX.Element {
       />
 
       {e.mergedInto && <MergedIntoBanner mergedInto={e.mergedInto} />}
+      {!e.mergedInto && <ClientLeadsLine entity={e} />}
       {!e.mergedInto && <ClientTeamLine entityId={e.id} team={e.team} />}
       {canManage && <PossibleDuplicateBanner entityId={e.id} />}
       {canManage && <PossibleOfficeBanner entityId={e.id} />}
