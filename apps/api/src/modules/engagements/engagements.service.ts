@@ -2,7 +2,9 @@ import {
   BadRequestException,
   ConflictException,
   ForbiddenException,
+  HttpException,
   Injectable,
+  Logger,
   NotFoundException,
 } from '@nestjs/common';
 import type { PoolClient } from 'pg';
@@ -16,8 +18,11 @@ import {
   ROLE,
   STATUTORY_AUDIT_SERVICE_CODE,
   isBusinessFirmwide,
+  type BulkEngagementPeopleInput,
+  type BulkEngagementPeopleResult,
   type EngagementKind,
   type EngagementStatus,
+  type UpdateTeamMemberInput,
   type KycGate,
   type KycStatus,
 } from '@hsdg/contracts';
@@ -86,6 +91,8 @@ export interface CreateEngagementOptions {
 
 @Injectable()
 export class EngagementsService {
+  private readonly logger = new Logger(EngagementsService.name);
+
   constructor(
     private readonly db: DatabaseService,
     private readonly audit: AuditService,
@@ -434,6 +441,178 @@ export class EngagementsService {
     });
   }
 
+  /** Run in the caller's transaction (a bulk change), or in a new one. */
+  private inTx<T>(
+    ctx: RlsContext,
+    tx: PoolClient | undefined,
+    fn: (client: PoolClient) => Promise<T>,
+  ): Promise<T> {
+    return tx ? fn(tx) : this.db.withRlsContext(ctx, fn);
+  }
+
+  /**
+   * RBAC-2 · Change a team member's role in place (Team tab). Who may: as for
+   * adding and removing. Audited as `engagement.team_role_changed`.
+   */
+  async updateTeamMemberRole(
+    ctx: RlsContext,
+    id: string,
+    employeeId: string,
+    input: UpdateTeamMemberInput,
+    canAssign: boolean,
+  ): Promise<EngagementDetail> {
+    return this.db.withRlsContext(ctx, async (client) => {
+      const before = await selectEngagementDetail(client, id);
+      if (!before) throw new NotFoundException('Engagement not found.');
+      const member = before.team.find((m) => m.employeeId === employeeId);
+      if (!member) throw new NotFoundException('Team member not found on this engagement.');
+      await this.assertMayChange(client, ctx, before, canAssign, 'team');
+      if (member.roleOnEngagement === input.roleOnEngagement) return before;
+      await this.allowPeopleChange(client);
+      let updated: number;
+      try {
+        const res = await client.query(
+          `UPDATE hsdg.engagement_team SET role_on_engagement = $3
+            WHERE engagement_id = $1 AND employee_id = $2`,
+          [id, employeeId, input.roleOnEngagement],
+        );
+        updated = res.rowCount ?? 0;
+      } catch (err) {
+        throw translatePgError(err);
+      }
+      if (updated === 0) {
+        throw new ForbiddenException('Not permitted to change this engagement’s team.');
+      }
+      await this.bumpVersion(client, id);
+      const after = await selectEngagementDetail(client, id);
+      await this.audit.recordWith(client, ctx, {
+        action: 'engagement.team_role_changed',
+        objectType: 'engagement',
+        objectId: id,
+        before: { employeeId, role: member.roleOnEngagement },
+        after: { employeeId, role: input.roleOnEngagement },
+      });
+      return after!;
+    });
+  }
+
+  /**
+   * RBAC-2 · POST /engagements/people/bulk — give the ticked engagements a
+   * partner, a manager and/or team members. Each engagement is one transaction
+   * checked on its own (the same rules as one at a time); the rest still go
+   * through. Changing the partner needs engagement.assign.
+   */
+  async bulkPeople(
+    ctx: RlsContext,
+    input: BulkEngagementPeopleInput,
+    canAssign: boolean,
+  ): Promise<BulkEngagementPeopleResult> {
+    const members = input.addMembers ?? [];
+    if (!input.engagementPartnerId && !input.engagementManagerId && members.length === 0) {
+      throw new BadRequestException('Pick a partner, a manager or team members to assign.');
+    }
+    if (input.engagementPartnerId && !canAssign) {
+      throw new ForbiddenException(
+        'Only the Managing Partner or an administrator can change the Engagement Partner.',
+      );
+    }
+    await this.checkBulkPeople(ctx, input);
+    const result: BulkEngagementPeopleResult = { updated: 0, unchanged: 0, skipped: [] };
+    for (const id of [...new Set(input.engagementIds)]) {
+      let code: string | null = null;
+      try {
+        const changed = await this.db.withRlsContext(ctx, async (client) => {
+          const e = await selectEngagementDetail(client, id);
+          if (!e) throw new NotFoundException('Not found, or you cannot see it.');
+          code = e.engagementCode;
+          let did = false;
+          if (input.engagementPartnerId && input.engagementPartnerId !== e.engagementPartnerId) {
+            await this.reassignPartner(
+              ctx,
+              id,
+              input.engagementPartnerId,
+              input.reason,
+              undefined,
+              client,
+            );
+            did = true;
+          }
+          if (input.engagementManagerId && input.engagementManagerId !== e.engagementManagerId) {
+            await this.reassignManager(
+              ctx,
+              id,
+              input.engagementManagerId,
+              input.reason,
+              undefined,
+              canAssign,
+              client,
+            );
+            did = true;
+          }
+          const now = (await selectEngagementDetail(client, id))!;
+          const there = new Set(
+            [
+              now.engagementPartnerId,
+              now.engagementManagerId,
+              ...now.team.map((m) => m.employeeId),
+            ].filter((x): x is string => !!x),
+          );
+          for (const m of members) {
+            if (there.has(m.employeeId)) continue;
+            await this.assignTeamMember(ctx, id, m, canAssign, client);
+            there.add(m.employeeId);
+            did = true;
+          }
+          return did;
+        });
+        if (changed) result.updated += 1;
+        else result.unchanged += 1;
+      } catch (err) {
+        const reason =
+          err instanceof HttpException ? err.message : 'Could not change this engagement.';
+        if (!(err instanceof HttpException)) {
+          this.logger.warn(`bulk people on ${id}: ${(err as Error).message}`);
+        }
+        result.skipped.push({ engagementId: id, engagementCode: code, reason });
+      }
+    }
+    return result;
+  }
+
+  /** The people named must be with the firm and able to hold the place (RBAC-2: any role held). */
+  private async checkBulkPeople(ctx: RlsContext, input: BulkEngagementPeopleInput): Promise<void> {
+    await this.db.withRlsContext(ctx, async (client) => {
+      const { rows } = await client.query<{ id: string; full_name: string }>(
+        `SELECT id, full_name FROM hsdg.engagement_lead_candidates()`,
+      );
+      const leads = new Map(rows.map((r) => [r.id, r.full_name]));
+      const { rows: caps } = await client.query<{
+        partner: boolean | null;
+        manager: boolean | null;
+      }>(
+        `SELECT hsdg.can_be_engagement_partner($1::uuid) AS partner,
+                hsdg.can_be_engagement_manager($2::uuid) AS manager`,
+        [input.engagementPartnerId ?? null, input.engagementManagerId ?? null],
+      );
+      if (
+        input.engagementPartnerId &&
+        (!leads.has(input.engagementPartnerId) || !caps[0]?.partner)
+      ) {
+        throw new BadRequestException(
+          'That person cannot be an Engagement Partner: they must be with the firm and hold the Partner or Managing Partner role.',
+        );
+      }
+      if (
+        input.engagementManagerId &&
+        (!leads.has(input.engagementManagerId) || !caps[0]?.manager)
+      ) {
+        throw new BadRequestException(
+          'That person cannot be the Manager: they must be with the firm and hold the Manager role or above.',
+        );
+      }
+    });
+  }
+
   /** engagement.assign held the door; this lets an administrator's write through
    *  RLS for the rest of this transaction. The Managing Partner does not need it. */
   private async allowPeopleChange(client: PoolClient): Promise<void> {
@@ -447,8 +626,9 @@ export class EngagementsService {
     newEpEmployeeId: string,
     reason: string | undefined,
     expectedVersion?: number,
+    tx?: PoolClient,
   ): Promise<EngagementDetail> {
-    return this.db.withRlsContext(ctx, async (client) => {
+    return this.inTx(ctx, tx, async (client) => {
       const before = await selectEngagementDetail(client, id);
       if (!before) throw new NotFoundException('Engagement not found.');
 
@@ -517,8 +697,9 @@ export class EngagementsService {
     reason: string | undefined,
     expectedVersion: number | undefined,
     canAssign: boolean,
+    tx?: PoolClient,
   ): Promise<EngagementDetail> {
-    return this.db.withRlsContext(ctx, async (client) => {
+    return this.inTx(ctx, tx, async (client) => {
       const before = await selectEngagementDetail(client, id);
       if (!before) throw new NotFoundException('Engagement not found.');
       await this.assertMayChange(client, ctx, before, canAssign, 'manager');
@@ -608,8 +789,9 @@ export class EngagementsService {
     id: string,
     input: AssignTeamMemberInput,
     canAssign: boolean,
+    tx?: PoolClient,
   ): Promise<EngagementDetail> {
-    return this.db.withRlsContext(ctx, async (client) => {
+    return this.inTx(ctx, tx, async (client) => {
       const before = await selectEngagementDetail(client, id);
       if (!before) throw new NotFoundException('Engagement not found.');
       await this.assertMayChange(client, ctx, before, canAssign, 'team');
@@ -1050,10 +1232,11 @@ export class EngagementsService {
     client: PoolClient,
     employeeId: string,
   ): Promise<'partner' | 'manager' | 'other'> {
+    // RBAC-2: any role they hold counts, as the EP / EM trigger decides it.
     const { rows } = await client.query<{ is_partner: boolean; is_manager: boolean }>(
-      `SELECT g.is_partner_grade AS is_partner,
-              (g.rank >= (SELECT rank FROM hsdg.grades WHERE slug = 'manager')) AS is_manager
-       FROM hsdg.employees e JOIN hsdg.grades g ON g.id = e.grade_id
+      `SELECT hsdg.can_be_engagement_partner(e.id) AS is_partner,
+              hsdg.can_be_engagement_manager(e.id) AS is_manager
+       FROM hsdg.employees e
        WHERE e.id = $1`,
       [employeeId],
     );

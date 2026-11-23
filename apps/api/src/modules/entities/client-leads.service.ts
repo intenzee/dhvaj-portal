@@ -21,11 +21,12 @@ import type { EntityDetail } from './entities.types';
 
 export type ClientLeadRole = 'partner' | 'manager';
 
-/** Main roles that may hold each lead. */
-const ROLES_FOR: Record<ClientLeadRole, string[]> = {
-  partner: ['partner', 'managing_partner'],
-  manager: ['manager', 'partner', 'managing_partner'],
-};
+/**
+ * May this person hold the lead? RBAC-2: any role they hold counts — someone
+ * who is both Partner and Manager is offered for both.
+ */
+const mayHold = (p: LeadPersonRow, role: ClientLeadRole): boolean =>
+  role === 'partner' ? p.can_partner : p.can_manager;
 
 interface LeadPersonRow {
   id: string;
@@ -36,6 +37,10 @@ interface LeadPersonRow {
   office_code: string;
   is_active: boolean;
   main_role: string | null;
+  /** Holds Partner / Managing Partner (hsdg.can_be_engagement_partner). */
+  can_partner: boolean;
+  /** Holds Manager or above, or is manager-grade (hsdg.can_be_engagement_manager). */
+  can_manager: boolean;
 }
 
 interface LeadsRow {
@@ -67,7 +72,7 @@ export class ClientLeadsService {
     return this.db.withRlsContext(ctx, async (client) => {
       const people = await this.people(client);
       return [...people.values()]
-        .filter((p) => p.is_active && ROLES_FOR[role].includes(p.main_role ?? ''))
+        .filter((p) => p.is_active && mayHold(p, role))
         .map((p) => ({
           id: p.id,
           fullName: p.full_name,
@@ -152,7 +157,7 @@ export class ClientLeadsService {
       const p = people.get(id);
       if (!p) throw new BadRequestException('That person was not found.');
       if (!p.is_active) throw new BadRequestException(`${p.full_name} has left the firm.`);
-      if (!ROLES_FOR[role].includes(p.main_role ?? '')) {
+      if (!mayHold(p, role)) {
         throw new BadRequestException(
           role === 'partner'
             ? `${p.full_name} is not a Partner. A client's partner must be a Partner or the Managing Partner.`

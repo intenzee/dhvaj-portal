@@ -18,6 +18,7 @@ import {
   FEATURE_FLAG,
   LIFECYCLE_ACTION,
   PERMISSION,
+  type BulkEngagementPeopleResult,
   type LifecycleAction,
   type Paginated,
 } from '@hsdg/contracts';
@@ -41,6 +42,8 @@ import { AddCoveredEntityDto } from './dto/add-covered-entity.dto';
 import { EngagementListQueryDto } from './dto/engagement-list-query.dto';
 import {
   AssignTeamMemberDto,
+  BulkEngagementPeopleDto,
+  UpdateTeamMemberDto,
   ReassignManagerDto,
   ReassignPartnerDto,
 } from './dto/engagement-commands.dto';
@@ -164,6 +167,24 @@ export class EngagementsController {
     return this.engagements.updateEngagement(rlsContextFromPrincipal(principal), id, dto);
   }
 
+  @Post('people/bulk')
+  @RequirePermissions(PERMISSION.engagementRead)
+  @ApiOperation({
+    summary: 'RBAC-2 · Give many engagements a partner, manager and/or team members (audited)',
+    description:
+      'Each engagement is checked on its own, as one at a time: the partner needs engagement.assign; the manager the EP or client partner while open; the team any lead while open. The rest still go through.',
+  })
+  bulkPeople(
+    @CurrentPrincipal() principal: Principal,
+    @Body() dto: BulkEngagementPeopleDto,
+  ): Promise<BulkEngagementPeopleResult> {
+    return this.engagements.bulkPeople(
+      rlsContextFromPrincipal(principal),
+      dto,
+      principal.permissions.includes(PERMISSION.engagementAssign),
+    );
+  }
+
   @Post(':id/reassign-partner')
   @RequirePermissions(PERMISSION.engagementAssign)
   @ApiOperation({
@@ -221,6 +242,27 @@ export class EngagementsController {
     return this.engagements.assignTeamMember(
       rlsContextFromPrincipal(principal),
       id,
+      dto,
+      principal.permissions.includes(PERMISSION.engagementAssign),
+    );
+  }
+
+  @Patch(':id/team/:employeeId')
+  @RequirePermissions(PERMISSION.engagementRead)
+  @ApiOperation({
+    summary: "RBAC-2 · Change a team member's role (audited)",
+    description: 'Who may: as for adding.',
+  })
+  updateTeamMember(
+    @CurrentPrincipal() principal: Principal,
+    @Param('id', new ParseUUIDPipe()) id: string,
+    @Param('employeeId', new ParseUUIDPipe()) employeeId: string,
+    @Body() dto: UpdateTeamMemberDto,
+  ): Promise<EngagementDetail> {
+    return this.engagements.updateTeamMemberRole(
+      rlsContextFromPrincipal(principal),
+      id,
+      employeeId,
       dto,
       principal.permissions.includes(PERMISSION.engagementAssign),
     );
