@@ -25,8 +25,9 @@ const FINISHED_STATUSES: readonly string[] = [
  *  - reopen is Managing-Partner-only by effective role (managingPartnerOnlyGuard);
  *  - `engagement.assign` (Managing Partner, administrator) changes the
  *    partner, manager and team at any stage; while the engagement is open its
- *    own EP changes the manager and team and its manager the team; everyone
- *    else only sees them (EngagementsService.assertMayChange);
+ *    own EP — or the client's partner — changes the manager and team, and its
+ *    manager — or the client's manager — the team; everyone else only sees
+ *    them (EngagementsService.assertMayChange, RBAC-2);
  *  - complete needs a current sign-off and no open review points
  *    (reviewSignedOffGuard).
  */
@@ -41,9 +42,12 @@ export interface EngagementAbilities {
   canReopen: boolean;
   /** May change the Engagement Partner (engagement.assign). */
   canChangePartner: boolean;
-  /** May change the manager: engagement.assign, or the EP while it is open. */
+  /** May change the manager: engagement.assign, or (while open) the EP or the client's partner. */
   canChangeManager: boolean;
-  /** May add and remove team: engagement.assign, or the EP or manager while it is open. */
+  /**
+   * May add, remove and re-role team: engagement.assign, or (while open) the EP
+   * or manager, or the client's partner or manager.
+   */
   canChangeTeam: boolean;
   /** Why Complete would be refused right now, or null if it would pass. */
   completeBlockedReason: string | null;
@@ -59,15 +63,24 @@ type EngagementFacts = Pick<
   | 'effectiveReviewModel'
 >;
 
+/** The client's partner and manager (strict access), when known. */
+export interface ClientLeadIds {
+  clientPartnerId?: string | null;
+  clientManagerId?: string | null;
+}
+
 export function engagementAbilities(
   principal: Principal | null,
   e: EngagementFacts,
+  client: ClientLeadIds = {},
 ): EngagementAbilities {
   const employeeId = principal?.employeeId ?? null;
   // The server keys firm-wide authority off the *effective* role, not held roles.
   const isMp = principal?.effectiveRole === 'managing_partner';
   const isEp = !!employeeId && e.engagementPartnerId === employeeId;
   const isManager = !!employeeId && e.engagementManagerId === employeeId;
+  const isClientPartner = !!employeeId && client.clientPartnerId === employeeId;
+  const isClientManager = !!employeeId && client.clientManagerId === employeeId;
   const canManage = can(principal, PERMISSION.engagementManage) && (isMp || isEp || isManager);
 
   const reviewOpen = canManage && e.status === 'active' && !e.isSignedOff;
@@ -92,8 +105,8 @@ export function engagementAbilities(
     awaitingEpSignOff: reviewOpen && epGateBlocks,
     canReopen: canManage && isMp,
     canChangePartner: canAssign,
-    canChangeManager: canAssign || (open && isEp),
-    canChangeTeam: canAssign || (open && (isEp || isManager)),
+    canChangeManager: canAssign || (open && (isEp || isClientPartner)),
+    canChangeTeam: canAssign || (open && (isEp || isManager || isClientPartner || isClientManager)),
     completeBlockedReason,
   };
 }

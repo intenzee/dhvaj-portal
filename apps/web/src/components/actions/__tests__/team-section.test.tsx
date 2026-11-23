@@ -78,7 +78,7 @@ describe('who changes the people on an engagement', () => {
     expect(screen.getByText(/has 3 open tasks here/)).toBeTruthy();
     expect(screen.queryByRole('option', { name: 'Article K' })).toBeNull();
     expect(screen.getByRole('option', { name: /Partner A — Engagement Partner/ })).toBeTruthy();
-    fireEvent.change(screen.getByRole('combobox'), { target: { value: 'sy' } });
+    fireEvent.change(screen.getByLabelText(/Hand the open tasks to/), { target: { value: 'sy' } });
     fireEvent.click(screen.getByRole('button', { name: 'Hand over and remove' }));
     await waitFor(() =>
       expect(apiFetch).toHaveBeenCalledWith('/engagements/eng/team/ak?handoverTo=sy', {
@@ -165,5 +165,49 @@ describe('who changes the people on an engagement', () => {
         body: { engagementManagerEmployeeId: 'pb', version: 7 },
       }),
     );
+  });
+
+  it('shows each role as a badge to those who only see the team', () => {
+    render(wrap(<TeamSection engagementId="eng" team={team} canChange={false} />));
+    expect(screen.queryByLabelText('Role for Senior Y')).toBeNull();
+    expect(screen.getAllByText('Member')).toHaveLength(2);
+  });
+
+  it('changes a member’s role in place (RBAC-2)', async () => {
+    apiFetch.mockResolvedValue({});
+    render(wrap(<TeamSection engagementId="eng" team={team} canChange leads={engagement} />));
+    const select = screen.getByLabelText('Role for Senior Y') as HTMLSelectElement;
+    expect(select.value).toBe('member');
+    fireEvent.change(select, { target: { value: 'reviewer' } });
+    await waitFor(() =>
+      expect(apiFetch).toHaveBeenCalledWith('/engagements/eng/team/sy', {
+        method: 'PATCH',
+        body: { roleOnEngagement: 'reviewer' },
+      }),
+    );
+  });
+
+  it('adds from active staff only, past the first page of 100', async () => {
+    const staff = (from: number, n: number) =>
+      Array.from({ length: n }, (_, i) => ({
+        id: `e${from + i}`,
+        fullName: `Staff ${String(from + i).padStart(3, '0')}`,
+        gradeName: 'Article',
+        officeCode: 'N',
+      }));
+    apiFetch.mockImplementation(async (url: string) => {
+      if (url.startsWith('/employees?')) {
+        const offset = Number(new URL(url, 'http://x').searchParams.get('offset'));
+        return offset === 0
+          ? { items: staff(0, 100), total: 130, limit: 100, offset: 0 }
+          : { items: staff(100, 30), total: 130, limit: 100, offset: 100 };
+      }
+      return {};
+    });
+    render(wrap(<TeamSection engagementId="eng" team={team} canChange leads={engagement} />));
+    fireEvent.click(screen.getByRole('button', { name: /add/i }));
+    await screen.findByRole('option', { name: /Staff 129/ });
+    expect(apiFetch).toHaveBeenCalledWith('/employees?status=active&limit=100&offset=0');
+    expect(apiFetch).toHaveBeenCalledWith('/employees?status=active&limit=100&offset=100');
   });
 });
