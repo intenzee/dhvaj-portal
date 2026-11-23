@@ -9,6 +9,7 @@ import { FolderOpen } from 'lucide-react';
 import {
   ENGAGEMENT_KIND,
   FEATURE_FLAG,
+  PERMISSION,
   ROLE,
   STREAM_LABEL,
   STREAMS,
@@ -19,7 +20,7 @@ import {
 } from '@hsdg/contracts';
 import { apiFetch, ApiError } from '@/lib/api';
 import { useAuth } from '@/lib/auth';
-import { hasRole } from '@/lib/principal';
+import { can, hasRole } from '@/lib/principal';
 import { useFeatureFlags } from '@/lib/feature-flags';
 import { OpenNoticesWidget } from '@/components/notices/open-notices-widget';
 import { planningTeam, taskContextFor } from '@/lib/engagement-context';
@@ -285,10 +286,17 @@ export default function EngagementDetailPage(): JSX.Element {
     !!eng.data &&
     layout !== 'audit' &&
     !canSeeSignOffTab(principal, { engagementPartnerId: engPartnerId }, null);
+  // RBAC-2: the client's partner / manager may also staff the engagement while
+  // it is open — look them up on the Team tab unless the caller already may.
+  const teamNeedsClient =
+    !!eng.data &&
+    url.get('tab') === 'team' &&
+    !can(principal, PERMISSION.engagementAssign) &&
+    (!principal?.employeeId || engPartnerId !== principal.employeeId);
   const clientQ = useQuery({
     queryKey: ['entity', eng.data?.entityId],
     queryFn: () => apiFetch<EntityDetail>(`/entities/${eng.data!.entityId}`),
-    enabled: signOffNeedsClient,
+    enabled: signOffNeedsClient || teamNeedsClient,
   });
   const showSignOff =
     !!eng.data &&
@@ -372,7 +380,10 @@ export default function EngagementDetailPage(): JSX.Element {
     return <EmptyState>Engagement not found, or you don&rsquo;t have access to it.</EmptyState>;
 
   const e = eng.data;
-  const people = engagementAbilities(principal, e);
+  const people = engagementAbilities(principal, e, {
+    clientPartnerId: clientQ.data?.clientPartner?.id,
+    clientManagerId: clientQ.data?.clientManager?.id,
+  });
   const ctx: TaskActionContext = taskContextFor(principal, e, checks);
   const tabs = tabsQ.data;
   const leadsTeam = planningTeam(e);

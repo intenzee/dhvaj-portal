@@ -3,11 +3,12 @@
 import { useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Pencil, Plus, X } from 'lucide-react';
-import { TEAM_ROLES, type Paginated } from '@hsdg/contracts';
+import { TEAM_ROLES, type TeamRole, type UpdateTeamMemberInput } from '@hsdg/contracts';
 import { apiFetch, ApiError } from '@/lib/api';
 import { humanize } from '@/lib/format';
 import { useToast } from '@/lib/toast';
-import type { EmployeeRow, EngagementDetail, EngagementLeadRow, TeamMember } from '@/lib/types';
+import { useActiveEmployees } from '@/lib/employees';
+import type { EngagementDetail, EngagementLeadRow, TeamMember } from '@/lib/types';
 import { Card, CardHeader, CardTitle, CardBody, Badge, Button } from '@/components/ui';
 import { Modal } from '@/components/modal';
 import { Field, Input, Select } from '@/components/form';
@@ -188,11 +189,8 @@ export function TeamSection({
   const [role, setRole] = useState<string>('member');
   const [removing, setRemoving] = useState<TeamMember | null>(null);
 
-  const employees = useQuery({
-    queryKey: ['employees', 'all'],
-    queryFn: () => apiFetch<Paginated<EmployeeRow>>('/employees?limit=100'),
-    enabled: open,
-  });
+  // Active staff only, every page of them (RBAC-2).
+  const employees = useActiveEmployees(open);
 
   const invalidate = (): void => {
     qc.invalidateQueries({ queryKey: ['engagement', engagementId] });
@@ -228,7 +226,7 @@ export function TeamSection({
 
   const leadIds = new Set([leads?.engagementPartnerId, leads?.engagementManagerId].filter(Boolean));
   const assignedIds = new Set(team.map((m) => m.employeeId));
-  const options = (employees.data?.items ?? []).filter(
+  const options = (employees.data ?? []).filter(
     (e) =>
       !assignedIds.has(e.id) &&
       (filter.trim() === '' || e.fullName.toLowerCase().includes(filter.trim().toLowerCase())),
@@ -261,7 +259,11 @@ export function TeamSection({
                     {openTasks} open
                   </span>
                 )}
-                <Badge>{humanize(m.roleOnEngagement)}</Badge>
+                {canChange ? (
+                  <MemberRoleSelect engagementId={engagementId} member={m} onDone={invalidate} />
+                ) : (
+                  <Badge>{humanize(m.roleOnEngagement)}</Badge>
+                )}
                 {canChange && !isLead && (
                   <button
                     onClick={() => (openTasks > 0 ? setRemoving(m) : remove.mutate(m.employeeId))}
@@ -283,7 +285,7 @@ export function TeamSection({
         open={open}
         onClose={() => setOpen(false)}
         title="Add team member"
-        description="Only employees you can see are listed (RLS-scoped)."
+        description="Active staff you can see are listed."
         footer={
           <>
             <Button variant="secondary" onClick={() => setOpen(false)}>
@@ -336,6 +338,47 @@ export function TeamSection({
         />
       )}
     </Card>
+  );
+}
+
+/** A member's role on the engagement, changed in place (PATCH …/team/:employeeId). */
+function MemberRoleSelect({
+  engagementId,
+  member,
+  onDone,
+}: {
+  engagementId: string;
+  member: TeamMember;
+  onDone: () => void;
+}): JSX.Element {
+  const toast = useToast();
+  const save = useMutation({
+    mutationFn: (roleOnEngagement: TeamRole) =>
+      apiFetch(`/engagements/${engagementId}/team/${member.employeeId}`, {
+        method: 'PATCH',
+        body: { roleOnEngagement } satisfies UpdateTeamMemberInput,
+      }),
+    onSuccess: (_data, role) => {
+      toast(`${member.employeeName} is now ${humanize(role).toLowerCase()}.`);
+      onDone();
+    },
+    onError: (err) =>
+      toast(err instanceof ApiError ? err.message : 'Could not change the role.', 'error'),
+  });
+  return (
+    <Select
+      aria-label={`Role for ${member.employeeName}`}
+      value={save.isPending && save.variables ? save.variables : member.roleOnEngagement}
+      disabled={save.isPending}
+      onChange={(ev) => save.mutate(ev.target.value as TeamRole)}
+      className="w-36 py-1 text-xs"
+    >
+      {TEAM_ROLES.map((r) => (
+        <option key={r} value={r}>
+          {humanize(r)}
+        </option>
+      ))}
+    </Select>
   );
 }
 

@@ -54,4 +54,40 @@ describe('who changes the people', () => {
     });
     expect(abilities(null).canChangeTeam).toBe(false);
   });
+
+  describe("the client's partner and manager (RBAC-2)", () => {
+    const client = { clientPartnerId: 'cp', clientManagerId: 'cm' };
+    const withClient = (p: Principal, over: Partial<typeof facts> = {}) =>
+      engagementAbilities(p, { ...facts, ...over }, client);
+
+    it("the client's partner changes the manager and team while open, never the partner", () => {
+      expect(withClient(person([PERMISSION.engagementRead], 'cp'))).toMatchObject({
+        canChangePartner: false,
+        canChangeManager: true,
+        canChangeTeam: true,
+      });
+    });
+
+    it("the client's manager changes the team while open", () => {
+      expect(withClient(person([PERMISSION.engagementRead], 'cm'))).toMatchObject({
+        canChangePartner: false,
+        canChangeManager: false,
+        canChangeTeam: true,
+      });
+    });
+
+    it('neither once the engagement is finished', () => {
+      const done = { status: 'closed' } as Partial<typeof facts>;
+      for (const id of ['cp', 'cm']) {
+        expect(withClient(person([PERMISSION.engagementRead], id), done)).toMatchObject({
+          canChangeManager: false,
+          canChangeTeam: false,
+        });
+      }
+    });
+
+    it('without the client known, nothing extra', () => {
+      expect(abilities(person([PERMISSION.engagementRead], 'cp')).canChangeTeam).toBe(false);
+    });
+  });
 });

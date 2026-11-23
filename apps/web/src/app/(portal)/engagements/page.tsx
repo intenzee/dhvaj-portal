@@ -32,6 +32,7 @@ import { SectionChips, useUrlSections } from '@/components/section-filter';
 import { engagementListPath } from '@/lib/list-paths';
 import { cn } from '@/lib/cn';
 import { StartFreshPanel } from '@/components/filing/start-fresh';
+import { useEngagementBulkPeople } from '@/components/engagement/bulk-people';
 
 const PAGE_SIZE = 25;
 
@@ -138,6 +139,7 @@ function EngagementsInner(): JSX.Element {
     });
   };
   const activeKind = kindsOn ? kind : '';
+  const bulk = useEngagementBulkPeople();
 
   const q = useQuery({
     queryKey: ['engagements', status, activeKind, mine, sections, offset],
@@ -239,6 +241,8 @@ function EngagementsInner(): JSX.Element {
         </select>
       </div>
 
+      {bulk.bulkBar}
+
       <Card className="p-0">
         {q.isLoading && (
           <div className="p-4">
@@ -247,7 +251,10 @@ function EngagementsInner(): JSX.Element {
         )}
         {q.data && (
           <DataTable
-            columns={kindsOn ? [codeColumn, kindColumn, ...columns.slice(1)] : columns}
+            columns={bulk.withSelectColumn(
+              kindsOn ? [codeColumn, kindColumn, ...columns.slice(1)] : columns,
+              q.data.items,
+            )}
             data={q.data.items}
             empty="No engagements match this view."
             // WF-203: reopen the tab and period last worked on here, when remembered.
