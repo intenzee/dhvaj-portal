@@ -4,6 +4,7 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import type { ReactNode } from 'react';
 import {
   DEFAULT_TAX_AUDIT_MILESTONE_OFFSETS,
+  FIRM_CHECK_KEYS,
   RELAXED_FIRM_CHECKS,
   type WorkflowSettings,
 } from '@hsdg/contracts';
@@ -51,7 +52,9 @@ it('the managing partner switches a check on and only the change is sent, with t
   );
   render(wrap(<ChecksSection />));
   const form = await screen.findByRole('form', { name: 'Firm checks' });
-  expect(within(form).getByText(/1 of 23 checks are on/)).toBeInTheDocument();
+  expect(
+    within(form).getByText(new RegExp(`1 of ${FIRM_CHECK_KEYS.length} checks are on`)),
+  ).toBeInTheDocument();
   const save = within(form).getByRole('button', { name: 'Save checks' });
   expect(save).toBeDisabled();
 
