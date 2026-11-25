@@ -33,6 +33,7 @@ import { TaxAuditTab } from '@/components/tax-audit/tax-audit-tab';
 import { WorkList } from '@/components/tasks/work-list';
 import { ActivityTab } from '@/components/engagement/activity-tab';
 import { BillFromTime } from '@/components/engagement/bill-from-time';
+import { EngagementBudgetCard } from '@/components/timesheet/engagement-budget';
 import { DocumentsTab } from '@/components/engagement/documents-tab';
 import { CertificatesTab } from '@/components/certificates/certificates-tab';
 import {
@@ -531,6 +532,7 @@ export default function EngagementDetailPage(): JSX.Element {
             </CardBody>
           </Card>
           <CoveredEntitiesSection engagementId={e.id} entities={e.coveredEntities} />
+          <EngagementBudgetCard engagementId={e.id} />
         </div>
       )}
 

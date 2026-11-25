@@ -381,6 +381,13 @@ export interface ActivityCode {
   active: boolean;
 }
 
+/** The settings page: the settings, the activity codes, and whether you may change them. */
+export interface TimesheetSettingsView {
+  settings: TimesheetSettings;
+  activities: ActivityCode[];
+  canEdit: boolean;
+}
+
 export interface UpsertActivityCodeInput {
   code: string;
   name: string;

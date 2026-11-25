@@ -52,6 +52,11 @@ export function notificationHref(
   // Leave to approve opens the approvals; a decision opens your own leave.
   if (n.objectType === 'leave_request_approval') return '/attendance/team?tab=leave';
   if (n.objectType === 'leave_request') return '/attendance?tab=leave';
+  // Timesheets: lines to approve, reopen asks, your own day, the team's filing.
+  if (n.objectType === 'timesheet_approval') return '/attendance/approvals';
+  if (n.objectType === 'timesheet_reopen_approval') return '/attendance/approvals?tab=reopen';
+  if (n.objectType === 'timesheet_day') return '/attendance?tab=timesheet';
+  if (n.objectType === 'timesheet_team') return '/attendance/team?tab=timesheet';
   return n.engagementId ? `/engagements/${n.engagementId}` : null;
 }
 

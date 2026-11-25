@@ -25,6 +25,7 @@ import type {
   Scorecard,
   TeamCalendar,
   TimesheetDayView,
+  TimesheetSettingsView,
   TsReport,
   TsReportFilters,
   WeekGrid,
@@ -56,7 +57,7 @@ import {
 } from './dto/timesheet.dto';
 import { TimesheetService } from './timesheet.service';
 import { TimesheetReviewService } from './timesheet-review.service';
-import { TimesheetSettingsService, type TimesheetSettingsView } from './timesheet-settings.service';
+import { TimesheetSettingsService } from './timesheet-settings.service';
 import { TimesheetReportsService } from './timesheet-reports.service';
 
 function filters(q: TsReportQueryDto): TsReportFilters {

@@ -5,6 +5,7 @@ import { useRouter, useSearchParams } from 'next/navigation';
 import type { AttendanceRegister } from '@hsdg/contracts';
 import { apiFetch } from '@/lib/api';
 import { LeaveApprovalsPanel, TeamMonth } from '@/components/attendance/team-screen';
+import { TeamTimesheetCalendar } from '@/components/timesheet/team-calendar';
 import { Button, PageHeader, Spinner } from '@/components/ui';
 
 const loadTeam = (month: string) => apiFetch<AttendanceRegister>(`/attendance/team/${month}`);
@@ -12,17 +13,19 @@ const loadTeam = (month: string) => apiFetch<AttendanceRegister>(`/attendance/te
 function Team(): JSX.Element {
   const params = useSearchParams();
   const router = useRouter();
-  const tab = params.get('tab') === 'leave' ? 'leave' : 'month';
+  const asked = params.get('tab');
+  const tab = asked === 'leave' || asked === 'timesheet' ? asked : 'month';
   return (
     <>
       <PageHeader
         title="Team attendance"
-        subtitle="Everyone who reports to you, at any level: their days, hours and leave."
+        subtitle="Everyone who reports to you, at any level: their timesheets, days, hours and leave."
         back={{ href: '/attendance', label: 'My attendance' }}
       />
       <div className="mb-5 flex gap-1" role="tablist" aria-label="Team attendance">
         {(
           [
+            ['timesheet', 'Timesheet filing'],
             ['month', 'Month'],
             ['leave', 'Leave to approve'],
           ] as const
@@ -39,7 +42,9 @@ function Team(): JSX.Element {
           </Button>
         ))}
       </div>
-      {tab === 'month' ? (
+      {tab === 'timesheet' ? (
+        <TeamTimesheetCalendar />
+      ) : tab === 'month' ? (
         <TeamMonth
           scope="team"
           load={loadTeam}

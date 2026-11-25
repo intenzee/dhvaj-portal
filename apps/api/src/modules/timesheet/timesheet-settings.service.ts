@@ -2,8 +2,7 @@ import { BadRequestException, ForbiddenException, Injectable } from '@nestjs/com
 import type { PoolClient } from 'pg';
 import {
   KPI_KEYS,
-  type ActivityCode,
-  type TimesheetSettings,
+  type TimesheetSettingsView,
   type UpdateTimesheetSettingsInput,
   type UpsertActivityCodeInput,
 } from '@hsdg/contracts';
@@ -13,12 +12,6 @@ import { AuditService } from '../audit/audit.service';
 import { translatePgError } from '../../common/errors/pg-error.util';
 import { loadActivities, loadSettings } from './timesheet.repo';
 import { requireTsDay } from './timesheet.service';
-
-export interface TimesheetSettingsView {
-  settings: TimesheetSettings;
-  activities: ActivityCode[];
-  canEdit: boolean;
-}
 
 const RANGE: Record<string, [number, number]> = {
   standardMinutes: [60, 720],

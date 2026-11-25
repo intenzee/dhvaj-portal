@@ -82,6 +82,15 @@ describe('notifications model (WF-305)', () => {
     expect(notificationHref(note({ link: null, engagementId: null }))).toBeNull();
   });
 
+  it('opens the timesheet screens', () => {
+    const ts = (objectType: string) =>
+      notificationHref(note({ link: null, engagementId: null, objectType }));
+    expect(ts('timesheet_approval')).toBe('/attendance/approvals');
+    expect(ts('timesheet_reopen_approval')).toBe('/attendance/approvals?tab=reopen');
+    expect(ts('timesheet_day')).toBe('/attendance?tab=timesheet');
+    expect(ts('timesheet_team')).toBe('/attendance/team?tab=timesheet');
+  });
+
   it('counts days in IST', () => {
     expect(istDay(new Date('2026-10-13T19:00:00Z'))).toBe('2026-10-14');
     expect(shiftDay('2026-03-01', -1)).toBe('2026-02-28');
