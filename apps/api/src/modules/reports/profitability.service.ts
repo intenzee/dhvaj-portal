@@ -445,7 +445,7 @@ async function timeFacts(
  * allocations by receipt date, ex-GST (allocation × line taxable ÷ invoice
  * total). Each on the line's engagement.
  */
-async function moneyFacts(
+export async function moneyFacts(
   client: PoolClient,
   from: string,
   to: string,
@@ -549,7 +549,7 @@ async function engagementMeta(
   );
 }
 
-async function rateBook(
+export async function rateBook(
   client: PoolClient,
   employeeIds: string[],
 ): Promise<{ rates: RateBook; names: Map<string, string> }> {

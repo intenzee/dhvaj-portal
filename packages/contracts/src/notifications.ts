@@ -98,6 +98,22 @@ export const NOTIFICATION_TYPE = {
   leaveRequested: 'leave_requested',
   /** Your leave was approved or rejected. */
   leaveDecided: 'leave_decided',
+  /** Timesheet: a day still to fill or submit (yours, or your team's in a digest). */
+  timesheetReminder: 'timesheet_reminder',
+  /** Timesheet lines waiting for your approval. */
+  timesheetToApprove: 'timesheet_to_approve',
+  /** A timesheet line of yours came back with a comment. */
+  timesheetReturned: 'timesheet_returned',
+  /** Someone asked to reopen a locked or old day. */
+  timesheetReopenRequested: 'timesheet_reopen_requested',
+  /** Your reopen request was decided. */
+  timesheetReopenDecided: 'timesheet_reopen_decided',
+  /** An engagement or task you lead crossed its budget warning or its budget. */
+  timesheetBudgetAlert: 'timesheet_budget_alert',
+  /** Someone not on the team logged time on your engagement. */
+  timesheetUnplannedMember: 'timesheet_unplanned_member',
+  /** Who in your team (or branch) has not filed last week. */
+  timesheetTeamDigest: 'timesheet_team_digest',
 } as const;
 export type NotificationType = (typeof NOTIFICATION_TYPE)[keyof typeof NOTIFICATION_TYPE];
 export const NOTIFICATION_TYPES: NotificationType[] = Object.values(NOTIFICATION_TYPE);
@@ -189,6 +205,14 @@ export const NOTIFICATION_TYPE_KIND: Record<NotificationType, NotificationKind> 
   dsc_overdue_return: A,
   leave_requested: A,
   leave_decided: I,
+  timesheet_reminder: A,
+  timesheet_to_approve: A,
+  timesheet_returned: A,
+  timesheet_reopen_requested: A,
+  timesheet_reopen_decided: I,
+  timesheet_budget_alert: A,
+  timesheet_unplanned_member: I,
+  timesheet_team_digest: A,
 };
 
 export function notificationKind(type: NotificationType): NotificationKind {
@@ -247,6 +271,14 @@ export const NOTIFICATION_TYPE_LABEL: Record<NotificationType, string> = {
   dsc_overdue_return: 'DSC not back',
   leave_requested: 'Leave to approve',
   leave_decided: 'Your leave',
+  timesheet_reminder: 'Timesheet to fill',
+  timesheet_to_approve: 'Timesheet lines to approve',
+  timesheet_returned: 'Timesheet line returned',
+  timesheet_reopen_requested: 'Timesheet reopen to decide',
+  timesheet_reopen_decided: 'Your timesheet reopen',
+  timesheet_budget_alert: 'Budget alert',
+  timesheet_unplanned_member: 'Unplanned time on your engagement',
+  timesheet_team_digest: 'Team timesheets not filed',
 };
 
 /** Where a type reaches the user. Actionable types always reach the bell. */

@@ -297,6 +297,9 @@ export const envSchema = z.object({
   // HR: leavers whose date of exit has come are exited and their login
   // switched off, 00:05 IST daily.
   SCHEDULER_PEOPLE_EXITS_CRON: z.string().default('35 18 * * *'),
+  // Timesheets: the reminders (at the IST times in the timesheet settings),
+  // the weekly lock and "Not filed". Every 15 minutes; each run is idempotent.
+  SCHEDULER_TIMESHEET_CRON: z.string().default('*/15 * * * *'),
   // Browser-facing base URL of the web app (links sent to clients).
   WEB_PUBLIC_URL: z.string().url().default('http://localhost:3000'),
   // Bearer secret for GET /internal/cron — the HTTP trigger serverless hosts

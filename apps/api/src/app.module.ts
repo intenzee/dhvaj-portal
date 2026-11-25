@@ -17,6 +17,7 @@ import { ChangeLogModule } from './modules/change-log/change-log.module';
 import { QuickTasksModule } from './modules/quick-tasks/quick-tasks.module';
 import { ChatModule } from './modules/chat/chat.module';
 import { AttendanceModule } from './modules/attendance/attendance.module';
+import { TimesheetModule } from './modules/timesheet/timesheet.module';
 import { LiveModule } from './modules/live/live.module';
 import { PartnerPacksModule } from './modules/partner-packs/partner-packs.module';
 import { AuthModule } from './modules/auth/auth.module';
@@ -117,6 +118,7 @@ import { TeamsModule } from './modules/teams/teams.module';
     QuickTasksModule,
     ChatModule,
     AttendanceModule,
+    TimesheetModule,
     LiveModule,
     PartnerPacksModule,
     IdentityModule,

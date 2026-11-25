@@ -7,6 +7,7 @@ import { EngagementsModule } from '../engagements/engagements.module';
 import { PeopleModule } from '../people/people.module';
 import { PartnerPacksModule } from '../partner-packs/partner-packs.module';
 import { BillingModule } from '../billing/billing.module';
+import { TimesheetModule } from '../timesheet/timesheet.module';
 import { ComplianceSchedulerService } from './compliance-scheduler.service';
 import { CronController } from './cron.controller';
 
@@ -26,6 +27,7 @@ import { CronController } from './cron.controller';
     PeopleModule,
     PartnerPacksModule,
     BillingModule,
+    TimesheetModule,
   ],
   controllers: [CronController],
   providers: [ComplianceSchedulerService],
