@@ -2,12 +2,19 @@
 
 import { useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { hoursText, type BudgetLevel, type EngagementBudget } from '@hsdg/contracts';
+import {
+  hoursText,
+  type ApplyTaskTemplateResult,
+  type BudgetLevel,
+  type EngagementBudget,
+  type TaskTemplatesView,
+} from '@hsdg/contracts';
 import { apiFetch, ApiError } from '@/lib/api';
 import { cn } from '@/lib/cn';
 import { useToast } from '@/lib/toast';
 import { activitiesFor } from '@/lib/timesheet';
 import { Input, Select } from '@/components/form';
+import { ExpandToggle } from '@/components/inline-panel';
 import { Badge, Button, Card, CardBody, CardHeader, CardTitle, Spinner } from '@/components/ui';
 import { useTimesheetSettings } from './line-form';
 
@@ -98,6 +105,161 @@ function BudgetInput({
       >
         Save
       </Button>
+    </div>
+  );
+}
+
+/**
+ * "Add tasks from a template", opened under itself (+ / −): the templates for
+ * this engagement's service first; a preview of the tasks, budgets and due
+ * dates; tasks already open by the same name are left alone.
+ */
+function TemplatePanel({
+  engagementId,
+  budget,
+  onApplied,
+}: {
+  engagementId: string;
+  budget: EngagementBudget;
+  onApplied: (b: EngagementBudget) => void;
+}): JSX.Element {
+  const qc = useQueryClient();
+  const toast = useToast();
+  const [open, setOpen] = useState(false);
+  const [picked, setPicked] = useState('');
+  const q = useQuery({
+    queryKey: ['timesheet', 'task-templates'],
+    queryFn: () => apiFetch<TaskTemplatesView>('/timesheet/task-templates'),
+    enabled: open,
+  });
+  const active = (q.data?.templates ?? []).filter((t) => t.active);
+  const own = active.filter((t) => t.serviceId && t.serviceId === budget.serviceId);
+  const others = active.filter((t) => !own.includes(t));
+  const chosen = active.find((t) => t.id === (picked || own[0]?.id || ''));
+  const openTitles = new Set(
+    budget.tasks
+      .filter((t) => t.status !== 'done' && t.status !== 'cancelled')
+      .map((t) => t.title.trim().toLowerCase()),
+  );
+  const apply = useMutation({
+    mutationFn: (templateId: string) =>
+      apiFetch<ApplyTaskTemplateResult>(
+        `/timesheet/budgets/engagements/${engagementId}/apply-template`,
+        { method: 'POST', body: { templateId } },
+      ),
+    onSuccess: (r) => {
+      onApplied(r.budget);
+      void qc.invalidateQueries({ queryKey: ['engagement', engagementId, 'tasks'] });
+      void qc.invalidateQueries({ queryKey: ['tasks'] });
+      toast(
+        r.created
+          ? `${r.created} task${r.created === 1 ? '' : 's'} added${
+              r.skipped.length ? `; ${r.skipped.length} already there` : ''
+            }.`
+          : 'Every task in that template is already on the engagement.',
+        'success',
+      );
+      setOpen(false);
+    },
+    onError: (err) =>
+      toast(err instanceof ApiError ? err.message : 'Could not add the tasks.', 'error'),
+  });
+  return (
+    <div className="rounded-md border border-line">
+      <button
+        type="button"
+        className="group flex w-full items-center gap-2 px-3 py-2 text-left text-sm font-medium text-ink"
+        aria-expanded={open}
+        onClick={() => setOpen((o) => !o)}
+      >
+        <ExpandToggle open={open} />
+        <span>Add tasks from a template</span>
+      </button>
+      {open && (
+        <div className="space-y-3 border-t border-line px-3 py-3">
+          {q.isLoading ? (
+            <Spinner label="Loading the templates…" />
+          ) : active.length === 0 ? (
+            <p className="text-sm text-ink-muted">
+              No templates yet — HR, the Managing Partner or an admin adds them in Timesheet
+              settings.
+            </p>
+          ) : (
+            <>
+              <Select
+                aria-label="Template"
+                value={chosen?.id ?? ''}
+                onChange={(e) => setPicked(e.target.value)}
+              >
+                {own.length > 0 && (
+                  <optgroup label="For this engagement’s service">
+                    {own.map((t) => (
+                      <option key={t.id} value={t.id}>
+                        {t.name}
+                      </option>
+                    ))}
+                  </optgroup>
+                )}
+                <optgroup label={own.length ? 'Other templates' : 'Templates'}>
+                  {!own.length && !picked && <option value="">Choose a template</option>}
+                  {others.map((t) => (
+                    <option key={t.id} value={t.id}>
+                      {t.name}
+                      {t.serviceName ? ` (${t.serviceName})` : ''}
+                    </option>
+                  ))}
+                </optgroup>
+              </Select>
+              {chosen && (
+                <>
+                  <ul className="divide-y divide-line text-sm">
+                    {chosen.items.map((i, n) => {
+                      const there = openTitles.has(i.title.trim().toLowerCase());
+                      return (
+                        <li key={n} className="flex items-center justify-between gap-2 py-1.5">
+                          <span>
+                            <span className={cn(there ? 'text-ink-muted line-through' : 'text-ink')}>
+                              {i.title}
+                            </span>
+                            {there && (
+                              <span className="ml-1.5 text-xs text-ink-muted">already open</span>
+                            )}
+                          </span>
+                          <span className="whitespace-nowrap text-xs text-ink-muted">
+                            {i.budgetMinutes ? hoursText(i.budgetMinutes) : 'no budget'}
+                            {i.dueAfterDays != null && ` · due day ${i.dueAfterDays}`}
+                          </span>
+                        </li>
+                      );
+                    })}
+                  </ul>
+                  <p className="text-xs text-ink-muted">
+                    Due dates count from the engagement’s planned start
+                    {budget.startDate ? ` (${budget.startDate})` : ''}, or from today if it has passed
+                    or is not set. The tasks are added unassigned with their activity and
+                    budget; assign them in Work.
+                    {budget.budgetMinutes == null &&
+                      chosen.totalMinutes > 0 &&
+                      ` The engagement has no hours budget yet: it becomes ${hoursText(chosen.totalMinutes)}.`}
+                  </p>
+                  <div className="flex justify-end gap-2">
+                    <Button size="sm" variant="secondary" onClick={() => setOpen(false)}>
+                      Cancel
+                    </Button>
+                    <Button
+                      size="sm"
+                      disabled={apply.isPending}
+                      onClick={() => apply.mutate(chosen.id)}
+                    >
+                      Add {chosen.items.length} task{chosen.items.length === 1 ? '' : 's'}
+                    </Button>
+                  </div>
+                </>
+              )}
+            </>
+          )}
+        </div>
+      )}
     </div>
   );
 }
@@ -218,6 +380,13 @@ export function EngagementBudgetCard({
               </tbody>
             </table>
           </div>
+        )}
+        {b.canEdit && (
+          <TemplatePanel
+            engagementId={engagementId}
+            budget={b}
+            onApplied={(nb) => qc.setQueryData(key, nb)}
+          />
         )}
         <p className="text-xs text-ink-muted">
           From the timesheets: the dark bar is approved time, the light bar time waiting for review.

@@ -4,12 +4,14 @@ import { Client } from 'pg';
 import {
   weekLocksAt,
   weekStartOf,
+  type ApplyTaskTemplateResult,
   type ApprovalInbox,
   type EngagementBudget,
   type OneTimeTask,
   type ReopenRequest,
   type ReviewLinesResult,
   type Scorecard,
+  type TaskTemplatesView,
   type TeamCalendar,
   type TimesheetDayView,
   type TsReport,
@@ -645,5 +647,129 @@ describe('Timesheet (e2e)', () => {
       .set(bearer(hr))
       .send({ lockWeekday: 9 })
       .expect(400);
+  });
+
+  it('HR keeps task templates; the engagement’s manager adds one, with budgets and due dates', async () => {
+    const tv = (await http().get('/api/v1/timesheet/task-templates').set(bearer(sy)).expect(200))
+      .body as TaskTemplatesView;
+    expect(tv.canEdit).toBe(false);
+    expect(tv.services.length).toBeGreaterThan(0);
+    const serviceId = (
+      await http().get('/api/v1/services?search=ITR_FILING&limit=100').set(bearer(mp))
+    ).body.items[0].id as string;
+    const name = `E2E ITR ${Date.now()}`;
+    const body = {
+      serviceId,
+      name,
+      items: [
+        {
+          title: 'Collect Form 16 and AIS',
+          activityCode: 'fieldwork',
+          budgetHours: 1.1,
+          dueAfterDays: 3,
+        },
+        { title: 'File and e-verify', activityCode: 'filing', budgetHours: 0.5 },
+      ],
+    };
+    await http().put('/api/v1/timesheet/task-templates').set(bearer(sy)).send(body).expect(403);
+    await http()
+      .put('/api/v1/timesheet/task-templates')
+      .set(bearer(hr))
+      .send({ ...body, items: [{ title: 'Something', activityCode: 'no_such_code' }] })
+      .expect(400);
+    const saved = (
+      await http().put('/api/v1/timesheet/task-templates').set(bearer(hr)).send(body).expect(200)
+    ).body as TaskTemplatesView;
+    expect(saved.canEdit).toBe(true);
+    const tpl = saved.templates.find((t) => t.name === name)!;
+    expect(tpl).toMatchObject({ serviceId, active: true, totalMinutes: 90 });
+    expect(tpl.items.map((i) => i.budgetMinutes)).toEqual([60, 30]);
+    await http()
+      .put('/api/v1/timesheet/task-templates')
+      .set(bearer(hr))
+      .send({ ...body, name: name.toLowerCase() })
+      .expect(409);
+
+    // A fresh engagement of the same service, X its manager, no hours budget yet.
+    const entityId = await freshClient(
+      (await http().get('/api/v1/entities?search=Bharat&limit=100').set(bearer(mp))).body.items[0]
+        .id as string,
+    );
+    const eng2 = (
+      await http()
+        .post('/api/v1/engagements')
+        .set(bearer(pa))
+        .send({
+          entityId,
+          serviceId,
+          financialYear: '2026-27',
+          periodLabel: `TT${Date.now()}`,
+          status: 'accepted',
+        })
+        .expect(201)
+    ).body.id as string;
+    await su.query(
+      `UPDATE hsdg.engagements SET engagement_manager_id = $2, engagement_partner_id = $3,
+              planned_start_date = NULL WHERE id = $1`,
+      [eng2, managerX, partnerA],
+    );
+    await http()
+      .post(`/api/v1/engagements/${eng2}/team`)
+      .set(bearer(mp))
+      .send({ employeeId: seniorY, roleOnEngagement: 'in_charge' })
+      .expect(201);
+    // Y is on the team, not its lead.
+    await http()
+      .post(`/api/v1/timesheet/budgets/engagements/${eng2}/apply-template`)
+      .set(bearer(sy))
+      .send({ templateId: tpl.id })
+      .expect(403);
+    const applied = (
+      await http()
+        .post(`/api/v1/timesheet/budgets/engagements/${eng2}/apply-template`)
+        .set(bearer(mx))
+        .send({ templateId: tpl.id, assigneeEmployeeId: seniorY })
+        .expect(201)
+    ).body as ApplyTaskTemplateResult;
+    expect(applied.created).toBe(2);
+    expect(applied.skipped).toEqual([]);
+    expect(applied.budget.budgetMinutes).toBe(90);
+    expect(applied.budget.serviceId).toBe(serviceId);
+    const made = applied.budget.tasks.find((t) => t.title === 'Collect Form 16 and AIS')!;
+    expect(made).toMatchObject({
+      budgetMinutes: 60,
+      activityCode: 'fieldwork',
+      dueDate: istDay(3),
+    });
+    expect(applied.budget.tasks.find((t) => t.title === 'File and e-verify')).toMatchObject({
+      budgetMinutes: 30,
+      dueDate: null,
+    });
+    // Assigned to Y: it is in Y's My tasks.
+    const mine = (await http().get('/api/v1/timesheet/my-tasks').set(bearer(sy)).expect(200))
+      .body as { taskId: string }[];
+    expect(mine.map((t) => t.taskId)).toContain(made.taskId);
+    // Again: the open tasks of the same name are not added twice; the budget stays.
+    const again = (
+      await http()
+        .post(`/api/v1/timesheet/budgets/engagements/${eng2}/apply-template`)
+        .set(bearer(pa))
+        .send({ templateId: tpl.id })
+        .expect(201)
+    ).body as ApplyTaskTemplateResult;
+    expect(again.created).toBe(0);
+    expect(again.skipped).toEqual(['Collect Form 16 and AIS', 'File and e-verify']);
+    expect(again.budget.budgetMinutes).toBe(90);
+    // An inactive template is not applied.
+    await http()
+      .put('/api/v1/timesheet/task-templates')
+      .set(bearer(hr))
+      .send({ ...body, id: tpl.id, active: false })
+      .expect(200);
+    await http()
+      .post(`/api/v1/timesheet/budgets/engagements/${eng2}/apply-template`)
+      .set(bearer(mx))
+      .send({ templateId: tpl.id })
+      .expect(404);
   });
 });

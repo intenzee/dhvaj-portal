@@ -14,6 +14,7 @@ import {
 } from '@nestjs/common';
 import { ApiOperation, ApiTags } from '@nestjs/swagger';
 import type {
+  ApplyTaskTemplateResult,
   ApprovalInbox,
   EngagementBudget,
   MyTaskItem,
@@ -23,6 +24,7 @@ import type {
   ReopenRequest,
   ReviewLinesResult,
   Scorecard,
+  TaskTemplatesView,
   TeamCalendar,
   TimesheetDayView,
   TimesheetSettingsView,
@@ -34,6 +36,7 @@ import { CurrentPrincipal } from '../auth/auth.decorators';
 import { rlsContextFromPrincipal, type Principal } from '../auth/principal';
 import {
   AddTimesheetLineDto,
+  ApplyTaskTemplateDto,
   ApprovalsQueryDto,
   ConvertLineDto,
   CopyDayDto,
@@ -54,11 +57,13 @@ import {
   UpdateTimesheetLineDto,
   UpdateTimesheetSettingsDto,
   UpsertActivityCodeDto,
+  UpsertTaskTemplateDto,
 } from './dto/timesheet.dto';
 import { TimesheetService } from './timesheet.service';
 import { TimesheetReviewService } from './timesheet-review.service';
 import { TimesheetSettingsService } from './timesheet-settings.service';
 import { TimesheetReportsService } from './timesheet-reports.service';
+import { TimesheetTemplatesService } from './timesheet-templates.service';
 
 function filters(q: TsReportQueryDto): TsReportFilters {
   return {
@@ -87,6 +92,7 @@ export class TimesheetController {
     private readonly review: TimesheetReviewService,
     private readonly settings: TimesheetSettingsService,
     private readonly reports: TimesheetReportsService,
+    private readonly templates: TimesheetTemplatesService,
   ) {}
 
   // ── The day ─────────────────────────────────────────────────────────────
@@ -323,6 +329,32 @@ export class TimesheetController {
     @Body() dto: SetBudgetDto,
   ): Promise<EngagementBudget> {
     return this.review.setBudget(rlsContextFromPrincipal(p), id, taskId, dto);
+  }
+
+  @Post('budgets/engagements/:id/apply-template')
+  @ApiOperation({ summary: 'Add a task template’s tasks (with budgets) to an engagement' })
+  applyTemplate(
+    @CurrentPrincipal() p: Principal,
+    @Param('id', ParseUUIDPipe) id: string,
+    @Body() dto: ApplyTaskTemplateDto,
+  ): Promise<ApplyTaskTemplateResult> {
+    return this.templates.apply(rlsContextFromPrincipal(p), id, dto);
+  }
+
+  // ── Task templates ──────────────────────────────────────────────────────
+
+  @Get('task-templates')
+  @ApiOperation({ summary: 'Task templates by engagement type' })
+  taskTemplates(@CurrentPrincipal() p: Principal): Promise<TaskTemplatesView> {
+    return this.templates.view(rlsContextFromPrincipal(p));
+  }
+
+  @Put('task-templates')
+  saveTaskTemplate(
+    @CurrentPrincipal() p: Principal,
+    @Body() dto: UpsertTaskTemplateDto,
+  ): Promise<TaskTemplatesView> {
+    return this.templates.upsert(rlsContextFromPrincipal(p), dto);
   }
 
   // ── Settings ────────────────────────────────────────────────────────────

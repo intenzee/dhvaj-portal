@@ -8,6 +8,7 @@ import {
   mergeTimesheetSettings,
   needsConvertOrWriteOff,
   parseTsHours,
+  planTemplateTasks,
   roundToQuarter,
   scoreBand,
   scoreKpis,
@@ -311,5 +312,28 @@ describe('timesheet rules', () => {
       null,
     ]);
     expect([1, 22, 23, 52, 480].map(roundToQuarter)).toEqual([15, 15, 30, 45, 480]);
+  });
+});
+
+describe('planTemplateTasks', () => {
+  const items = [
+    { title: 'Planning', activityCode: 'planning', budgetMinutes: 120, dueAfterDays: 7 },
+    {
+      title: '  Vouching  and verification ',
+      activityCode: null,
+      budgetMinutes: null,
+      dueAfterDays: null,
+    },
+    { title: 'planning', activityCode: null, budgetMinutes: 60, dueAfterDays: 0 },
+    { title: 'Review', activityCode: 'review', budgetMinutes: 60, dueAfterDays: 30 },
+  ];
+  it('dates each task from the start and skips open tasks of the same name', () => {
+    const p = planTemplateTasks(items, '2026-12-28', ['vouching and VERIFICATION']);
+    expect(p.add.map((a) => [a.title, a.dueDate])).toEqual([
+      ['Planning', '2027-01-04'],
+      ['Review', '2027-01-27'],
+    ]);
+    // The repeated "planning" is a duplicate within the template; the open one was there already.
+    expect(p.skipped).toEqual(['Vouching  and verification', 'planning']);
   });
 });

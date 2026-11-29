@@ -8,6 +8,7 @@ import { TimesheetReviewService } from './timesheet-review.service';
 import { TimesheetSettingsService } from './timesheet-settings.service';
 import { TimesheetReportsService } from './timesheet-reports.service';
 import { TimesheetScheduler } from './timesheet.scheduler';
+import { TimesheetTemplatesService } from './timesheet-templates.service';
 
 /**
  * The ERP timesheet in My attendance: daily lines against engagement and
@@ -23,6 +24,7 @@ import { TimesheetScheduler } from './timesheet.scheduler';
     TimesheetReviewService,
     TimesheetSettingsService,
     TimesheetReportsService,
+    TimesheetTemplatesService,
     TimesheetScheduler,
   ],
   exports: [TimesheetScheduler, TimesheetService],

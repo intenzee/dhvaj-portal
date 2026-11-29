@@ -15,6 +15,7 @@ import { apiFetch, ApiError } from '@/lib/api';
 import { useToast } from '@/lib/toast';
 import { TS_SETTINGS_KEY, useTimesheetSettings } from '@/components/timesheet/line-form';
 import { ExpandToggle } from '@/components/inline-panel';
+import { TaskTemplatesCard } from '@/components/timesheet/task-templates';
 import { Field, Input, Select } from '@/components/form';
 import { Badge, Button, Card, EmptyState, PageHeader, Spinner } from '@/components/ui';
 
@@ -399,6 +400,7 @@ export default function TimesheetSettingsPage(): JSX.Element {
             {can && <ActivityRow a={null} canEdit />}
           </ul>
         </Card>
+        <TaskTemplatesCard />
       </div>
     </>
   );

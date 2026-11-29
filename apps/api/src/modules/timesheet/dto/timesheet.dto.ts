@@ -288,6 +288,63 @@ export class SetBudgetDto {
   activityCode?: string | null;
 }
 
+export class TaskTemplateItemDto {
+  @ApiProperty() @IsString() @MaxLength(200) title!: string;
+
+  @ApiPropertyOptional({ nullable: true })
+  @IsOptional()
+  @ValidateIf((_, v) => v !== null)
+  @IsString()
+  @MaxLength(40)
+  activityCode?: string | null;
+
+  @ApiPropertyOptional({ nullable: true, description: 'Hours (quarter-hours).' })
+  @IsOptional()
+  @ValidateIf((_, v) => v !== null)
+  @IsNumber({ maxDecimalPlaces: 2 })
+  @Min(0)
+  @Max(10000)
+  budgetHours?: number | null;
+
+  @ApiPropertyOptional({ nullable: true, description: 'Days after the engagement starts.' })
+  @IsOptional()
+  @ValidateIf((_, v) => v !== null)
+  @IsInt()
+  @Min(0)
+  @Max(730)
+  dueAfterDays?: number | null;
+}
+
+export class UpsertTaskTemplateDto {
+  @ApiPropertyOptional() @IsOptional() @IsUUID() id?: string;
+
+  @ApiProperty({ nullable: true, description: 'The service (engagement type) it is for.' })
+  @ValidateIf((_, v) => v !== null)
+  @IsUUID()
+  serviceId!: string | null;
+
+  @ApiProperty() @IsString() @MaxLength(120) name!: string;
+  @ApiPropertyOptional() @IsOptional() @IsBoolean() active?: boolean;
+
+  @ApiProperty({ type: [TaskTemplateItemDto] })
+  @IsArray()
+  @ArrayMinSize(1)
+  @ArrayMaxSize(100)
+  @ValidateNested({ each: true })
+  @Type(() => TaskTemplateItemDto)
+  items!: TaskTemplateItemDto[];
+}
+
+export class ApplyTaskTemplateDto {
+  @ApiProperty() @IsUUID() templateId!: string;
+
+  @ApiPropertyOptional({ nullable: true, description: 'Assign every new task to this person.' })
+  @IsOptional()
+  @ValidateIf((_, v) => v !== null)
+  @IsUUID()
+  assigneeEmployeeId?: string | null;
+}
+
 export class UpdateTimesheetSettingsDto {
   @ApiPropertyOptional() @IsOptional() @IsInt() standardMinutes?: number;
   @ApiPropertyOptional() @IsOptional() @IsInt() maxDayMinutes?: number;

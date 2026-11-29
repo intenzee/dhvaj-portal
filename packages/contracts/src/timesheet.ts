@@ -705,6 +705,10 @@ export interface EngagementBudgetTask {
 
 export interface EngagementBudget {
   engagementId: string;
+  /** The engagement's service (its type), to offer that service's task templates first. */
+  serviceId: string | null;
+  /** When it starts (template due dates count from here; today when not set). */
+  startDate: string | null;
   budgetMinutes: number | null;
   approvedMinutes: number;
   pendingMinutes: number;
@@ -725,6 +729,90 @@ export function budgetLevel(
   if (usedMinutes > budgetMinutes) return 'over';
   if (usedMinutes >= (budgetMinutes * warnPct) / 100) return 'warn';
   return 'ok';
+}
+
+// ── Task templates (engagement setup) ─────────────────────────────────────
+
+export interface TaskTemplateItem {
+  title: string;
+  activityCode: string | null;
+  budgetMinutes: number | null;
+  /** Due this many days after the engagement starts; null: no due date. */
+  dueAfterDays: number | null;
+}
+
+export interface TaskTemplate {
+  id: string;
+  serviceId: string | null;
+  serviceName: string | null;
+  name: string;
+  active: boolean;
+  items: TaskTemplateItem[];
+  totalMinutes: number;
+  updatedAt: string;
+  updatedByName: string | null;
+}
+
+export interface TaskTemplatesView {
+  templates: TaskTemplate[];
+  /** Services to tie a template to. */
+  services: { id: string; name: string; lineName: string | null }[];
+  canEdit: boolean;
+}
+
+export interface UpsertTaskTemplateInput {
+  /** Absent: a new template. */
+  id?: string;
+  serviceId: string | null;
+  name: string;
+  active?: boolean;
+  items: { title: string; activityCode?: string | null; budgetHours?: number | null; dueAfterDays?: number | null }[];
+}
+
+export interface ApplyTaskTemplateInput {
+  templateId: string;
+  /** Who the new tasks go to; none: unassigned. */
+  assigneeEmployeeId?: string | null;
+}
+
+export interface ApplyTaskTemplateResult {
+  created: number;
+  /** Titles already open on the engagement, left alone. */
+  skipped: string[];
+  budget: EngagementBudget;
+}
+
+/** "YYYY-MM-DD" + n days. */
+function plusDays(day: string, n: number): string {
+  const d = new Date(`${day}T00:00:00Z`);
+  d.setUTCDate(d.getUTCDate() + n);
+  return d.toISOString().slice(0, 10);
+}
+
+/**
+ * The tasks a template adds to an engagement: due dates from its start (or
+ * today), titles already open on it skipped (case and spaces aside). Pure — tested.
+ */
+export function planTemplateTasks(
+  items: readonly TaskTemplateItem[],
+  start: string,
+  openTitles: readonly string[],
+): { add: (TaskTemplateItem & { dueDate: string | null })[]; skipped: string[] } {
+  const key = (t: string) => t.trim().replace(/\s+/g, ' ').toLowerCase();
+  const open = new Set(openTitles.map(key));
+  const add: (TaskTemplateItem & { dueDate: string | null })[] = [];
+  const skipped: string[] = [];
+  for (const i of items) {
+    const k = key(i.title);
+    if (!k) continue;
+    if (open.has(k)) {
+      skipped.push(i.title.trim());
+      continue;
+    }
+    open.add(k);
+    add.push({ ...i, dueDate: i.dueAfterDays == null ? null : plusDays(start, i.dueAfterDays) });
+  }
+  return { add, skipped };
 }
 
 // ── Team calendar ─────────────────────────────────────────────────────────

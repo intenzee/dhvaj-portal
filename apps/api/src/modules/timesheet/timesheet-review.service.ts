@@ -340,9 +340,16 @@ export class TimesheetReviewService {
     return this.db.withRlsContext(ctx, (client) => this.budgetWith(client, engagementId));
   }
 
-  private async budgetWith(client: PoolClient, engagementId: string): Promise<EngagementBudget> {
-    const { rows: e } = await client.query<{ budget_minutes: number | null; can_edit: boolean }>(
-      `SELECT budget_minutes, (hsdg.is_engagement_lead(id) OR hsdg.ctx_decides_timesheets()) AS can_edit
+  /** The budget view, on the caller's transaction (also after a template is applied). */
+  async budgetWith(client: PoolClient, engagementId: string): Promise<EngagementBudget> {
+    const { rows: e } = await client.query<{
+      budget_minutes: number | null;
+      can_edit: boolean;
+      service_id: string | null;
+      start_date: string | null;
+    }>(
+      `SELECT budget_minutes, service_id, planned_start_date::text AS start_date,
+              (hsdg.is_engagement_lead(id) OR hsdg.ctx_decides_timesheets()) AS can_edit
          FROM hsdg.engagements WHERE id = $1`,
       [engagementId],
     );
@@ -374,6 +381,8 @@ export class TimesheetReviewService {
     const eu = use.get(`engagement:${engagementId}`) ?? { approved: 0, pending: 0 };
     return {
       engagementId,
+      serviceId: eng.service_id,
+      startDate: eng.start_date,
       budgetMinutes: eng.budget_minutes,
       approvedMinutes: eu.approved,
       pendingMinutes: eu.pending,
