@@ -72,18 +72,22 @@ function ReviewRow({
           className="mt-1 h-4 w-4"
           aria-label={`Pick ${lineTitle(line)}`}
           checked={picked}
-          disabled={line.convertOrWriteOff}
+          disabled={line.convertOrWriteOff || !line.canReview}
           onChange={(e) => onPick(e.target.checked)}
         />
-        <button
-          type="button"
-          className="group mt-0.5"
-          aria-label={open ? 'Collapse' : 'Return or write off'}
-          aria-expanded={open}
-          onClick={() => setOpen((o) => !o)}
-        >
-          <ExpandToggle open={open} />
-        </button>
+        {line.canReview ? (
+          <button
+            type="button"
+            className="group mt-0.5"
+            aria-label={open ? 'Collapse' : 'Return or write off'}
+            aria-expanded={open}
+            onClick={() => setOpen((o) => !o)}
+          >
+            <ExpandToggle open={open} />
+          </button>
+        ) : (
+          <span className="mt-0.5 w-5" aria-hidden />
+        )}
         <div className="min-w-0 flex-1">
           <p className="truncate text-sm font-medium text-ink">{lineTitle(line)}</p>
           <p className="truncate text-xs text-ink-muted">
@@ -100,9 +104,12 @@ function ReviewRow({
             </p>
           )}
         </div>
-        <span className="shrink-0 text-sm font-semibold text-ink">{hoursText(line.minutes)}</span>
+        <div className="flex shrink-0 items-center gap-2">
+          {!line.canReview && <Badge tone="neutral">View only</Badge>}
+          <span className="text-sm font-semibold text-ink">{hoursText(line.minutes)}</span>
+        </div>
       </div>
-      {open && (
+      {open && line.canReview && (
         <div className="ml-14 mt-3 grid gap-3 rounded-lg border border-line bg-surface-sunken/40 p-3 md:grid-cols-2">
           <div className="space-y-2">
             <Field label="Return it — what to fix" hint="They see this on the line.">
@@ -153,7 +160,7 @@ function ReviewRow({
   );
 }
 
-function ReopenRow({ r }: { r: ReopenRequest }): JSX.Element {
+function ReopenRow({ r, canDecide }: { r: ReopenRequest; canDecide: boolean }): JSX.Element {
   const qc = useQueryClient();
   const toast = useToast();
   const [note, setNote] = useState('');
@@ -187,7 +194,10 @@ function ReopenRow({ r }: { r: ReopenRequest }): JSX.Element {
         )}
       </div>
       <p className="text-xs text-ink-muted">“{r.reason}”</p>
-      {r.status === 'pending' && (
+      {r.status === 'pending' && !canDecide && (
+        <p className="text-xs text-ink-muted">Waiting for a partner to decide.</p>
+      )}
+      {r.status === 'pending' && canDecide && (
         <div className="flex flex-wrap items-end gap-2">
           <Field label="Note" hint="Needed to turn it down." className="min-w-[14rem] flex-1">
             <Input value={note} onChange={(e) => setNote(e.target.value)} maxLength={500} />
@@ -242,10 +252,14 @@ function Approvals(): JSX.Element {
     <>
       <PageHeader
         title="Timesheet approvals"
-        subtitle="Lines your team submitted for the tasks you approve. Approve in bulk; return a line with what to fix."
+        subtitle={
+          q.data?.canSeeAll && !q.data.canDecideReopens
+            ? 'Everyone’s submitted lines, read-only: approvers and partners decide them. Lines you approve yourself can be decided here.'
+            : 'Lines your team submitted for the tasks you approve. Approve in bulk; return a line with what to fix.'
+        }
         back={{ href: '/attendance', label: 'My attendance' }}
         actions={
-          q.data?.canDecideReopens ? (
+          q.data?.canSeeAll ? (
             <div className="flex gap-1" role="radiogroup" aria-label="Whose lines">
               {(['mine', 'all'] as const).map((s) => (
                 <Button
@@ -267,7 +281,7 @@ function Approvals(): JSX.Element {
         {(
           [
             ['lines', `To review${q.data ? ` (${q.data.lines.length})` : ''}`],
-            ...(q.data?.canDecideReopens
+            ...(q.data?.canSeeAll
               ? [['reopen', `Reopen requests${pending ? ` (${pending})` : ''}`]]
               : []),
             ['recent', 'Recently reviewed'],
@@ -303,7 +317,9 @@ function Approvals(): JSX.Element {
                   variant="secondary"
                   onClick={() =>
                     toggle(
-                      q.data.lines.filter((l) => !l.convertOrWriteOff).map((l) => l.id),
+                      q.data.lines
+                        .filter((l) => l.canReview && !l.convertOrWriteOff)
+                        .map((l) => l.id),
                       picked.size === 0,
                     )
                   }
@@ -326,7 +342,7 @@ function Approvals(): JSX.Element {
               {groups.map((g) => {
                 const first = g[0]!;
                 const total = g.reduce((s, l) => s + l.minutes, 0);
-                const ids = g.filter((l) => !l.convertOrWriteOff).map((l) => l.id);
+                const ids = g.filter((l) => l.canReview && !l.convertOrWriteOff).map((l) => l.id);
                 return (
                   <Card key={`${first.employeeId}:${first.day}`}>
                     <div className="flex flex-wrap items-center justify-between gap-2 border-b border-line px-4 py-2.5">
@@ -335,6 +351,7 @@ function Approvals(): JSX.Element {
                           type="checkbox"
                           className="h-4 w-4"
                           checked={ids.length > 0 && ids.every((id) => picked.has(id))}
+                          disabled={ids.length === 0}
                           onChange={(e) => toggle(ids, e.target.checked)}
                           aria-label={`Pick all of ${first.employeeName}, ${first.day}`}
                         />
@@ -367,7 +384,7 @@ function Approvals(): JSX.Element {
           ) : (
             <ul className="divide-y divide-line">
               {q.data.reopenRequests.map((r) => (
-                <ReopenRow key={r.id} r={r} />
+                <ReopenRow key={r.id} r={r} canDecide={q.data.canDecideReopens} />
               ))}
             </ul>
           )}

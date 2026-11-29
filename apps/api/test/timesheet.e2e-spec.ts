@@ -19,6 +19,7 @@ import { seedIdentityFixtures } from './seed.helper';
 import { createTestApp } from './create-test-app';
 import { freshClient } from './fresh-client.helper';
 import { TimesheetScheduler } from '../src/modules/timesheet/timesheet.scheduler';
+import { DatabaseService } from '../src/database/database.service';
 
 /**
  * The timesheet, end to end. Senior Y (reporting to Manager X) logs a past
@@ -196,6 +197,12 @@ describe('Timesheet (e2e)', () => {
       .set(bearer(sy))
       .send({ budgetHours: 100 })
       .expect(403);
+    // HR reads hours; it does not set budgets (the design's "read-only on hours").
+    const hrTry = await http()
+      .put(`/api/v1/timesheet/budgets/engagements/${eng}/tasks/${task}`)
+      .set(bearer(hr))
+      .send({ budgetHours: 99 });
+    expect(hrTry.status).toBe(403);
     const mine = (await http().get('/api/v1/timesheet/my-tasks').set(bearer(sy)).expect(200))
       .body as {
       taskId: string;
@@ -331,6 +338,69 @@ describe('Timesheet (e2e)', () => {
     ).body as ReviewLinesResult;
     expect(r).toMatchObject({ approved: 0, returned: 0 });
     expect(r.skipped).toHaveLength(2);
+  });
+
+  it('HR sees everyone’s lines read-only; a partner may override the approver', async () => {
+    const all = (
+      await http().get('/api/v1/timesheet/approvals?scope=all').set(bearer(hr)).expect(200)
+    ).body as ApprovalInbox;
+    expect(all).toMatchObject({ canSeeAll: true, canDecideReopens: false });
+    const ys = all.lines.filter((l) => l.employeeId === seniorY && l.day === DAY);
+    expect(ys).toHaveLength(2);
+    expect(ys.every((l) => !l.canReview)).toBe(true);
+    const r = (
+      await http()
+        .post('/api/v1/timesheet/approvals/review')
+        .set(bearer(hr))
+        .send({ decisions: ys.map((l) => ({ lineId: l.id, action: 'approve' })) })
+        .expect(200)
+    ).body as ReviewLinesResult;
+    expect(r).toMatchObject({ approved: 0, returned: 0 });
+    expect(r.skipped.map((x) => x.reason)).toEqual([
+      'Someone else approves this line.',
+      'Someone else approves this line.',
+    ]);
+    // Not by the database either: as HR, the row policy hides the lines from an update.
+    const who = (
+      await su.query<{ user_id: string; employee_id: string; office_id: string }>(
+        `SELECT u.id AS user_id, e.id AS employee_id, u.primary_office_id AS office_id
+           FROM hsdg.users u JOIN hsdg.employees e ON e.user_id = u.id WHERE u.email = 'hr@dhvaj.in'`,
+      )
+    ).rows[0]!;
+    const changed = await app.get(DatabaseService).withRlsContext(
+      {
+        userId: who.user_id,
+        role: 'hr',
+        roles: ['hr'],
+        employeeId: who.employee_id,
+        officeId: who.office_id,
+      },
+      async (c) =>
+        (
+          await c.query(
+            `UPDATE hsdg.timesheet_lines SET reviewer_comment = 'HR was here'
+              WHERE employee_id = $1 AND work_day = $2::date`,
+            [seniorY, DAY],
+          )
+        ).rowCount,
+    );
+    expect(changed).toBe(0);
+    const partner = (
+      await http().get('/api/v1/timesheet/approvals?scope=all').set(bearer(pa)).expect(200)
+    ).body as ApprovalInbox;
+    expect(partner).toMatchObject({ canSeeAll: true, canDecideReopens: true });
+    expect(
+      partner.lines
+        .filter((l) => l.employeeId === seniorY && l.day === DAY)
+        .every((l) => l.canReview),
+    ).toBe(true);
+    // X approves their own lines.
+    const x = (await http().get('/api/v1/timesheet/approvals').set(bearer(mx)).expect(200))
+      .body as ApprovalInbox;
+    expect(x.canDecideReopens).toBe(false);
+    expect(
+      x.lines.filter((l) => l.employeeId === seniorY && l.day === DAY).every((l) => l.canReview),
+    ).toBe(true);
   });
 
   it('X returns the training line; Y fixes it and submits again; X approves all', async () => {
@@ -510,12 +580,21 @@ describe('Timesheet (e2e)', () => {
         .expect(200)
     ).body as ReopenRequest;
     expect(req.status).toBe('pending');
-    // X is not a partner.
+    // X is not a partner; HR sees the request but a partner decides it.
     await http()
       .post(`/api/v1/timesheet/reopen-requests/${req.id}/decide`)
       .set(bearer(mx))
       .send({ approve: true })
       .expect(403);
+    await http()
+      .post(`/api/v1/timesheet/reopen-requests/${req.id}/decide`)
+      .set(bearer(hr))
+      .send({ approve: true })
+      .expect(403);
+    const hrInbox = (
+      await http().get('/api/v1/timesheet/approvals?scope=all').set(bearer(hr)).expect(200)
+    ).body as ApprovalInbox;
+    expect(hrInbox.reopenRequests.map((x) => x.id)).toContain(req.id);
     const decided = (
       await http()
         .post(`/api/v1/timesheet/reopen-requests/${req.id}/decide`)

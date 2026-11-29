@@ -622,6 +622,8 @@ export interface ApprovalLine extends TimesheetLine {
   submittedAt: string | null;
   /** Days it has waited. */
   ageDays: number;
+  /** You may approve / return it: its approver, or a partner overriding. HR only reads. */
+  canReview: boolean;
 }
 
 export interface ApprovalInbox {
@@ -629,6 +631,9 @@ export interface ApprovalInbox {
   /** Lately decided by you. */
   recent: ApprovalLine[];
   reopenRequests: ReopenRequest[];
+  /** Sees everyone's lines and requests (partners, HR, the administrator). */
+  canSeeAll: boolean;
+  /** Overrides approvers and decides reopen requests (partners, the Managing Partner). */
   canDecideReopens: boolean;
 }
 

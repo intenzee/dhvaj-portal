@@ -39,9 +39,18 @@ export async function readsTimesheets(client: PoolClient): Promise<boolean> {
   return !!rows[0]?.ok;
 }
 
-function approvalLineOf(r: LineRow, now: Date): ApprovalLine {
+/** Partners and the Managing Partner: override an approver, decide reopen requests. HR only reads. */
+export async function decidesTimesheets(client: PoolClient): Promise<boolean> {
+  const { rows } = await client.query<{ ok: boolean }>(
+    `SELECT hsdg.ctx_decides_timesheets() AS ok`,
+  );
+  return !!rows[0]?.ok;
+}
+
+function approvalLineOf(r: LineRow, now: Date, canReview = false): ApprovalLine {
   return {
     ...lineOf(r, false),
+    canReview,
     employeeId: r.employee_id,
     employeeName: r.employee_name,
     day: r.work_day,
@@ -69,6 +78,7 @@ export class TimesheetReviewService {
     const emp = me(ctx);
     return this.db.withRlsContext(ctx, async (client) => {
       const reads = await readsTimesheets(client);
+      const decides = await decidesTimesheets(client);
       const all = scope === 'all' && reads;
       const now = new Date();
       const { rows } = await client.query<LineRow>(
@@ -94,10 +104,11 @@ export class TimesheetReviewService {
           )
         : [];
       return {
-        lines: rows.map((r) => approvalLineOf(r, now)),
+        lines: rows.map((r) => approvalLineOf(r, now, decides || r.approver_employee_id === emp)),
         recent: recent.map((r) => approvalLineOf(r, now)),
         reopenRequests,
-        canDecideReopens: reads,
+        canSeeAll: reads,
+        canDecideReopens: decides,
       };
     });
   }
@@ -109,7 +120,7 @@ export class TimesheetReviewService {
       throw new BadRequestException(`Decide at most ${MAX_DECISIONS} lines at a time.`);
     }
     return this.db.withRlsContext(ctx, async (client) => {
-      const reads = await readsTimesheets(client);
+      const decides = await decidesTimesheets(client);
       const result: ReviewLinesResult = { approved: 0, returned: 0, skipped: [] };
       const days = new Set<string>();
       // employee → day → { returned lines, comments }
@@ -139,7 +150,7 @@ export class TimesheetReviewService {
           skip('Not waiting for review any more.');
           continue;
         }
-        if (r.approver_employee_id !== emp && !reads) {
+        if (r.approver_employee_id !== emp && !decides) {
           skip('Someone else approves this line.');
           continue;
         }
@@ -247,7 +258,7 @@ export class TimesheetReviewService {
       throw new BadRequestException('Say why not (3 characters or more).');
     }
     return this.db.withRlsContext(ctx, async (client) => {
-      if (!(await readsTimesheets(client))) {
+      if (!(await decidesTimesheets(client))) {
         throw new ForbiddenException('A partner decides reopen requests.');
       }
       const { rows } = await client.query<{
@@ -331,7 +342,7 @@ export class TimesheetReviewService {
 
   private async budgetWith(client: PoolClient, engagementId: string): Promise<EngagementBudget> {
     const { rows: e } = await client.query<{ budget_minutes: number | null; can_edit: boolean }>(
-      `SELECT budget_minutes, (hsdg.is_engagement_lead(id) OR hsdg.ctx_reads_timesheets()) AS can_edit
+      `SELECT budget_minutes, (hsdg.is_engagement_lead(id) OR hsdg.ctx_decides_timesheets()) AS can_edit
          FROM hsdg.engagements WHERE id = $1`,
       [engagementId],
     );
