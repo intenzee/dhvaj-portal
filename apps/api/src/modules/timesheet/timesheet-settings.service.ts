@@ -41,11 +41,10 @@ export class TimesheetSettingsService {
   }
 
   private async viewWith(client: PoolClient): Promise<TimesheetSettingsView> {
-    const [settings, activities, can] = await Promise.all([
-      loadSettings(client),
-      loadActivities(client),
-      client.query<{ ok: boolean }>(`SELECT hsdg.ctx_reads_people() AS ok`),
-    ]);
+    // One client: one query at a time.
+    const settings = await loadSettings(client);
+    const activities = await loadActivities(client);
+    const can = await client.query<{ ok: boolean }>(`SELECT hsdg.ctx_reads_people() AS ok`);
     return { settings, activities: [...activities.values()], canEdit: !!can.rows[0]?.ok };
   }
 

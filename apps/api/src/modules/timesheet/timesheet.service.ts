@@ -116,11 +116,10 @@ export class TimesheetService {
   ) {}
 
   private async load(client: PoolClient, employeeId: string): Promise<Loaded> {
-    const [settings, activities, person] = await Promise.all([
-      loadSettings(client),
-      loadActivities(client),
-      loadPerson(client, employeeId),
-    ]);
+    // One client: one query at a time.
+    const settings = await loadSettings(client);
+    const activities = await loadActivities(client);
+    const person = await loadPerson(client, employeeId);
     if (!person) throw new NotFoundException('That person is not one whose timesheet you see.');
     return { settings, activities, person };
   }
