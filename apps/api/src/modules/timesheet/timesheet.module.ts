@@ -1,6 +1,7 @@
 import { Module } from '@nestjs/common';
 import { AuditModule } from '../audit/audit.module';
 import { NotificationsModule } from '../notifications/notifications.module';
+import { LiveModule } from '../live/live.module';
 import { TimesheetController } from './timesheet.controller';
 import { TimesheetService } from './timesheet.service';
 import { TimesheetReviewService } from './timesheet-review.service';
@@ -15,7 +16,7 @@ import { TimesheetScheduler } from './timesheet.scheduler';
  * attendance and profitability already read.
  */
 @Module({
-  imports: [AuditModule, NotificationsModule],
+  imports: [AuditModule, NotificationsModule, LiveModule],
   controllers: [TimesheetController],
   providers: [
     TimesheetService,

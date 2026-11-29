@@ -18,6 +18,7 @@ import { DatabaseService } from '../../database/database.service';
 import type { RlsContext } from '../../database/rls-context';
 import { AppConfigService } from '../../config/config.module';
 import { NotificationsService } from '../notifications/notifications.service';
+import { PushService, type ReminderPush } from '../live/push.service';
 import {
   dayKindOf,
   isRequiredDay,
@@ -92,6 +93,7 @@ export class TimesheetScheduler implements OnModuleInit {
     private readonly config: AppConfigService,
     private readonly registry: SchedulerRegistry,
     private readonly notifications: NotificationsService,
+    private readonly push: PushService,
   ) {}
 
   onModuleInit(): void {
@@ -112,14 +114,16 @@ export class TimesheetScheduler implements OnModuleInit {
 
   /** One pass. Public for the HTTP cron trigger and tests. */
   async run(now: Date = new Date()): Promise<TimesheetRunResult> {
-    return this.db.withRlsContext(SYSTEM, async (client) => {
+    // Pushed once the run has committed (a rolled-back reminder is not sent).
+    const pushes: ReminderPush[] = [];
+    const result = await this.db.withRlsContext(SYSTEM, async (client) => {
       const settings = await loadSettings(client);
       const people = (await loadPeople(client, null)).filter(
         (p) => ON_STAFF.has(p.employment_status) && p.has_login,
       );
       const lock = await this.lock(client, settings, people, now);
       const reminders = settings.reminders.enabled
-        ? await this.remind(client, settings, people, now)
+        ? await this.remind(client, settings, people, now, pushes)
         : 0;
       if (lock.locked || lock.notFiled || reminders) {
         this.logger.log(
@@ -128,6 +132,8 @@ export class TimesheetScheduler implements OnModuleInit {
       }
       return { ...lock, reminders };
     });
+    if (pushes.length) await this.push.remind(pushes);
+    return result;
   }
 
   /** Weeks whose lock moment has passed (the last four): lock them. */
@@ -175,6 +181,7 @@ export class TimesheetScheduler implements OnModuleInit {
     s: TimesheetSettings,
     people: PersonRowFull[],
     now: Date,
+    pushes: ReminderPush[],
   ): Promise<number> {
     const today = istDayOf(now);
     const t = istTimeOf(now);
@@ -192,8 +199,8 @@ export class TimesheetScheduler implements OnModuleInit {
       title: string,
       body: string,
       objectType: string,
-    ): Promise<void> => {
-      if (!(await logOnce(client, to, kind, key, channel))) return;
+    ): Promise<boolean> => {
+      if (!(await logOnce(client, to, kind, key, channel))) return false;
       await this.notifications.emitWith(client, SYSTEM, {
         type,
         recipientEmployeeIds: [to],
@@ -205,22 +212,34 @@ export class TimesheetScheduler implements OnModuleInit {
         sweep: true,
       });
       sent += 1;
+      return true;
     };
 
     // Today not submitted, at the end of the day.
     if (t >= r.dailyAt) {
       const owed = await owedDays(client, s, people, today, today);
+      const title = 'Submit today’s timesheet';
+      const body = 'Log what you worked on today and submit it.';
       for (const id of owed.keys()) {
-        await send(
+        const fresh = await send(
           id,
           'daily',
           today,
-          'in_app',
+          this.push.enabled ? 'in_app+push' : 'in_app',
           NOTIFICATION_TYPE.timesheetReminder,
-          'Submit today’s timesheet',
-          'Log what you worked on today and submit it.',
+          title,
+          body,
           'timesheet_day',
         );
+        if (fresh && this.push.enabled) {
+          pushes.push({
+            employeeId: id,
+            key: `ts-daily-${today}`,
+            title,
+            body,
+            url: `/attendance?tab=timesheet&day=${today}`,
+          });
+        }
       }
     }
     // The last working day still missing, next morning.

@@ -6,7 +6,9 @@ import * as webpush from 'web-push';
 import type { PushAlert, QuickTaskDetail, QuickTaskPerson } from '@hsdg/contracts';
 import { seedIdentityFixtures } from './seed.helper';
 import { createTestApp } from './create-test-app';
+import { Client } from 'pg';
 import { PushService, type PushTarget } from '../src/modules/live/push.service';
+import { TimesheetScheduler } from '../src/modules/timesheet/timesheet.scheduler';
 
 /**
  * Web Push: Senior Y turns alerts on in a browser; Partner A gives Y an urgent
@@ -189,6 +191,74 @@ describe('Push alerts (e2e)', () => {
     expect(mine).toHaveLength(1);
     expect(mine[0]!.urgency).toBe('normal');
     expect(mine[0]!.alert.title).toMatch(/^🔔 New task from /);
+  });
+
+  it('the 6:30 pm timesheet reminder reaches the device too (once), and opens the day', async () => {
+    const su = new Client({ connectionString: process.env.DATABASE_SUPERUSER_URL });
+    await su.connect();
+    const IST = 330 * 60_000;
+    // A weekday 2–6 days back that Senior Y has not filed.
+    const day = [2, 3, 4, 5, 6]
+      .map((n) => new Date(Date.now() + IST - n * 86_400_000).toISOString().slice(0, 10))
+      .find((d) => {
+        const w = new Date(`${d}T00:00:00Z`).getUTCDay();
+        return w >= 1 && w <= 5;
+      })!;
+    const goLive = (
+      await su.query<{ d: string }>(`SELECT go_live_on::text AS d FROM hsdg.timesheet_settings`)
+    ).rows[0]!.d;
+    try {
+      await su.query(`UPDATE hsdg.timesheet_settings SET go_live_on = $1::date`, [day]);
+      await su.query(`DELETE FROM hsdg.firm_holidays WHERE holiday_on = $1::date`, [day]);
+      await su.query(
+        `DELETE FROM hsdg.timesheet_days WHERE employee_id = $1 AND work_day = $2::date`,
+        [senior.id, day],
+      );
+      await su.query(`DELETE FROM hsdg.leave_requests WHERE employee_id = $1`, [senior.id]);
+      await su.query(
+        `DELETE FROM hsdg.timesheet_reminders WHERE kind = 'daily' AND period_key = $1`,
+        [day],
+      );
+      const before = sent.length;
+      // 18:45 IST that day.
+      const at = new Date(`${day}T13:15:00Z`);
+      const scheduler = app.get(TimesheetScheduler);
+      await scheduler.run(at);
+      const mine = sent
+        .slice(before)
+        .filter((x) => x.alert.kind === 'timesheet.reminder' && x.target.endpoint === ys.endpoint);
+      expect(mine).toHaveLength(1);
+      expect(mine[0]!.urgency).toBe('normal');
+      expect(mine[0]!.alert).toMatchObject({
+        kind: 'timesheet.reminder',
+        taskId: `ts-daily-${day}`,
+        title: 'Submit today’s timesheet',
+        urgent: false,
+        url: `/attendance?tab=timesheet&day=${day}`,
+      });
+      const log = await su.query<{ channel: string }>(
+        `SELECT channel FROM hsdg.timesheet_reminders
+          WHERE employee_id = $1 AND kind = 'daily' AND period_key = $2`,
+        [senior.id, day],
+      );
+      expect(log.rows).toEqual([{ channel: 'in_app+push' }]);
+      // Logged once: a second pass sends nothing again.
+      const again = sent.length;
+      await scheduler.run(new Date(at.getTime() + 15 * 60_000));
+      expect(
+        sent
+          .slice(again)
+          .filter(
+            (x) => x.alert.kind === 'timesheet.reminder' && x.target.endpoint === ys.endpoint,
+          ),
+      ).toHaveLength(0);
+    } finally {
+      await su.query(`UPDATE hsdg.timesheet_settings SET go_live_on = $1::date`, [goLive]);
+      await su.query(`DELETE FROM hsdg.timesheet_days WHERE work_day < $1::date AND not_filed`, [
+        goLive,
+      ]);
+      await su.end();
+    }
   });
 
   it('forgets a device the push service says is gone', async () => {

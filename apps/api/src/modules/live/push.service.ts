@@ -8,6 +8,8 @@ import {
 import * as webpush from 'web-push';
 import {
   LIVE_EVENT,
+  SYSTEM_ROLE,
+  TIMESHEET_PUSH_KIND,
   isPushEndpoint,
   type LiveEventKind,
   type PushAlert,
@@ -29,6 +31,19 @@ export interface TaskPush {
   /** The answer's own words (a status line and/or the message), for a reply. */
   line?: string | null;
 }
+
+/** A reminder the scheduler sends to one person's devices (after its run has committed). */
+export interface ReminderPush {
+  employeeId: string;
+  /** One notification per key: a newer one with the same key replaces it. */
+  key: string;
+  title: string;
+  body: string;
+  /** Where a click opens. */
+  url: string;
+}
+
+const SYSTEM: RlsContext = { userId: '', role: SYSTEM_ROLE, officeId: '' };
 
 export interface PushTarget {
   endpoint: string;
@@ -65,6 +80,20 @@ export function taskPushAlert(p: TaskPush, ring: number, at: Date): PushAlert {
     url: `/quick-tasks?t=${p.taskId}`,
     at: at.toISOString(),
     ring,
+  };
+}
+
+/** The notification for a reminder. Pure — tested. */
+export function reminderPushAlert(r: ReminderPush, at: Date): PushAlert {
+  return {
+    kind: TIMESHEET_PUSH_KIND,
+    taskId: r.key,
+    title: r.title.slice(0, 120),
+    body: r.body.slice(0, 300),
+    urgent: false,
+    url: r.url,
+    at: at.toISOString(),
+    ring: 0,
   };
 }
 
@@ -184,6 +213,60 @@ export class PushService implements OnModuleDestroy {
         t.unref();
         this.timers.add(t);
       });
+    }
+  }
+
+  /**
+   * Pushes reminders to their people's devices (the scheduler, once its run
+   * has committed). Never throws; resolves with the pushes delivered.
+   */
+  async remind(items: readonly ReminderPush[]): Promise<number> {
+    if (!this.enabled || items.length === 0) return 0;
+    try {
+      const ids = [...new Set(items.map((i) => i.employeeId))];
+      const targets = await this.db.withRlsContext(SYSTEM, async (client) => {
+        const { rows } = await client.query<PushTarget & { employee_id: string }>(
+          'SELECT employee_id, endpoint, p256dh, auth FROM hsdg.push_reminder_targets($1::uuid[])',
+          [ids],
+        );
+        return rows;
+      });
+      if (targets.length === 0) return 0;
+      const now = new Date();
+      const gone: string[] = [];
+      let delivered = 0;
+      await Promise.all(
+        items.flatMap((item) => {
+          const payload = JSON.stringify(reminderPushAlert(item, now));
+          return targets
+            .filter((t) => t.employee_id === item.employeeId && isPushEndpoint(t.endpoint))
+            .map(async (t) => {
+              try {
+                await this.transport(t, payload, {
+                  TTL: PUSH_TTL_S,
+                  urgency: 'normal',
+                  topic: pushTopic(item.key),
+                });
+                delivered += 1;
+              } catch (err) {
+                const code = (err as { statusCode?: number }).statusCode;
+                if (code === 404 || code === 410) gone.push(t.endpoint);
+                else this.logger.warn(`Reminder push to a device failed (${code ?? 'no status'}).`);
+              }
+            });
+        }),
+      );
+      if (gone.length > 0) {
+        await this.db.withRlsContext(SYSTEM, async (client) => {
+          for (const e of new Set(gone)) {
+            await client.query('SELECT hsdg.push_reminder_forget($1)', [e]);
+          }
+        });
+      }
+      return delivered;
+    } catch (err) {
+      this.logger.warn(`Reminder pushes failed: ${String(err)}`);
+      return 0;
     }
   }
 

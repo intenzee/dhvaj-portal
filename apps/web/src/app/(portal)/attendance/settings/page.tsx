@@ -20,7 +20,7 @@ import { Badge, Button, Card, EmptyState, PageHeader, Spinner } from '@/componen
 
 const WEEKDAYS = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday'];
 const REMINDERS: [keyof Omit<TimesheetSettings['reminders'], 'enabled'>, string][] = [
-  ['dailyAt', 'Today not submitted (employee)'],
+  ['dailyAt', 'Today not submitted (employee, with a phone / browser alert)'],
   ['nextDayAt', 'Yesterday still missing (employee, with e-mail)'],
   ['weeklyAt', 'Monday: last week’s gaps (employee and manager)'],
   ['escalationAt', 'Wednesday: before the lock (employee and manager)'],

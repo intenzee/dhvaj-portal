@@ -74,8 +74,12 @@ export interface PushSubscribeInput {
 }
 
 /** What the service worker receives in a push and shows as a notification. */
+/** A push that is not a quick task: a timesheet reminder (the bell has it too). */
+export const TIMESHEET_PUSH_KIND = 'timesheet.reminder' as const;
+
 export interface PushAlert {
-  kind: LiveEventKind;
+  kind: LiveEventKind | typeof TIMESHEET_PUSH_KIND;
+  /** The quick task — or, for a reminder, its key (one notification per key). */
   taskId: string;
   title: string;
   body: string;

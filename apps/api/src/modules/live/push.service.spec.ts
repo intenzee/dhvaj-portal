@@ -4,7 +4,7 @@ import {
   productionConfigWarnings,
   validateEnv,
 } from '../../config/env.validation';
-import { pushTopic, taskPushAlert, type TaskPush } from './push.service';
+import { pushTopic, reminderPushAlert, taskPushAlert, type TaskPush } from './push.service';
 
 const at = new Date('2026-11-05T10:00:00.000Z');
 const task: TaskPush = {
@@ -95,5 +95,30 @@ describe('push alerts', () => {
         }),
       ).join('\n'),
     ).not.toMatch(/WEB_PUSH_PUBLIC_KEY/);
+  });
+});
+
+describe('reminderPushAlert', () => {
+  it('a timesheet reminder: its own kind, keyed, not urgent, opening the day', () => {
+    const a = reminderPushAlert(
+      {
+        employeeId: 'e1',
+        key: 'ts-daily-2026-11-27',
+        title: 'Submit today’s timesheet',
+        body: 'x'.repeat(400),
+        url: '/attendance?tab=timesheet&day=2026-11-27',
+      },
+      at,
+    );
+    expect(a).toMatchObject({
+      kind: 'timesheet.reminder',
+      taskId: 'ts-daily-2026-11-27',
+      urgent: false,
+      ring: 0,
+      url: '/attendance?tab=timesheet&day=2026-11-27',
+      at: at.toISOString(),
+    });
+    expect(a.body).toHaveLength(300);
+    expect(pushTopic('ts-daily-2026-11-27')).toBe('tsdaily20261127');
   });
 });
