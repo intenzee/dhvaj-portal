@@ -654,6 +654,14 @@ describe('Timesheet (e2e)', () => {
       .body as TaskTemplatesView;
     expect(tv.canEdit).toBe(false);
     expect(tv.services.length).toBeGreaterThan(0);
+    // The starting templates, one per main service.
+    expect(tv.templates.map((t) => t.name)).toEqual(
+      expect.arrayContaining(['Statutory audit', 'GST return month', 'ROC annual filing']),
+    );
+    expect(tv.templates.find((t) => t.name === 'Statutory audit')).toMatchObject({
+      serviceName: 'Statutory Audit',
+      totalMinutes: 4920,
+    });
     const serviceId = (
       await http().get('/api/v1/services?search=ITR_FILING&limit=100').set(bearer(mp))
     ).body.items[0].id as string;

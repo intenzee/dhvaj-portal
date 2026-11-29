@@ -32,18 +32,9 @@ CREATE INDEX timesheet_task_templates_service_idx ON hsdg.timesheet_task_templat
 CREATE TRIGGER timesheet_task_templates_set_updated_at BEFORE UPDATE ON hsdg.timesheet_task_templates
   FOR EACH ROW EXECUTE FUNCTION hsdg.set_updated_at();
 
-REVOKE ALL ON hsdg.timesheet_task_templates FROM PUBLIC;
-GRANT SELECT, INSERT, UPDATE ON hsdg.timesheet_task_templates TO hsdg_app;
-ALTER TABLE hsdg.timesheet_task_templates ENABLE ROW LEVEL SECURITY;
-ALTER TABLE hsdg.timesheet_task_templates FORCE ROW LEVEL SECURITY;
-CREATE POLICY timesheet_task_templates_select ON hsdg.timesheet_task_templates FOR SELECT TO hsdg_app
-  USING (hsdg.ctx_role() IS NOT NULL);
-CREATE POLICY timesheet_task_templates_insert ON hsdg.timesheet_task_templates FOR INSERT TO hsdg_app
-  WITH CHECK (hsdg.ctx_reads_people());
-CREATE POLICY timesheet_task_templates_update ON hsdg.timesheet_task_templates FOR UPDATE TO hsdg_app
-  USING (hsdg.ctx_reads_people()) WITH CHECK (hsdg.ctx_reads_people());
-
--- Starting templates (hours as minutes; due = days after the engagement starts).
+-- Starting templates (hours as minutes; due = days after the engagement starts),
+-- before RLS is on; the services are read as the system.
+SELECT set_config('hsdg.role', 'system', true);
 INSERT INTO hsdg.timesheet_task_templates (service_id, name, items)
 SELECT s.id, t.name, t.items::jsonb
   FROM (VALUES
@@ -85,6 +76,18 @@ SELECT s.id, t.name, t.items::jsonb
     ]')
   ) AS t(code, name, items)
   JOIN hsdg.services s ON s.code = t.code;
+SELECT set_config('hsdg.role', '', true);
+
+REVOKE ALL ON hsdg.timesheet_task_templates FROM PUBLIC;
+GRANT SELECT, INSERT, UPDATE ON hsdg.timesheet_task_templates TO hsdg_app;
+ALTER TABLE hsdg.timesheet_task_templates ENABLE ROW LEVEL SECURITY;
+ALTER TABLE hsdg.timesheet_task_templates FORCE ROW LEVEL SECURITY;
+CREATE POLICY timesheet_task_templates_select ON hsdg.timesheet_task_templates FOR SELECT TO hsdg_app
+  USING (hsdg.ctx_role() IS NOT NULL);
+CREATE POLICY timesheet_task_templates_insert ON hsdg.timesheet_task_templates FOR INSERT TO hsdg_app
+  WITH CHECK (hsdg.ctx_reads_people());
+CREATE POLICY timesheet_task_templates_update ON hsdg.timesheet_task_templates FOR UPDATE TO hsdg_app
+  USING (hsdg.ctx_reads_people()) WITH CHECK (hsdg.ctx_reads_people());
 
 -- Down Migration
 
