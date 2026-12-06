@@ -512,7 +512,7 @@ export function StreamTab({
                         className="border-l-4 border-l-primary-600 bg-surface-sunken/40 px-4 py-3"
                       >
                         {sectioned ? (
-                          <div className="grid gap-4 lg:grid-cols-3">
+                          <div className="grid gap-4 min-[1680px]:grid-cols-3" data-layout="stack-until-wide">
                             {GST_SECTIONS.map((s) => (
                               <section
                                 key={s.key}

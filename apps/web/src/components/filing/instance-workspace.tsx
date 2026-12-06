@@ -1,5 +1,6 @@
 'use client';
 
+import { FIGURE_GRID, figureLabel } from './figure-grid';
 import { useEffect, useMemo, useRef, useState, type FormEvent } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import {
@@ -808,7 +809,7 @@ function SlotRow({
           <ReceivedButton ws={ws} dependencyId={slot.openRequest.dependencyId} />
         )}
         {editable && !isNa && (
-          <span className="ml-auto flex flex-wrap gap-1">
+          <span className="ml-auto flex shrink-0 gap-1">
             <input
               ref={fileRef}
               type="file"
@@ -1107,12 +1108,13 @@ function Figures({
         {groups.map(([group, fields]) => (
           <fieldset key={group || 'main'} className="space-y-1">
             {group && <legend className="text-xs font-medium text-ink-muted">{group}</legend>}
-            <div className="grid gap-2 sm:grid-cols-2 xl:grid-cols-4">
+            <div className={FIGURE_GRID}>
               {fields.map((f) => (
-                <Field key={f.key} label={f.label} required={f.required}>
+                <Field key={f.key} label={figureLabel(f.label, group)} required={f.required}>
                   <Input
                     type={f.kind === 'date' ? 'date' : 'text'}
                     inputMode={f.kind === 'amount' || f.kind === 'integer' ? 'decimal' : undefined}
+                    className={f.kind === 'amount' ? 'text-right tabular-nums' : undefined}
                     value={values[f.key] ?? ''}
                     disabled={!editable}
                     onChange={(e) => setValues({ ...values, [f.key]: e.target.value })}
@@ -1310,7 +1312,7 @@ function LodgeForm({
       <h5 className="text-xs font-semibold uppercase tracking-wide text-ink-muted">
         {meeting ? 'Record meeting' : 'Lodge'}
       </h5>
-      <div className="grid gap-2 sm:grid-cols-2 xl:grid-cols-4">
+      <div className={FIGURE_GRID}>
         <Field label="Reference type">
           <Select
             value={referenceKind}

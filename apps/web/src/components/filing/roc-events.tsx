@@ -1,5 +1,7 @@
 'use client';
 
+import { FIGURE_GRID } from './figure-grid';
+
 import { useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import {
@@ -495,7 +497,7 @@ function RecordEventForm({
         save.mutate();
       }}
     >
-      <div className="grid gap-2 sm:grid-cols-2 xl:grid-cols-4">
+      <div className={FIGURE_GRID}>
         <Field label="Event" required>
           <Select
             value={eventType}
@@ -699,7 +701,7 @@ function EventRow({
               }}
             >
               {mode === 'correct' && (
-                <div className="grid gap-2 sm:grid-cols-2 xl:grid-cols-4">
+                <div className={FIGURE_GRID}>
                   <Field
                     label="Date"
                     required
