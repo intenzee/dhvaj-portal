@@ -170,6 +170,31 @@ const eventColumns: ColumnDef<ComplianceEventRow, unknown>[] = [
   { header: 'Status', cell: ({ row }) => <StatusBadge status={row.original.status} /> },
 ];
 
+/** Local calendar date, yyyy-mm-dd, `days` from today. */
+function isoDay(days = 0): string {
+  const d = new Date();
+  d.setDate(d.getDate() + days);
+  const mm = String(d.getMonth() + 1).padStart(2, '0');
+  const dd = String(d.getDate()).padStart(2, '0');
+  return `${d.getFullYear()}-${mm}-${dd}`;
+}
+
+/**
+ * The obligations query, filtered on the server the way Home counts them
+ * (overdue: open and past the statutory date; due soon: open, due today to
+ * seven days out), so the list is not cut short by the first page.
+ */
+function obligationsUrl(filter: Filter, mine: boolean): string {
+  const q = new URLSearchParams({ status: 'open', limit: '100' });
+  if (filter === 'overdue') q.set('overdueOnly', 'true');
+  if (filter === 'due-soon') {
+    q.set('dueFrom', isoDay());
+    q.set('dueTo', isoDay(7));
+  }
+  if (mine) q.set('mine', 'true');
+  return `/compliance?${q.toString()}`;
+}
+
 function inNextDays(iso: string, days: number): boolean {
   const d = new Date(iso).getTime();
   const now = Date.now();
@@ -220,10 +245,13 @@ function ComplianceInner(): JSX.Element {
   const [view, setView] = useState<View>('obligations');
   const [filter, setFilter] = useState<Filter>(initial);
   const [kind, setKind] = useState<EventKind>('all');
+  // Change list item 7: a Home tile carries ?scope=mine (the caller's own
+  // engagements) or ?scope=firm, so the list holds exactly the tile's number.
+  const [mine, setMine] = useState(params.get('scope') === 'mine');
 
   const obligations = useQuery({
-    queryKey: ['compliance', 'calendar'],
-    queryFn: () => apiFetch<Paginated<ComplianceRow>>('/compliance?status=open&limit=100'),
+    queryKey: ['compliance', 'calendar', filter, mine],
+    queryFn: () => apiFetch<Paginated<ComplianceRow>>(obligationsUrl(filter, mine)),
     enabled: view === 'obligations',
   });
 
@@ -242,6 +270,7 @@ function ComplianceInner(): JSX.Element {
       return !r.isStatutoryOverdue && inNextDays(r.effectiveStatutoryDeadline, 7);
     return true;
   });
+  const total = obligations.data?.total ?? 0;
   const drawerItems =
     view === 'obligations'
       ? drawerItemsFrom(rows, (r) => `${r.complianceRuleName} · ${r.entityName}`, workHref)
@@ -282,17 +311,29 @@ function ComplianceInner(): JSX.Element {
           onChange={setView}
         />
         {view === 'obligations' ? (
-          <Segmented
-            options={
-              [
-                ['all', 'All open'],
-                ['overdue', 'Statutory overdue'],
-                ['due-soon', 'Due soon (7d)'],
-              ] as const
-            }
-            value={filter}
-            onChange={setFilter}
-          />
+          <div className="flex flex-wrap items-center gap-3">
+            <Segmented
+              options={
+                [
+                  ['all', 'All I can see'],
+                  ['mine', 'My engagements'],
+                ] as const
+              }
+              value={mine ? 'mine' : 'all'}
+              onChange={(v) => setMine(v === 'mine')}
+            />
+            <Segmented
+              options={
+                [
+                  ['all', 'All open'],
+                  ['overdue', 'Statutory overdue'],
+                  ['due-soon', 'Due soon (7d)'],
+                ] as const
+              }
+              value={filter}
+              onChange={setFilter}
+            />
+          </div>
         ) : (
           <Segmented
             options={
@@ -320,6 +361,11 @@ function ComplianceInner(): JSX.Element {
               <div className="p-4">
                 <Spinner />
               </div>
+            )}
+            {obligations.data && total > rows.length && (
+              <p className="border-b border-line px-4 py-2 text-xs text-ink-muted">
+                Showing the first {rows.length} of {total}, earliest due first.
+              </p>
             )}
             {obligations.data && (
               <DataTable
@@ -355,6 +401,13 @@ function ComplianceInner(): JSX.Element {
   );
 }
 
+/** True when the URL is a Home tile's list (?filter=overdue / due-soon). */
+function useTileList(): boolean {
+  const params = useSearchParams();
+  const f = params.get('filter');
+  return f === 'overdue' || f === 'due-soon';
+}
+
 /** `?stream=gst&month=2026-10` (the home calendar's link) seeds the firm calendar. */
 function FirmCalendarFromUrl(): JSX.Element {
   const params = useSearchParams();
@@ -368,10 +421,20 @@ function FirmCalendarFromUrl(): JSX.Element {
 }
 
 export default function CompliancePage(): JSX.Element {
+  return (
+    <Suspense fallback={<Spinner />}>
+      <CompliancePicker />
+    </Suspense>
+  );
+}
+
+function CompliancePicker(): JSX.Element {
   const { isOn, isLoading } = useFeatureFlags();
+  const tileList = useTileList();
   if (isLoading) return <Spinner />;
-  // Calendar v2 (spec Change 4) replaces the obligation list with the firm calendar.
-  if (isOn(FEATURE_FLAG.calendarV2)) {
+  // Calendar v2 (spec Change 4) replaces the obligation list with the firm calendar —
+  // except when a Home tile asks for its overdue / due-soon list (change list item 7).
+  if (isOn(FEATURE_FLAG.calendarV2) && !tileList) {
     return (
       <Suspense fallback={<Spinner />}>
         <FirmCalendarFromUrl />

@@ -23,6 +23,7 @@ import {
 import { FeatureFlagsService } from '../../common/feature-flags/feature-flags.service';
 import { CurrentPrincipal, RequirePermissions } from '../auth/auth.decorators';
 import { rlsContextFromPrincipal, type Principal } from '../auth/principal';
+import { mayScopeFirm } from '../compliance/personally-on';
 import { DashboardService } from './dashboard.service';
 import { RiskService } from './risk.service';
 
@@ -42,13 +43,29 @@ export class DashboardController {
 
   @Get('summary')
   @RequirePermissions(PERMISSION.engagementRead)
-  @ApiOperation({ summary: 'Role-scoped counts for the Home dashboard cards' })
+  @ApiOperation({
+    summary: 'Role-scoped counts for the Home dashboard cards',
+    description:
+      'Overdue and Due-soon filings count only engagements the caller is personally on ' +
+      '(EP, EM, team, client partner or manager). ?scope=firm (Managing Partner / admin) ' +
+      'counts every filing the caller can see.',
+  })
   summary(
     @CurrentPrincipal() principal: Principal,
     @Query('dueSoonDays', new DefaultValuePipe(7), new ParseIntPipe()) dueSoonDays: number,
+    @Query('scope') scope?: string,
   ): Promise<DashboardSummary> {
     const days = Math.min(Math.max(dueSoonDays, 1), 90);
-    return this.dashboard.summary(rlsContextFromPrincipal(principal), days);
+    if (scope !== undefined && scope !== 'mine' && scope !== 'firm') {
+      throw new BadRequestException('scope must be mine or firm.');
+    }
+    // Overdue / Due soon count the caller's own engagements; only the Managing
+    // Partner and admin may switch them to the whole firm (change list item 7).
+    const canSeeFirm = mayScopeFirm(principal);
+    return this.dashboard.summary(rlsContextFromPrincipal(principal), days, {
+      firm: scope === 'firm' && canSeeFirm,
+      canSeeFirm,
+    });
   }
 
   /** PS-301 · every risk tile, each with its first items. */

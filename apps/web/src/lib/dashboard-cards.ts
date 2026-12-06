@@ -7,6 +7,7 @@ import {
   Users,
   AlertTriangle,
   ListTodo,
+  TimerOff,
   type LucideIcon,
 } from 'lucide-react';
 import type { DashboardSummary, RoleSlug } from '@hsdg/contracts';
@@ -22,6 +23,20 @@ export interface CardDef {
   href: string;
   tone: CardTone;
   icon: LucideIcon;
+  /**
+   * The filing counts (Overdue, Due in 7 days) follow Home's scope — the caller's
+   * own engagements, or the whole firm for the MP / admin — and so does the list
+   * they open (change list item 7).
+   */
+  filingScoped?: boolean;
+}
+
+export type FilingScope = 'mine' | 'firm';
+
+/** A card's link with Home's filing scope carried along, so the list matches the number. */
+export function cardHref(card: CardDef, scope: FilingScope): string {
+  if (!card.filingScoped) return card.href;
+  return `${card.href}${card.href.includes('?') ? '&' : '?'}scope=${scope}`;
 }
 
 /** Every card the dashboard can render, defined once. */
@@ -41,6 +56,7 @@ const CARDS: Record<string, CardDef> = {
     href: '/compliance?filter=overdue',
     tone: 'danger',
     icon: CalendarX2,
+    filingScoped: true,
   },
   dueSoon: {
     key: 'dueSoon',
@@ -49,6 +65,15 @@ const CARDS: Record<string, CardDef> = {
     href: '/compliance?filter=due-soon',
     tone: 'warn',
     icon: CalendarClock,
+    filingScoped: true,
+  },
+  myOverdueTasks: {
+    key: 'myOverdueTasks',
+    label: 'My overdue tasks',
+    value: 'myOverdueTasks',
+    href: '/tasks?filter=overdue',
+    tone: 'danger',
+    icon: TimerOff,
   },
   pendingReviews: {
     key: 'pendingReviews',
@@ -101,6 +126,7 @@ const ROLE_CARD_KEYS: Record<RoleSlug, string[]> = {
     'activeEngagements',
     'overdue',
     'dueSoon',
+    'myOverdueTasks',
     'pendingReviews',
     'pendingSignoffs',
     'clientDependencies',
@@ -111,6 +137,7 @@ const ROLE_CARD_KEYS: Record<RoleSlug, string[]> = {
     'activeEngagements',
     'overdue',
     'dueSoon',
+    'myOverdueTasks',
     'pendingReviews',
     'pendingSignoffs',
     'clientDependencies',
@@ -121,13 +148,14 @@ const ROLE_CARD_KEYS: Record<RoleSlug, string[]> = {
     'activeEngagements',
     'overdue',
     'dueSoon',
+    'myOverdueTasks',
     'pendingReviews',
     'clientDependencies',
     'myTasks',
   ],
-  senior: ['myTasks', 'dueSoon', 'clientDependencies'],
-  article: ['myTasks', 'dueSoon'],
-  admin: ['myTasks'],
+  senior: ['myTasks', 'myOverdueTasks', 'dueSoon', 'clientDependencies'],
+  article: ['myTasks', 'myOverdueTasks', 'dueSoon'],
+  admin: ['myTasks', 'myOverdueTasks', 'overdue', 'dueSoon'],
   // Desk roles land on their own desk (/accounts, /people), not Home.
   accountant: [],
   hr: [],
@@ -140,9 +168,9 @@ export function cardsForRole(role: RoleSlug | undefined): CardDef[] {
   return keys.map((k) => CARDS[k]!).filter(Boolean);
 }
 
-/** The headline metrics for the top stat strip — the role's cards minus My Tasks (its own panel), capped at 6. */
+/** The headline metrics for the top stat strip — the role's cards minus My Tasks (its own panel), capped at 8. */
 export function stripCardsForRole(role: RoleSlug | undefined): CardDef[] {
   return cardsForRole(role)
     .filter((c) => c.key !== 'myTasks')
-    .slice(0, 6);
+    .slice(0, 8);
 }

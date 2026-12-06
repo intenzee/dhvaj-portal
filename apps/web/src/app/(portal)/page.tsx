@@ -1,11 +1,12 @@
 'use client';
 
-import { Suspense } from 'react';
+import { Suspense, useEffect, useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import type { DashboardSummary } from '@hsdg/contracts';
 import { useAuth } from '@/lib/auth';
 import { apiFetch } from '@/lib/api';
-import { stripCardsForRole } from '@/lib/dashboard-cards';
+import { cardHref, stripCardsForRole, type FilingScope } from '@/lib/dashboard-cards';
+import { cn } from '@/lib/cn';
 import { StatCard } from '@/components/stat-card';
 import { Spinner, EmptyState } from '@/components/ui';
 import { GettingStarted } from '@/components/help/getting-started';
@@ -25,17 +26,34 @@ import { useFoldedHref } from '@/components/work/folded-route';
  * summary, then working panels (engagements, deadlines, tasks, review queue,
  * client dependencies, compliance calendar, profile) each wired to live data.
  */
+/** Remembers the MP / admin's Home filing scope between visits. */
+const SCOPE_KEY = 'hsdg.home.filingScope';
+
 export default function HomePage(): JSX.Element {
   const { principal } = useAuth();
+  // Change list item 7: Overdue / Due in 7 days count the caller's own
+  // engagements; the MP and admin may switch them to the whole firm.
+  const [scope, setScope] = useState<FilingScope>('mine');
+  useEffect(() => {
+    if (typeof window !== 'undefined' && window.localStorage.getItem(SCOPE_KEY) === 'firm') {
+      setScope('firm');
+    }
+  }, []);
+  const pickScope = (next: FilingScope): void => {
+    setScope(next);
+    if (typeof window !== 'undefined') window.localStorage.setItem(SCOPE_KEY, next);
+  };
   const summary = useQuery({
-    queryKey: ['dashboard', 'summary'],
-    queryFn: () => apiFetch<DashboardSummary>('/dashboard/summary'),
+    queryKey: ['dashboard', 'summary', scope],
+    queryFn: () => apiFetch<DashboardSummary>(`/dashboard/summary?scope=${scope}`),
   });
+  // The server says which scope it counted (a non-MP asking for the firm gets their own).
+  const counted: FilingScope = summary.data?.filingScope ?? 'mine';
 
   const folded = useFoldedHref();
   const strip = stripCardsForRole(principal?.effectiveRole).map((c) => ({
     ...c,
-    href: folded(c.href),
+    href: folded(cardHref(c, counted)),
   }));
   const firstName = principal?.displayName.split(' ').slice(0, 2).join(' ') ?? '';
 
@@ -60,8 +78,34 @@ export default function HomePage(): JSX.Element {
       {summary.isError && (
         <EmptyState>Could not load the dashboard. Check that the API is reachable.</EmptyState>
       )}
+      {summary.data?.canSeeFirm && (
+        <div className="flex items-center justify-end gap-2" role="group" aria-label="Filing counts">
+          <span className="text-xs text-ink-muted">Overdue and due soon:</span>
+          {(
+            [
+              ['mine', 'My engagements'],
+              ['firm', 'Whole firm'],
+            ] as const
+          ).map(([key, label]) => (
+            <button
+              key={key}
+              type="button"
+              aria-pressed={scope === key}
+              onClick={() => pickScope(key)}
+              className={cn(
+                'rounded-full border px-3 py-1 text-xs font-medium transition',
+                scope === key
+                  ? 'border-primary-600 bg-primary-600 text-white'
+                  : 'border-line-strong bg-surface text-ink-muted hover:bg-surface-raised',
+              )}
+            >
+              {label}
+            </button>
+          ))}
+        </div>
+      )}
       {summary.data && (
-        <div className="grid grid-cols-2 gap-4 sm:grid-cols-3 xl:grid-cols-6">
+        <div className="grid grid-cols-2 gap-4 sm:grid-cols-4">
           {strip.map((card) => (
             <StatCard key={card.key} card={card} value={summary.data[card.value] as number} />
           ))}

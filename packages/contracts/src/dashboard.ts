@@ -10,9 +10,13 @@
 export interface DashboardSummary {
   /** Engagements in the ACTIVE state that the caller can see. */
   activeEngagements: number;
-  /** Open compliance obligations past their statutory deadline. */
+  /**
+   * Open compliance obligations past their statutory deadline — on engagements the
+   * caller is personally on (EP, EM, team, client partner/manager), or every one
+   * they can see when `filingScope` is `firm`.
+   */
   overdueCompliance: number;
-  /** Open compliance obligations due within the "due soon" window. */
+  /** Open compliance obligations due within the "due soon" window (same scope). */
   dueSoonCompliance: number;
   /** Active, not-signed-off engagements with at least one open review point. */
   pendingReviews: number;
@@ -30,7 +34,14 @@ export interface DashboardSummary {
   unreadNotifications: number;
   /** The "due soon" window used for the compliance counts, in days. */
   dueSoonWindowDays: number;
+  /** Which filings the Overdue / Due-soon counts cover. */
+  filingScope?: DashboardFilingScope;
+  /** True when the caller may switch the filing counts to the whole firm (MP / admin). */
+  canSeeFirm?: boolean;
 }
+
+/** `mine`: engagements the caller is personally on; `firm`: everything they can see. */
+export type DashboardFilingScope = 'mine' | 'firm';
 
 /** The card kinds a Home dashboard can render. */
 export const DASHBOARD_CARD = {

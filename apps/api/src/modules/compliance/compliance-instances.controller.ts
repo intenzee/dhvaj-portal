@@ -283,7 +283,7 @@ export class ComplianceCalendarController {
     summary: 'Firm-wide compliance calendar (paginated, RLS-scoped)',
     description:
       'Obligations across all engagements the caller can access, ordered by effective statutory ' +
-      'deadline. Filter by ?status=, ?dueFrom=/?dueTo=, and ?overdueOnly=true.',
+      'deadline. Filter by ?status=, ?dueFrom=/?dueTo=, ?overdueOnly=true and ?mine=true.',
   })
   calendar(
     @CurrentPrincipal() principal: Principal,
@@ -294,6 +294,7 @@ export class ComplianceCalendarController {
       dueFrom?: string;
       dueTo?: string;
       overdueOnly?: boolean;
+      mine?: boolean;
       dueDateCategory?: ComplianceCalendarQueryDto['dueDateCategory'];
       serviceCode?: string;
       partnerId?: string;
@@ -303,6 +304,7 @@ export class ComplianceCalendarController {
     if (query.dueFrom) filter.dueFrom = query.dueFrom;
     if (query.dueTo) filter.dueTo = query.dueTo;
     if (query.overdueOnly !== undefined) filter.overdueOnly = query.overdueOnly;
+    if (query.mine) filter.mine = true;
     if (query.dueDateCategory) filter.dueDateCategory = query.dueDateCategory;
     if (query.serviceCode) filter.serviceCode = query.serviceCode;
     if (query.partnerId) filter.partnerId = query.partnerId;

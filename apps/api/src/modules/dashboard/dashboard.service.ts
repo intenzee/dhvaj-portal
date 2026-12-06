@@ -2,6 +2,7 @@ import { Injectable } from '@nestjs/common';
 import type { DashboardSummary } from '@hsdg/contracts';
 import { DatabaseService } from '../../database/database.service';
 import type { RlsContext } from '../../database/rls-context';
+import { personallyOnEngagement } from '../compliance/personally-on';
 
 interface SummaryRow {
   active_engagements: string;
@@ -27,7 +28,17 @@ interface SummaryRow {
 export class DashboardService {
   constructor(private readonly db: DatabaseService) {}
 
-  async summary(ctx: RlsContext, dueSoonDays: number): Promise<DashboardSummary> {
+  /**
+   * `firm` (Managing Partner / admin only, checked by the controller) counts every
+   * filing the caller can see; otherwise the Overdue and Due-soon counts take only
+   * filings on engagements the caller is personally on (change list item 7).
+   */
+  async summary(
+    ctx: RlsContext,
+    dueSoonDays: number,
+    scope: { firm: boolean; canSeeFirm: boolean } = { firm: false, canSeeFirm: false },
+  ): Promise<DashboardSummary> {
+    const mine = scope.firm ? '' : ` AND ${personallyOnEngagement('ci.engagement_id')}`;
     return this.db.withRlsContext(ctx, async (client) => {
       const { rows } = await client.query<SummaryRow>(
         `SELECT
@@ -35,13 +46,13 @@ export class DashboardService {
 
            (SELECT count(*) FROM hsdg.compliance_instances ci
               WHERE ci.status = 'open'
-                AND COALESCE(ci.statutory_deadline_override, ci.statutory_deadline) < CURRENT_DATE)
+                AND COALESCE(ci.statutory_deadline_override, ci.statutory_deadline) < CURRENT_DATE${mine})
              AS overdue_compliance,
 
            (SELECT count(*) FROM hsdg.compliance_instances ci
               WHERE ci.status = 'open'
                 AND COALESCE(ci.statutory_deadline_override, ci.statutory_deadline)
-                    BETWEEN CURRENT_DATE AND CURRENT_DATE + $1::int)
+                    BETWEEN CURRENT_DATE AND CURRENT_DATE + $1::int${mine})
              AS due_soon_compliance,
 
            (SELECT count(*) FROM hsdg.engagements e
@@ -99,6 +110,8 @@ export class DashboardService {
         myOverdueTasks: Number(r.my_overdue_tasks),
         unreadNotifications: Number(r.unread_notifications),
         dueSoonWindowDays: dueSoonDays,
+        filingScope: scope.firm ? 'firm' : 'mine',
+        canSeeFirm: scope.canSeeFirm,
       };
     });
   }

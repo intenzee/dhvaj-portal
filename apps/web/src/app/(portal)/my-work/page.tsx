@@ -184,11 +184,20 @@ function MyWorkInner(): JSX.Element {
 
   // The section a Home panel's "View all" carried (?section=roc), as on /tasks.
   const [sections, setSections] = useUrlSections();
+  // Home's "My overdue tasks" tile lands here as ?tab=tasks&filter=overdue
+  // (change list item 7): only my open tasks past their due date, until cleared.
+  const [overdueOnly, setOverdueOnly] = useState(params.get('filter') === 'overdue');
+  const onlyOverdue = overdueOnly && !teamScope;
   const tasks = useQuery({
-    queryKey: teamScope ? ['work', 'tasks', sections, 'team'] : ['work', 'tasks', sections],
+    queryKey: teamScope
+      ? ['work', 'tasks', sections, 'team']
+      : ['work', 'tasks', sections, ...(onlyOverdue ? ['overdue'] : [])],
     queryFn: () =>
       apiFetch<Paginated<MyTask>>(
-        withSections(`/work/tasks?limit=100${teamScope ? '&scope=team' : ''}`, sections),
+        withSections(
+          `/work/tasks?limit=100${teamScope ? '&scope=team' : ''}${onlyOverdue ? '&overdueOnly=true' : ''}`,
+          sections,
+        ),
       ),
     enabled: tab === 'tasks',
   });
@@ -300,7 +309,21 @@ function MyWorkInner(): JSX.Element {
               ))}
             </div>
           )}
-          {!teamScope && tasks.data && tasks.data.items.length > 0 && (
+          {onlyOverdue && (
+            <div className="mb-3 flex items-center gap-2">
+              <span className="rounded-full border border-danger-600 bg-danger-50 px-3 py-1 text-xs font-medium text-danger-600">
+                Overdue only
+              </span>
+              <button
+                type="button"
+                onClick={() => setOverdueOnly(false)}
+                className="text-xs font-medium text-primary-600 hover:text-primary-700"
+              >
+                Show all my tasks
+              </button>
+            </div>
+          )}
+          {!teamScope && !onlyOverdue && tasks.data && tasks.data.items.length > 0 && (
             <div className="mb-3 flex items-center gap-3">
               <span className="text-sm text-ink-muted">Your progress:</span>
               <CompletionBar

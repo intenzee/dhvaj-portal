@@ -64,6 +64,16 @@ export class ComplianceCalendarQueryDto extends PaginationQueryDto {
   overdueOnly?: boolean;
 
   @ApiPropertyOptional({
+    description:
+      'Only obligations on engagements the caller is personally on (EP, EM, team, client ' +
+      'partner or manager) — what Home counts as "my" overdue / due soon.',
+  })
+  @IsOptional()
+  @Transform(toBool)
+  @IsBoolean()
+  mine?: boolean;
+
+  @ApiPropertyOptional({
     enum: DUE_DATE_CATEGORIES,
     description: 'Filter the calendar by frozen due-date category (§2).',
   })

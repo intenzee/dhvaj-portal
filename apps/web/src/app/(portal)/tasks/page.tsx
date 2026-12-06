@@ -1,6 +1,7 @@
 'use client';
 
 import { Suspense, useState } from 'react';
+import { useSearchParams } from 'next/navigation';
 import { useQuery } from '@tanstack/react-query';
 import type { ColumnDef } from '@tanstack/react-table';
 import { WORK_SECTION_LABEL, type Paginated } from '@hsdg/contracts';
@@ -57,18 +58,28 @@ export default function TasksPage(): JSX.Element {
   );
 }
 
+type TaskView = 'open' | 'overdue' | 'all';
+
 function TasksInner(): JSX.Element {
   const workHref = useWorkHref();
-  const [openOnly, setOpenOnly] = useState(true);
+  const params = useSearchParams();
+  // Home's "My overdue tasks" tile opens ?filter=overdue (change list item 7).
+  const [view, setView] = useState<TaskView>(
+    params.get('filter') === 'overdue' ? 'overdue' : 'open',
+  );
   const [sections, setSections] = useUrlSections();
+  const overdueOnly = view === 'overdue';
 
   const q = useQuery({
-    queryKey: ['tasks', 'mine', sections],
-    queryFn: () => apiFetch<Paginated<MyTask>>(withSections('/work/tasks?limit=100', sections)),
+    queryKey: ['tasks', 'mine', sections, overdueOnly],
+    queryFn: () =>
+      apiFetch<Paginated<MyTask>>(
+        withSections(`/work/tasks?limit=100${overdueOnly ? '&overdueOnly=true' : ''}`, sections),
+      ),
   });
 
   const rows = (q.data?.items ?? []).filter((t) =>
-    openOnly ? t.status !== 'done' && t.status !== 'cancelled' : true,
+    view === 'all' ? true : t.status !== 'done' && t.status !== 'cancelled',
   );
 
   return (
@@ -79,16 +90,17 @@ function TasksInner(): JSX.Element {
         <div className="flex gap-2">
           {(
             [
-              [true, 'Open'],
-              [false, 'All'],
+              ['open', 'Open'],
+              ['overdue', 'Overdue'],
+              ['all', 'All'],
             ] as const
           ).map(([val, label]) => (
             <button
               key={label}
-              onClick={() => setOpenOnly(val)}
+              onClick={() => setView(val)}
               className={cn(
                 'rounded-full border px-3 py-1 text-xs font-medium transition',
-                openOnly === val
+                view === val
                   ? 'border-primary-600 bg-primary-600 text-white'
                   : 'border-line-strong bg-surface text-ink-muted hover:bg-surface-raised',
               )}

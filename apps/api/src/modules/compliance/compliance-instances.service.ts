@@ -45,6 +45,7 @@ import {
 } from './compliance-calc';
 import { translateComplianceError } from './compliance-rules.service';
 import { legacyPeriodDue, type PeriodRuleVersion } from './compliance-periods';
+import { personallyOnEngagement } from './personally-on';
 import type {
   AddDeadlineLayerInput,
   ApplyExtensionInput,
@@ -640,6 +641,7 @@ export class ComplianceInstancesService {
       dueFrom?: string;
       dueTo?: string;
       overdueOnly?: boolean;
+      mine?: boolean;
       dueDateCategory?: DueDateCategory;
       serviceCode?: string;
       partnerId?: string;
@@ -683,6 +685,7 @@ export class ComplianceInstancesService {
       if (filter.overdueOnly) {
         conditions.push(`ci.status = 'open' AND ${effective} < CURRENT_DATE`);
       }
+      if (filter.mine) conditions.push(personallyOnEngagement('ci.engagement_id'));
       const where = conditions.length ? `WHERE ${conditions.join(' AND ')}` : '';
       params.push(page.limit, page.offset);
 
