@@ -62,8 +62,9 @@ describe('Client & entity facts (e2e)', () => {
         .expect(409);
     });
 
-    it('forbids a Manager (no entity.manage) from creating a client (403)', async () => {
-      await post(await token('manager.x@dhvaj.in'), '/api/v1/clients', {
+    it('forbids a Senior (no entity.manage) from creating a client (403)', async () => {
+      // Managers hold entity.manage since RBAC-1 (they manage their own clients).
+      await post(await token('senior.y@dhvaj.in'), '/api/v1/clients', {
         name: 'Nope',
         officeCode: 'NORTH',
       }).expect(403);
