@@ -61,7 +61,7 @@ describe('visibleNavSections', () => {
   it('drops sections with nothing visible', () => {
     const sections = visibleNavSections(principal([]));
     // Everyone logs their own day, so Attendance stays with Home.
-    expect(sections.map((s) => s.items.map((i) => i.label))).toEqual([['Home'], ['My attendance']]);
+    expect(sections.map((s) => s.items.map((i) => i.label))).toEqual([['Home'], ['My timesheet']]);
   });
 
   it('puts Attendance directly after Client work', () => {
@@ -70,9 +70,9 @@ describe('visibleNavSections', () => {
     ).map((s) => s.title);
     const clientWork = titles.indexOf('Client work');
     expect(clientWork).toBeGreaterThanOrEqual(0);
-    expect(titles[clientWork + 1]).toBe('Attendance');
+    expect(titles[clientWork + 1]).toBe('Timesheet');
     const all = NAV_SECTIONS.map((s) => s.title);
-    expect(all.indexOf('Attendance')).toBe(all.indexOf('Client work') + 1);
+    expect(all.indexOf('Timesheet')).toBe(all.indexOf('Client work') + 1);
   });
 
   it('groups client work under its own heading', () => {
@@ -137,7 +137,7 @@ describe('visibleNav with ff_work_links (WF-106, WF-107)', () => {
         'Clients',
         'Compliance',
         'Documents',
-        'My attendance',
+        'My timesheet',
       ]);
     },
   );
@@ -175,7 +175,7 @@ describe('visibleNav with ff_work_links (WF-106, WF-107)', () => {
       'My Work',
       'Engagements',
       'Documents',
-      'My attendance',
+      'My timesheet',
     ]);
   });
 

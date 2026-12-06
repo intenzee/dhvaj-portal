@@ -257,7 +257,7 @@ function Approvals(): JSX.Element {
             ? 'Everyone’s submitted lines, read-only: approvers and partners decide them. Lines you approve yourself can be decided here.'
             : 'Lines your team submitted for the tasks you approve. Approve in bulk; return a line with what to fix.'
         }
-        back={{ href: '/attendance', label: 'My attendance' }}
+        back={{ href: '/attendance', label: 'My timesheet' }}
         actions={
           q.data?.canSeeAll ? (
             <div className="flex gap-1" role="radiogroup" aria-label="Whose lines">

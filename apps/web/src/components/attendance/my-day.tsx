@@ -251,7 +251,7 @@ function EntryRow({
   );
 }
 
-/** Someone's rows, read only (Team attendance). */
+/** Someone's rows, read only (Team timesheets). */
 export function EntryList({ entries }: { entries: DayEntry[] }): JSX.Element {
   if (entries.length === 0) {
     return <p className="px-4 py-6 text-center text-sm text-ink-muted">Nothing on this day.</p>;

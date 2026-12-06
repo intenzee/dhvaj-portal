@@ -2,9 +2,10 @@
 
 import { useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import type { Paginated, ServiceLineLeadResult, SetServiceLineLeadInput } from '@hsdg/contracts';
+import type { ServiceLineLeadResult, SetServiceLineLeadInput } from '@hsdg/contracts';
 import { apiFetch } from '@/lib/api';
-import type { EmployeeRow } from '@/lib/types';
+import { leadOptionLabel, leadsFor } from '@/lib/lead-people';
+import type { EngagementLeadRow } from '@/lib/types';
 import { Select } from '@/components/form';
 import { Button } from '@/components/ui';
 import { ExpandToggle } from '@/components/inline-panel';
@@ -17,27 +18,34 @@ export function serviceLineLeadPath(engagementId: string, lineId: string): strin
 /**
  * "Change" under a stream's lead: pick a person, save. Shown only to an
  * administrator or the Managing Partner (the caller decides); opens in place.
+ * Change list 3: only people holding Manager, Partner or Managing Partner are
+ * offered, labelled by role; a current lead who no longer qualifies stays
+ * shown, marked "(current)", but cannot be picked again.
  */
 export function StreamLeadEditor({
   engagementId,
   lineId,
   streamLabel,
   currentLeadId,
+  currentLeadName,
 }: {
   engagementId: string;
   lineId: string;
   streamLabel: string;
   currentLeadId: string | null;
+  currentLeadName?: string | null;
 }): JSX.Element {
   const qc = useQueryClient();
   const [open, setOpen] = useState(false);
   const [pick, setPick] = useState(currentLeadId ?? '');
   const [error, setError] = useState<string | null>(null);
   const people = useQuery({
-    queryKey: ['employees', 'active', 100],
-    queryFn: () => apiFetch<Paginated<EmployeeRow>>('/employees?limit=100&status=active'),
+    queryKey: ['employees', 'leads'],
+    queryFn: () => apiFetch<EngagementLeadRow[]>('/employees/leads'),
     enabled: open,
   });
+  const options = leadsFor(people.data, 'stream');
+  const currentQualifies = !currentLeadId || options.some((p) => p.id === currentLeadId);
   const save = useMutation({
     mutationFn: () =>
       apiFetch<ServiceLineLeadResult>(serviceLineLeadPath(engagementId, lineId), {
@@ -76,9 +84,15 @@ export function StreamLeadEditor({
             className="min-w-0 flex-1"
           >
             <option value="">No lead</option>
-            {(people.data?.items ?? []).map((p) => (
+            {!currentQualifies && currentLeadId && (
+              <option value={currentLeadId} disabled>
+                {currentLeadName ?? 'Current lead'} (current)
+              </option>
+            )}
+            {options.map((p) => (
               <option key={p.id} value={p.id}>
-                {p.fullName} · {p.gradeName} · {p.officeCode}
+                {leadOptionLabel(p)}
+                {p.id === currentLeadId ? ' (current)' : ''}
               </option>
             ))}
           </Select>

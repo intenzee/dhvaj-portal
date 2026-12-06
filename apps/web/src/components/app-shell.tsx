@@ -241,8 +241,8 @@ export function AppShell({ children }: { children: ReactNode }): JSX.Element {
               <Link
                 href="/attendance"
                 className="rounded-lg p-2 text-ink-faint hover:bg-surface-sunken hover:text-ink"
-                aria-label="My attendance"
-                title="My attendance"
+                aria-label="My timesheet"
+                title="My timesheet"
               >
                 <CalendarClock className="h-4 w-4" />
               </Link>

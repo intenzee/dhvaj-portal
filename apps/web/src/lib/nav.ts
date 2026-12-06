@@ -292,22 +292,22 @@ export const NAV_SECTIONS: NavSection[] = [
   },
   {
     // Directly after the client work, so the day's log sits next to the jobs it records.
-    title: 'Attendance',
+    title: 'Timesheet',
     items: [
       {
-        label: 'My attendance',
+        label: 'My timesheet',
         href: '/attendance',
         icon: CalendarCheck,
         hint: 'Your timesheet — each day’s work against engagement and one-time tasks, for approval. Leave too.',
         ready: true,
       },
       {
-        label: 'Team attendance',
+        label: 'Team timesheets',
         href: '/attendance/team',
         icon: UsersRound,
         hint: 'The days of everyone who reports to you, and their leave to approve.',
         onlyFor: [ROLE.managingPartner, ROLE.admin, ROLE.partner, ROLE.manager, ROLE.senior],
-        // A Senior opens it from My attendance, keeping a preparer's sidebar short.
+        // A Senior opens it from My timesheet, keeping a preparer's sidebar short.
         hideFor: PREPARER_ROLES,
         ready: true,
       },

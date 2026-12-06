@@ -216,7 +216,7 @@ function TaskRow({
   );
 }
 
-/** My attendance → My tasks: what is assigned to me, and my one-time tasks. */
+/** My timesheet → My tasks: what is assigned to me, and my one-time tasks. */
 export function MyTasksTab({ onDay }: { onDay: (day: string) => void }): JSX.Element {
   const qc = useQueryClient();
   const [making, setMaking] = useState(false);

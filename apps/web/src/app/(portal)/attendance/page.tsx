@@ -100,9 +100,9 @@ function Attendance(): JSX.Element {
   if (principal && !principal.employeeId) {
     return (
       <>
-        <PageHeader title="My attendance" />
+        <PageHeader title="My timesheet" />
         <EmptyState>
-          Attendance is kept for people on the firm’s staff list; this sign-in is not linked to one.
+          Timesheets are kept for people on the firm’s staff list; this sign-in is not linked to one.
         </EmptyState>
       </>
     );
@@ -110,7 +110,7 @@ function Attendance(): JSX.Element {
   return (
     <>
       <PageHeader
-        title="My attendance"
+        title="My timesheet"
         subtitle="Your timesheet: each day’s work against engagement and one-time tasks, in quarter hours, submitted for approval. The week locks after it closes."
         actions={
           <div className="flex flex-wrap gap-2">
@@ -138,7 +138,7 @@ function Attendance(): JSX.Element {
           </div>
         }
       />
-      <div className="mb-5 flex gap-1" role="tablist" aria-label="Attendance">
+      <div className="mb-5 flex gap-1" role="tablist" aria-label="Timesheet">
         {TABS.map((t) => (
           <Button
             key={t.id}

@@ -151,7 +151,7 @@ function Reports(): JSX.Element {
       <PageHeader
         title="Timesheet reports"
         subtitle="Filing, hours, utilisation, budgets, profitability and the scorecard — for the people you may read."
-        back={{ href: '/attendance', label: 'My attendance' }}
+        back={{ href: '/attendance', label: 'My timesheet' }}
         actions={
           settings.data?.canEdit ? (
             <Link href="/attendance/settings">

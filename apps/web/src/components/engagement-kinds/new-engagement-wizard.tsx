@@ -44,6 +44,7 @@ import { FeeInput } from '@/components/billing/fee-input';
 import { can } from '@/lib/principal';
 import { useFirmChecks } from '@/lib/firm-checks';
 import { engagementClientScope } from '@/lib/client-access';
+import { leadOptionLabel, leadsFor } from '@/lib/lead-people';
 import type { EmployeeRow, EngagementLeadRow, EntityDetail } from '@/lib/types';
 import { EntityPicker, type Picked } from '@/components/entity-picker';
 import { PageHeader, Card, CardBody, Button, Spinner, Badge } from '@/components/ui';
@@ -274,10 +275,13 @@ export function NewEngagementWizard(): JSX.Element {
   const acksOk = !ackRequired || needAck.every((f) => acks.includes(f.rule));
 
   const people = employees.data?.items ?? [];
-  const managers = leadCandidates.data ?? [];
-  const partners = managers.filter((p) => p.isPartner);
+  // Change list 1 and 3: who may hold each place goes by the roles held.
+  const leadPeople = leadCandidates.data ?? [];
+  const managers = leadsFor(leadPeople, 'manager');
+  const partners = leadsFor(leadPeople, 'partner');
+  const streamLeads = leadsFor(leadPeople, 'stream');
   const personName = (id: string): string =>
-    (managers.find((p) => p.id === id) ?? people.find((p) => p.id === id))?.fullName ?? '—';
+    (leadPeople.find((p) => p.id === id) ?? people.find((p) => p.id === id))?.fullName ?? '—';
   // The API makes the creator the EP only when they are partner-grade; anyone
   // else must pick a partner before an accepted engagement can be created —
   // unless the firm has the engagement_partner_required check off.
@@ -784,9 +788,9 @@ export function NewEngagementWizard(): JSX.Element {
                                   }
                                 >
                                   <option value="">— not set —</option>
-                                  {people.map((p) => (
+                                  {streamLeads.map((p) => (
                                     <option key={p.id} value={p.id}>
-                                      {p.fullName} · {p.gradeName}
+                                      {leadOptionLabel(p)}
                                     </option>
                                   ))}
                                 </Select>
@@ -1022,7 +1026,7 @@ function LeadFields({
           </option>
           {partners.map((p) => (
             <option key={p.id} value={p.id}>
-              {p.fullName} · {p.officeCode}
+              {leadOptionLabel(p)}
             </option>
           ))}
         </Select>
@@ -1032,7 +1036,7 @@ function LeadFields({
           <option value="">— not set —</option>
           {managers.map((p) => (
             <option key={p.id} value={p.id}>
-              {p.fullName} · {p.gradeName} · {p.officeCode}
+              {leadOptionLabel(p)}
             </option>
           ))}
         </Select>

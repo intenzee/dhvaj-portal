@@ -18,11 +18,11 @@ function Team(): JSX.Element {
   return (
     <>
       <PageHeader
-        title="Team attendance"
+        title="Team timesheets"
         subtitle="Everyone who reports to you, at any level: their timesheets, days, hours and leave."
-        back={{ href: '/attendance', label: 'My attendance' }}
+        back={{ href: '/attendance', label: 'My timesheet' }}
       />
-      <div className="mb-5 flex gap-1" role="tablist" aria-label="Team attendance">
+      <div className="mb-5 flex gap-1" role="tablist" aria-label="Team timesheets">
         {(
           [
             ['timesheet', 'Timesheet filing'],

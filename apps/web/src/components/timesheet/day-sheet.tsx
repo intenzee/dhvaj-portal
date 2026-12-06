@@ -554,7 +554,7 @@ function WeekTable({ day, onPick }: { day: string; onPick: (d: string) => void }
   );
 }
 
-/** My attendance → Timesheet: the day's lines, submitting, the week. */
+/** My timesheet → Timesheet: the day's lines, submitting, the week. */
 export function TimesheetTab({ initialDay }: { initialDay?: string }): JSX.Element {
   const qc = useQueryClient();
   const toast = useToast();

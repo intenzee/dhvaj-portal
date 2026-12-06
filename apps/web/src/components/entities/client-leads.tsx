@@ -14,6 +14,7 @@ import {
 import { apiFetch, ApiError } from '@/lib/api';
 import { useAuth } from '@/lib/auth';
 import type { Principal } from '@/lib/principal';
+import { leadRolesLabel } from '@/lib/lead-people';
 import { useToast } from '@/lib/toast';
 import type { EntityDetail, EntityRow } from '@/lib/types';
 import { Select } from '@/components/form';
@@ -246,8 +247,8 @@ function AssignLeadModal({
         <option value="">{role === 'partner' ? 'No partner' : 'No manager'}</option>
         {(candidates.data ?? []).map((p) => (
           <option key={p.id} value={p.id}>
-            {p.fullName} · {p.gradeName}
-            {p.officeCode ? ` · ${p.officeCode}` : ''}
+            {p.fullName} — {leadRolesLabel(p.roles, p.gradeName)}
+            {p.officeCode ? ` (${p.officeCode})` : ''}
           </option>
         ))}
       </Select>
@@ -346,13 +347,16 @@ function LeadField({
             className="w-56"
           >
             <option value="">No {label.toLowerCase()}</option>
-            {/* Keep the current lead choosable even if they no longer qualify. */}
+            {/* The current lead stays shown, marked, even if they no longer qualify. */}
             {current && !(candidates.data ?? []).some((p) => p.id === current.id) && (
-              <option value={current.id}>{current.fullName}</option>
+              <option value={current.id} disabled>
+                {current.fullName} (current)
+              </option>
             )}
             {(candidates.data ?? []).map((p) => (
               <option key={p.id} value={p.id}>
-                {p.fullName} · {p.gradeName}
+                {p.fullName} — {leadRolesLabel(p.roles, p.gradeName)}
+                {p.id === current?.id ? ' (current)' : ''}
               </option>
             ))}
           </Select>

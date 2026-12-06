@@ -248,6 +248,7 @@ export function StreamLeadsCard({
                   lineId={s.engagementServiceId}
                   streamLabel={STREAM_LABEL[s.stream as Stream] ?? s.stream}
                   currentLeadId={s.leadEmployeeId}
+                  currentLeadName={s.leadName}
                 />
               )}
             </li>
