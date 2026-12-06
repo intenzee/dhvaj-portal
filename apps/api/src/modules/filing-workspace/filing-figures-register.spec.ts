@@ -19,6 +19,8 @@ const row = (over: Partial<FilingFiguresRow>): FilingFiguresRow => ({
   formLabel: 'GSTR-3B',
   period: 'Sep 2026',
   periodStart: '2026-09-01',
+  periodKey: '2026-09',
+  section: 'summary',
   financialYear: '2026-27',
   due: '2026-10-20',
   filedOn: '2026-10-18',

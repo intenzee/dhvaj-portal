@@ -160,6 +160,8 @@ export class FilingFiguresRegisterService {
             financialYear: r.financial_year,
           }),
           periodStart: r.period_start,
+          periodKey: r.period_key,
+          section: r.section,
           financialYear: r.financial_year,
           due: r.due,
           filedOn: r.filed_on,

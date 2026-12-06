@@ -60,6 +60,9 @@ export interface FilingFiguresRow {
   /** e.g. 'Oct 2026', 'Q2 2026-27', '2026-27'. */
   period: string;
   periodStart: string | null;
+  /** For the link to the filing (workItemHref). */
+  periodKey: string | null;
+  section: string | null;
   financialYear: string | null;
   due: string;
   filedOn: string | null;
