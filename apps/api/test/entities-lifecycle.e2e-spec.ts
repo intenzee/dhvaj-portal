@@ -140,9 +140,10 @@ describe('Entity Master lifecycle (e2e)', () => {
     ).find((r) => r.registrationNumber === `MISTAKE-${stamp}`)!;
     const path = `/api/v1/entities/${id}/registrations/${mistake.id}`;
 
+    // A Senior has no entity.manage (managers do since RBAC-1).
     await request(app.getHttpServer())
       .delete(path)
-      .set(bearer(await token('manager.x@dhvaj.in')))
+      .set(bearer(await token('senior.y@dhvaj.in')))
       .expect(403);
 
     const removed = await request(app.getHttpServer()).delete(path).set(bearer(t)).expect(200);
