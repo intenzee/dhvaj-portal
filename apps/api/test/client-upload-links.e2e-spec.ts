@@ -38,6 +38,10 @@ describe('Client upload links (e2e)', () => {
     const partnerA = (emps.body.items as Array<{ id: string; employeeCode: string }>).find(
       (e) => e.employeeCode === 'EMP003',
     )!.id;
+    // The Engagement Manager holds the Manager role (change list 1): Manager X.
+    const managerX = (emps.body.items as Array<{ id: string; employeeCode: string }>).find(
+      (e) => e.employeeCode === 'EMP005',
+    )!.id;
     const tag = `UL${Date.now().toString(36)}`;
     const entity = await http()
       .post('/api/v1/entities')
@@ -57,7 +61,7 @@ describe('Client upload links (e2e)', () => {
           kind: 'compliance',
           status: 'accepted',
           engagementPartnerEmployeeId: partnerA,
-          engagementManagerEmployeeId: partnerA,
+          engagementManagerEmployeeId: managerX,
           financialYear: '2026-27',
           engagementType: 'recurring_compliance',
           years: [{ financialYear: '2026-27' }],

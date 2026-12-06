@@ -1,6 +1,7 @@
 import type { INestApplication } from '@nestjs/common';
 import request from 'supertest';
 import { Client } from 'pg';
+import { asLegacyLead } from './legacy-lead.helper';
 import type { FormInternalDueList, WorkflowSettings } from '@hsdg/contracts';
 import { seedIdentityFixtures } from './seed.helper';
 import { freshClient } from './fresh-client.helper';
@@ -271,10 +272,12 @@ describe('Workflow settings (e2e)', () => {
       .set(bearer(await token('mp@dhvaj.in')))
       .send({ employeeId: articleNorth, roleOnEngagement: 'member' })
       .expect(201);
-    await su.query(`UPDATE hsdg.engagement_services SET lead_employee_id = $2 WHERE id = $1`, [
-      line,
-      articleNorth,
-    ]);
+    await asLegacyLead(su, () =>
+      su.query(`UPDATE hsdg.engagement_services SET lead_employee_id = $2 WHERE id = $1`, [
+        line,
+        articleNorth,
+      ]),
+    );
 
     const sendAs = async (policy: string): Promise<string | null> => {
       await su.query(`UPDATE hsdg.firm_settings SET default_reviewer = $1`, [policy]);
@@ -320,10 +323,12 @@ describe('Workflow settings (e2e)', () => {
 
   it('a stream lead bulk-assigns their stream’s filings only while the firm allows it', async () => {
     const { inst, line } = await filing();
-    await su.query(`UPDATE hsdg.engagement_services SET lead_employee_id = $2 WHERE id = $1`, [
-      line,
-      seniorY,
-    ]);
+    await asLegacyLead(su, () =>
+      su.query(`UPDATE hsdg.engagement_services SET lead_employee_id = $2 WHERE id = $1`, [
+        line,
+        seniorY,
+      ]),
+    );
     await su.query(`DELETE FROM hsdg.tasks WHERE source_compliance_instance_id = $1`, [inst]);
     const assign = (t: string) =>
       http()

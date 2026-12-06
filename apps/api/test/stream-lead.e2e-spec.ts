@@ -22,6 +22,8 @@ describe('Stream lead change (e2e)', () => {
   let emp: Record<string, string>;
   let eng: string;
   let line: string;
+  /** A second Manager-role holder (the Engagement Manager holds the Manager role). */
+  let coverManager: string;
   const http = () => request(app.getHttpServer());
   const as = async (email: string) => ({
     Authorization: `Bearer ${(await http().post('/api/v1/auth/dev-token').send({ email }).expect(201)).body.accessToken}`,
@@ -58,6 +60,26 @@ describe('Stream lead change (e2e)', () => {
         .items as { id: string }[]
     )[0]!.id;
     const entity = await freshClient(acme);
+    const tag = Date.now().toString().slice(-7);
+    const u = await su.query<{ id: string }>(
+      `INSERT INTO hsdg.users (email, display_name, primary_office_id)
+       SELECT $1, $2, id FROM hsdg.offices WHERE code = 'NORTH' RETURNING id`,
+      [`stream.cover.${tag}@dhvaj.in`, `Stream Cover Manager ${tag}`],
+    );
+    await su.query(
+      `INSERT INTO hsdg.user_roles (user_id, role_id)
+       SELECT $1, id FROM hsdg.roles WHERE slug = 'manager'`,
+      [u.rows[0]!.id],
+    );
+    coverManager = (
+      await su.query<{ id: string }>(
+        `INSERT INTO hsdg.employees
+           (employee_code, full_name, grade_id, primary_office_id, date_of_joining, user_id)
+         SELECT $1, $2, (SELECT id FROM hsdg.grades WHERE slug = 'manager'), o.id, '2024-01-01', $3
+           FROM hsdg.offices o WHERE o.code = 'NORTH' RETURNING id`,
+        [`SC${tag}`, `Stream Cover Manager ${tag}`, u.rows[0]!.id],
+      )
+    ).rows[0]!.id;
     eng = (
       await http()
         .post('/api/v1/engagements')
@@ -100,17 +122,24 @@ describe('Stream lead change (e2e)', () => {
     );
   });
 
+  it('refuses a lead without the Manager, Partner or Managing Partner role (change list 3)', async () => {
+    const r = await setLead(mp, emp['senior.y@dhvaj.in']!).expect(400);
+    expect(r.body.message).toBe(
+      'A stream lead must hold the Manager, Partner or Managing Partner role.',
+    );
+  });
+
   it('the Managing Partner changes it; the Team tab shows it; it is audited', async () => {
-    const r = await setLead(mp, emp['senior.y@dhvaj.in']!).expect(200);
+    const r = await setLead(mp, emp['mp@dhvaj.in']!).expect(200);
     expect(r.body).toEqual({
       engagementServiceId: line,
-      leadEmployeeId: emp['senior.y@dhvaj.in'],
+      leadEmployeeId: emp['mp@dhvaj.in'],
       leadName: expect.any(String),
       previousLeadEmployeeId: emp['manager.x@dhvaj.in'],
     });
     const gst = (await tabs()).streams.find((s) => s.stream === 'gst')!;
     expect(gst).toMatchObject({
-      leadEmployeeId: emp['senior.y@dhvaj.in'],
+      leadEmployeeId: emp['mp@dhvaj.in'],
       leadName: r.body.leadName,
     });
     const audit = await su.query<{
@@ -124,7 +153,7 @@ describe('Stream lead change (e2e)', () => {
     );
     expect(audit.rows[0]).toMatchObject({
       before_state: { leadEmployeeId: emp['manager.x@dhvaj.in'] },
-      after_state: { leadEmployeeId: emp['senior.y@dhvaj.in'] },
+      after_state: { leadEmployeeId: emp['mp@dhvaj.in'] },
     });
   });
 
@@ -187,7 +216,21 @@ describe('Stream lead change (e2e)', () => {
     const syId = emp['senior.y@dhvaj.in']!;
     const pb = emp['partner.b@dhvaj.in']!;
     const mxId = emp['manager.x@dhvaj.in']!;
-    await setLead(mp, syId).expect(200);
+    // Senior Y leads the line as a lead chosen before roles decided (change list 3):
+    // written past the role check, the way an existing lead stays.
+    await su.query(
+      `ALTER TABLE hsdg.engagement_services DISABLE TRIGGER engagement_services_stream_lead`,
+    );
+    try {
+      await su.query(`UPDATE hsdg.engagement_services SET lead_employee_id = $1 WHERE id = $2`, [
+        syId,
+        line,
+      ]);
+    } finally {
+      await su.query(
+        `ALTER TABLE hsdg.engagement_services ENABLE TRIGGER engagement_services_stream_lead`,
+      );
+    }
     await su.query(
       `INSERT INTO hsdg.engagement_team (engagement_id, employee_id, role_on_engagement)
        VALUES ($1, $2, 'member') ON CONFLICT DO NOTHING`,
@@ -258,9 +301,9 @@ describe('Stream lead change (e2e)', () => {
     await http()
       .post(`/api/v1/engagements/${eng}/reassign-manager`)
       .set(mp)
-      .send({ engagementManagerEmployeeId: emp['hr@dhvaj.in'], reason: 'Moved desks' })
+      .send({ engagementManagerEmployeeId: coverManager, reason: 'Moved desks' })
       .expect(201);
-    expect((await holder(managers)).a).toBe(emp['hr@dhvaj.in']);
+    expect((await holder(managers)).a).toBe(coverManager);
 
     // Assign work no longer lists them under the old holder.
     const open = await http()

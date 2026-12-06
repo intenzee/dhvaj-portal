@@ -21,6 +21,8 @@ describe('Who changes an engagement’s people (e2e)', () => {
   let managingPartner: string;
   let partnerB: string;
   let managerX: string;
+  /** A second Manager-role holder to cover — the Engagement Manager holds the Manager role (change list 1). */
+  let coverManager: string;
   let seniorY: string;
   let serviceId: string;
   /** Every engagement this suite makes — Partner B comes off them all afterwards. */
@@ -111,6 +113,26 @@ describe('Who changes an engagement’s people (e2e)', () => {
     partnerB = await employee('EMP004');
     managerX = await employee('EMP005');
     seniorY = await employee('EMP006');
+    const tag = Date.now().toString().slice(-7);
+    const u = await su.query<{ id: string }>(
+      `INSERT INTO hsdg.users (email, display_name, primary_office_id)
+       SELECT $1, $2, id FROM hsdg.offices WHERE code = 'NORTH' RETURNING id`,
+      [`cover.manager.${tag}@dhvaj.in`, `Cover Manager ${tag}`],
+    );
+    await su.query(
+      `INSERT INTO hsdg.user_roles (user_id, role_id)
+       SELECT $1, id FROM hsdg.roles WHERE slug = 'manager'`,
+      [u.rows[0]!.id],
+    );
+    coverManager = (
+      await su.query<{ id: string }>(
+        `INSERT INTO hsdg.employees
+           (employee_code, full_name, grade_id, primary_office_id, date_of_joining, user_id)
+         SELECT $1, $2, (SELECT id FROM hsdg.grades WHERE slug = 'manager'), o.id, '2024-01-01', $3
+           FROM hsdg.offices o WHERE o.code = 'NORTH' RETURNING id`,
+        [`CM${tag}`, `Cover Manager ${tag}`, u.rows[0]!.id],
+      )
+    ).rows[0]!.id;
     serviceId = (await http().get('/api/v1/services?search=ITR_FILING&limit=100').set(bearer(mp)))
       .body.items[0].id as string;
   });
@@ -149,15 +171,25 @@ describe('Who changes an engagement’s people (e2e)', () => {
     const manager = await http()
       .post(`/api/v1/engagements/${id}/reassign-manager`)
       .set(bearer(mp))
-      .send({ engagementManagerEmployeeId: managingPartner, reason: 'cover' })
+      .send({ engagementManagerEmployeeId: coverManager, reason: 'cover' })
       .expect(201);
-    expect(manager.body.engagementManagerId).toBe(managingPartner);
+    expect(manager.body.engagementManagerId).toBe(coverManager);
     const team = await http()
       .delete(`/api/v1/engagements/${id}/team/${seniorY}`)
       .set(bearer(mp))
       .expect(200);
     expect(team.body.team).toEqual([]);
     expect(await audited(id, 'engagement.manager_changed')).toBe(1);
+  });
+
+  it('a Managing Partner without the Manager role cannot be the Engagement Manager', async () => {
+    const { id } = await running();
+    const r = await http()
+      .post(`/api/v1/engagements/${id}/reassign-manager`)
+      .set(bearer(mp))
+      .send({ engagementManagerEmployeeId: managingPartner, reason: 'cover' })
+      .expect(400);
+    expect(r.body.message).toBe('Engagement Manager must hold the Manager role.');
   });
 
   it('an administrator opens any engagement and changes its people', async () => {
@@ -175,7 +207,7 @@ describe('Who changes an engagement’s people (e2e)', () => {
     await http()
       .post(`/api/v1/engagements/${id}/reassign-manager`)
       .set(bearer(admin))
-      .send({ engagementManagerEmployeeId: managingPartner })
+      .send({ engagementManagerEmployeeId: coverManager })
       .expect(201);
     await http().delete(`/api/v1/engagements/${id}/team/${seniorY}`).set(bearer(admin)).expect(200);
     const added = await http()
@@ -184,7 +216,7 @@ describe('Who changes an engagement’s people (e2e)', () => {
       .send({ employeeId: seniorY })
       .expect(201);
     expect(added.body.engagementPartnerId).toBe(partnerB);
-    expect(added.body.engagementManagerId).toBe(managingPartner);
+    expect(added.body.engagementManagerId).toBe(coverManager);
     expect(added.body.team.map((m: { employeeId: string }) => m.employeeId)).toEqual([seniorY]);
   });
 
@@ -224,9 +256,9 @@ describe('Who changes an engagement’s people (e2e)', () => {
     const manager = await http()
       .post(`/api/v1/engagements/${id}/reassign-manager`)
       .set(bearer(pa))
-      .send({ engagementManagerEmployeeId: managingPartner, reason: 'cover' })
+      .send({ engagementManagerEmployeeId: coverManager, reason: 'cover' })
       .expect(201);
-    expect(manager.body.engagementManagerId).toBe(managingPartner);
+    expect(manager.body.engagementManagerId).toBe(coverManager);
     expect(await audited(id, 'engagement.manager_changed')).toBe(1);
     expect(await notified(managerX, 'team_changed', id)).toEqual([
       expect.stringMatching(/^No longer the Manager/),

@@ -145,6 +145,20 @@ describe('Work links, review queue and team tasks (e2e)', () => {
   const myTasks = async (t: string, qs = ''): Promise<TaskRow[]> =>
     (await http().get(`/api/v1/work/tasks?limit=100${qs}`).set(bearer(t)).expect(200)).body
       .items as TaskRow[];
+  /** Every page — a partner's team view outgrows one page in a long-lived test database. */
+  const allMyTasks = async (t: string, qs = ''): Promise<TaskRow[]> => {
+    const rows: TaskRow[] = [];
+    for (let offset = 0; ; offset += 100) {
+      const body = (
+        await http()
+          .get(`/api/v1/work/tasks?limit=100&offset=${offset}${qs}`)
+          .set(bearer(t))
+          .expect(200)
+      ).body as { items: TaskRow[]; total: number };
+      rows.push(...body.items);
+      if (body.items.length === 0 || rows.length >= body.total) return rows;
+    }
+  };
   const reviews = async (t: string): Promise<WorkReviewItem[]> =>
     ((await http().get('/api/v1/work/reviews').set(bearer(t)).expect(200)).body as WorkReviewQueue)
       .items;
@@ -490,13 +504,13 @@ describe('Work links, review queue and team tasks (e2e)', () => {
       await su.query(`UPDATE hsdg.engagements SET engagement_manager_id = NULL WHERE id = $1`, [
         other.eng,
       ]);
-      const team = (await myTasks(mx, '&scope=team')).map((r) => r.id);
+      const team = (await allMyTasks(mx, '&scope=team')).map((r) => r.id);
       expect(team).toContain(mine.task); // assigned to Senior Y, not to X
       expect(team).not.toContain(other.task);
       // Without scope, X sees only tasks assigned to X.
       expect((await myTasks(mx)).map((r) => r.id)).not.toContain(mine.task);
       // The partner sees both through the team view.
-      const paTeam = (await myTasks(pa, '&scope=team')).map((r) => r.id);
+      const paTeam = (await allMyTasks(pa, '&scope=team')).map((r) => r.id);
       expect(paTeam).toEqual(expect.arrayContaining([mine.task, other.task]));
     });
   });

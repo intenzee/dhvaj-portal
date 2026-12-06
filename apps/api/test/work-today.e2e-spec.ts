@@ -1,6 +1,7 @@
 import type { INestApplication } from '@nestjs/common';
 import request from 'supertest';
 import { Client } from 'pg';
+import { asLegacyLead } from './legacy-lead.helper';
 import type { TodayGroup, TodayItem, TodayView } from '@hsdg/contracts';
 import { seedIdentityFixtures } from './seed.helper';
 import { createTestApp } from './create-test-app';
@@ -342,10 +343,12 @@ describe('Today (e2e)', () => {
 
   it('Due this week includes a filing with no task on a stream I lead, and not one due later', async () => {
     const { eng, ruleCode } = await setup();
-    const es = await su.query<{ id: string }>(
-      `UPDATE hsdg.engagement_services SET lead_employee_id = $2
-        WHERE engagement_id = $1 AND is_primary RETURNING id`,
-      [eng, emp006],
+    const es = await asLegacyLead(su, () =>
+      su.query<{ id: string }>(
+        `UPDATE hsdg.engagement_services SET lead_employee_id = $2
+          WHERE engagement_id = $1 AND is_primary RETURNING id`,
+        [eng, emp006],
+      ),
     );
     const soon = await addFiling(eng, ruleCode, '2026-07', 4);
     const later = await addFiling(eng, ruleCode, '2026-06', 30);

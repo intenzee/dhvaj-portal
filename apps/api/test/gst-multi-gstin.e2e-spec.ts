@@ -25,6 +25,8 @@ describe('GST with several GSTINs (e2e)', () => {
   let mp: string;
   let pa: string;
   let partnerA: string;
+  // The Engagement Manager holds the Manager role (change list 1): Manager X.
+  let managerX: string;
   const http = () => request(app.getHttpServer());
   const bearer = (t: string) => ({ Authorization: `Bearer ${t}` });
 
@@ -88,7 +90,7 @@ describe('GST with several GSTINs (e2e)', () => {
         kind: 'compliance',
         status: 'accepted',
         engagementPartnerEmployeeId: partnerA,
-        engagementManagerEmployeeId: partnerA,
+        engagementManagerEmployeeId: managerX,
         financialYear: '2026-27',
         engagementType: 'recurring_compliance',
         years: [{ financialYear: '2026-27' }],
@@ -146,6 +148,9 @@ describe('GST with several GSTINs (e2e)', () => {
     const emps = await http().get('/api/v1/employees?limit=100').set(bearer(mp)).expect(200);
     partnerA = (emps.body.items as Array<{ id: string; employeeCode: string }>).find(
       (e) => e.employeeCode === 'EMP003',
+    )!.id;
+    managerX = (emps.body.items as Array<{ id: string; employeeCode: string }>).find(
+      (e) => e.employeeCode === 'EMP005',
     )!.id;
   });
 
