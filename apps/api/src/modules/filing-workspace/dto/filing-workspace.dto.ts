@@ -25,6 +25,7 @@ import {
   PRIOR_FILED_TOKEN_RE,
   STREAMS,
   type ChecklistItemStatus,
+  type FilingFigureForm,
   type FilingReferenceKind,
   type Stream,
 } from '@hsdg/contracts';
@@ -303,4 +304,50 @@ export class CorrectionDto {
   @IsNotEmpty()
   @MaxLength(2000)
   note!: string;
+}
+
+/** Change list 10 — Reports → Filing figures filters. */
+export class FilingFiguresQueryDto {
+  @ApiPropertyOptional({ example: '2026-27' })
+  @IsOptional()
+  @Matches(/^\d{4}-\d{2}$/, { message: 'fy must look like 2026-27.' })
+  fy?: string;
+
+  @ApiPropertyOptional({ example: '2026-04' })
+  @IsOptional()
+  @Matches(/^\d{4}-(0[1-9]|1[0-2])$/, { message: 'fromMonth must look like 2026-04.' })
+  fromMonth?: string;
+
+  @ApiPropertyOptional({ example: '2027-03' })
+  @IsOptional()
+  @Matches(/^\d{4}-(0[1-9]|1[0-2])$/, { message: 'toMonth must look like 2027-03.' })
+  toMonth?: string;
+
+  @ApiPropertyOptional({ enum: ['gst', 'tds', 'income_tax', 'roc'] })
+  @IsOptional()
+  @IsIn(['gst', 'tds', 'income_tax', 'roc'])
+  stream?: 'gst' | 'tds' | 'income_tax' | 'roc';
+
+  @ApiPropertyOptional({
+    enum: ['gstr1', 'gstr3b', 'pmt06', 'cmp08', 'gst_inward', 'gst_annual', 'tds', 'income_tax', 'roc', 'none'],
+  })
+  @IsOptional()
+  @IsIn(['gstr1', 'gstr3b', 'pmt06', 'cmp08', 'gst_inward', 'gst_annual', 'tds', 'income_tax', 'roc', 'none'])
+  form?: FilingFigureForm;
+
+  @ApiPropertyOptional()
+  @IsOptional()
+  @IsUUID()
+  entityId?: string;
+
+  @ApiPropertyOptional({ example: 'NORTH' })
+  @IsOptional()
+  @IsString()
+  @MaxLength(20)
+  officeCode?: string;
+
+  @ApiPropertyOptional({ enum: ['filed', 'not_filed'] })
+  @IsOptional()
+  @IsIn(['filed', 'not_filed'])
+  filed?: 'filed' | 'not_filed';
 }

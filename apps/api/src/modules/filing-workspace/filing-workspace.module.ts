@@ -11,6 +11,8 @@ import { MonthlyDataRequestScheduler } from './monthly-data-request.scheduler';
 import { LastPeriodService } from './last-period.service';
 import { LastPeriodController } from './last-period.controller';
 import { ClientChaseService } from './client-chase.service';
+import { FilingFiguresRegisterService } from './filing-figures-register.service';
+import { FilingFiguresRegisterController } from './filing-figures-register.controller';
 import { FilingRunsService } from './filing-runs.service';
 import { ClientChaseController, FilingRunsController } from './filing-runs.controller';
 import {
@@ -33,6 +35,7 @@ import {
     FilingRunsController,
     ClientChaseController,
     FilingCleanupController,
+    FilingFiguresRegisterController,
   ],
   providers: [
     FilingWorkspaceService,
@@ -42,6 +45,7 @@ import {
     ClientChaseService,
     FilingRunsService,
     FilingCleanupService,
+    FilingFiguresRegisterService,
   ],
   exports: [FilingWorkspaceService, MonthlyDataRequestScheduler, ClientChaseService],
 })

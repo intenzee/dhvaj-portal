@@ -1,3 +1,4 @@
+import * as XLSX from 'xlsx';
 import type { INestApplication } from '@nestjs/common';
 import request from 'supertest';
 import { Client } from 'pg';
@@ -351,6 +352,104 @@ describe('Easy mode: lodging and the checklist (e2e)', () => {
     const ready = (await ws(sy, inst).expect(200)).body;
     expect(item(ready, 'CLIENT_APPROVAL').status).toBe('open');
     expect(ready.instance.workflowStatus).toBe('ready_to_file');
+  });
+
+  it("collects the filing's figures in Reports → Filing figures, and downloads them as Excel (change list 10)", async () => {
+    const { inst } = await setup();
+    const figures = {
+      output_igst: 1000,
+      output_cgst: 250.5,
+      output_sgst: 250.5,
+      output_cess: 0,
+      itc_igst: 400,
+      itc_cgst: 100,
+      itc_sgst: 100,
+      itc_cess: 0,
+      cash_igst: 600,
+      cash_cgst: 150.5,
+      cash_sgst: 150.5,
+      cash_cess: 0,
+    };
+    await http()
+      .put(`/api/v1/compliance-instances/${inst}/figures`)
+      .set(bearer(sy))
+      .send({ figures: { output_igst: 1000 } })
+      .expect(200);
+    const entityId = (
+      await su.query<{ entity_id: string }>(
+        `SELECT e.entity_id FROM hsdg.compliance_instances ci JOIN hsdg.engagements e ON e.id = ci.engagement_id WHERE ci.id = $1`,
+        [inst],
+      )
+    ).rows[0]!.entity_id;
+    const register = (t: string, q: string) =>
+      http().get(`/api/v1/reports/filing-figures?entityId=${entityId}${q}`).set(bearer(t));
+
+    // Before lodging: the working copy, with the required 3B figures flagged.
+    const before = (await register(mp, '&fy=2026-27').expect(200)).body;
+    const row = before.rows.find((r: { instanceId: string }) => r.instanceId === inst);
+    expect(row).toMatchObject({
+      form: 'gstr3b',
+      period: 'Sep 2026',
+      filedOn: null,
+      figures: { output_igst: 1000 },
+    });
+    expect(row.missing).toContain('Output tax — CGST');
+    expect((await register(mp, '&filed=filed').expect(200)).body.rows).toHaveLength(0);
+
+    await http()
+      .post(`/api/v1/compliance-instances/${inst}/lodge`)
+      .set(bearer(sy))
+      .send({ figures, lateFeePaid: 50, filedOn: '2026-10-18' })
+      .expect(201);
+    const after = (
+      await register(mp, '&filed=filed&form=gstr3b&fromMonth=2026-09&toMonth=2026-09').expect(200)
+    ).body;
+    expect(after.rows).toHaveLength(1);
+    expect(after.rows[0]).toMatchObject({
+      filedOn: '2026-10-18',
+      lateFeePaid: 50,
+      missing: [],
+      preparer: expect.any(String),
+    });
+    expect(after.totals.gstr3b).toMatchObject({
+      output_igst: 1000,
+      output_cgst: 250.5,
+      __late_fee: 50,
+    });
+    expect(after.sheets.map((x: { form: string }) => x.form)).toEqual(['gstr3b']);
+    expect(
+      (await register(mp, '&fromMonth=2026-10&toMonth=2026-09').expect(400)).body.message,
+    ).toMatch(/after/);
+    await register(mp, '&form=bogus').expect(400);
+
+    // Someone who cannot open the filing does not see its row either.
+    const pb = await token('partner.b@dhvaj.in');
+    const canOpen = (await ws(pb, inst)).status === 200;
+    const theirs = (await register(pb, '').expect(200)).body.rows as Array<{ instanceId: string }>;
+    expect(theirs.some((r) => r.instanceId === inst)).toBe(canOpen);
+
+    // Excel: the summary then a 3B sheet; amounts are numbers; the download is audited.
+    const xlsx = await http()
+      .get(`/api/v1/reports/filing-figures/export?entityId=${entityId}&fy=2026-27`)
+      .set(bearer(mp))
+      .buffer(true)
+      .parse((res, cb) => {
+        const chunks: Buffer[] = [];
+        res.on('data', (c: Buffer) => chunks.push(c));
+        res.on('end', () => cb(null, Buffer.concat(chunks)));
+      })
+      .expect(200);
+    expect(xlsx.headers['content-type']).toMatch(/spreadsheetml/);
+    const wb = XLSX.read(xlsx.body as Buffer, { type: 'buffer' });
+    expect(wb.SheetNames).toEqual(['Summary', 'GSTR-3B']);
+    const sheet = XLSX.utils.sheet_to_json<unknown[]>(wb.Sheets['GSTR-3B']!, { header: 1 });
+    const head = sheet[0] as string[];
+    expect((sheet[1] as unknown[])[head.indexOf('Output tax — CGST')]).toBe(250.5);
+    const audited = await su.query(
+      `SELECT 1 FROM hsdg.audit_events WHERE action = 'filing_figures.exported' AND after_state->'filters'->>'entityId' = $1`,
+      [entityId],
+    );
+    expect(audited.rowCount).toBe(1);
   });
 
   it('keeps every rule while its check is on, in the API and the database', async () => {
