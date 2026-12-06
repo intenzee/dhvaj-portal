@@ -49,6 +49,11 @@ describe('Easy mode: lodging and the checklist (e2e)', () => {
       (await http().get('/api/v1/entities?search=Bharat&limit=100').set(bearer(mp))).body.items[0]
         .id as string,
     );
+    // Partner A is the client's partner, so strict "assigned clients only" lets them open it.
+    await su.query(`UPDATE hsdg.entities SET client_partner_id = $2 WHERE id = $1`, [
+      entityId,
+      await employeeId('EMP003'),
+    ]);
     const serviceId = (
       await http().get('/api/v1/services?search=ITR_FILING&limit=100').set(bearer(mp))
     ).body.items[0].id as string;

@@ -257,7 +257,11 @@ describe('Roles decide leads, grades and names; Home counts my filings (e2e)', (
       });
       expect(res.updated).toBe(1);
       expect(res.skipped).toEqual([
-        { engagementId: withoutGst, reason: expect.stringMatching(/GST/) },
+        {
+          engagementId: withoutGst,
+          engagementCode: expect.any(String),
+          reason: expect.stringMatching(/GST/),
+        },
       ]);
       expect(await gstLead(withGst)).toBe(partnerManager.employeeId);
       const audit = await su.query<{ n: string }>(

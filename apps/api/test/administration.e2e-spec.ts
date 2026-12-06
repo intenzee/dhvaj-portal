@@ -216,7 +216,7 @@ describe('Administration (e2e)', () => {
         expect((partners.body as Array<{ id: string }>).map((p) => p.id)).toContain(emp!.id);
       });
 
-      it('raises the grade when a role is granted, never lowers it when one is taken away', async () => {
+      it('moves the grade with the highest role, up and down (change list 3)', async () => {
         const created = await request(app.getHttpServer())
           .post('/api/v1/users')
           .set(bearer(await token('admin@dhvaj.in')))
@@ -242,7 +242,7 @@ describe('Administration (e2e)', () => {
 
         await put(['article']);
         const after = await employeeOf(created.body.id);
-        expect(after).toMatchObject({ id: promoted!.id, gradeSlug: 'manager' });
+        expect(after).toMatchObject({ id: promoted!.id, gradeSlug: 'article' });
       });
 
       it('lists engagement leads from every office, narrowly, to anyone who creates or assigns engagements', async () => {
@@ -257,7 +257,17 @@ describe('Administration (e2e)', () => {
           true,
         );
         expect(Object.keys(rows[0]!).sort()).toEqual(
-          ['fullName', 'gradeName', 'gradeSlug', 'id', 'isPartner', 'officeCode'].sort(),
+          [
+            'canLeadStream',
+            'canManage',
+            'fullName',
+            'gradeName',
+            'gradeSlug',
+            'id',
+            'isPartner',
+            'officeCode',
+            'roles',
+          ].sort(),
         );
 
         // The administrator creates no engagements, but changes their leads.
