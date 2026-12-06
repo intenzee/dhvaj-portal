@@ -2,7 +2,7 @@ import { translatePgError as mapPgError } from '../../common/errors/pg-error.uti
 
 /** Messages raised by the engagement-kind guards (foundation migration). */
 const KIND_RULE_MESSAGE =
-  /^(A Statutory Audit engagement|A Compliance engagement|An assignment cannot|Years in scope)/;
+  /^(A Statutory Audit engagement|A Compliance engagement|An assignment cannot|Years in scope|A stream lead must)/;
 
 /** Map PostgreSQL constraint/RLS violations to clean HTTP errors (engagement domain). */
 export function translatePgError(err: unknown): Error {

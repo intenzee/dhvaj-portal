@@ -17,7 +17,9 @@ import {
   OPEN_TASK_STATUSES,
   ROLE,
   STATUTORY_AUDIT_SERVICE_CODE,
+  STREAM_LABEL,
   isBusinessFirmwide,
+  type Stream,
   type BulkEngagementPeopleInput,
   type BulkEngagementPeopleResult,
   type EngagementKind,
@@ -34,6 +36,12 @@ import { AuditService } from '../audit/audit.service';
 import { NotificationsService } from '../notifications/notifications.service';
 import { StatutoryAuditWorkflowService } from '../statutory-audit/statutory-audit-workflow.service';
 import { EngagementKindsService } from './engagement-kinds.service';
+import {
+  STREAM_LEAD_ONLY,
+  STREAM_LEAD_ROLE_RULE,
+  canChangeStreamLead,
+  setStreamLeadWith,
+} from './stream-lead/stream-lead.service';
 import { firmChecks, isStrict } from '../workflow-settings/firm-checks';
 import { kycStatusFor } from '../client-kyc/kyc-gate';
 import { istToday } from './time/auto-time';
@@ -508,18 +516,33 @@ export class EngagementsService {
     canAssign: boolean,
   ): Promise<BulkEngagementPeopleResult> {
     const members = input.addMembers ?? [];
-    if (!input.engagementPartnerId && !input.engagementManagerId && members.length === 0) {
-      throw new BadRequestException('Pick a partner, a manager or team members to assign.');
+    const streamLeads = input.streamLeads ?? [];
+    if (
+      !input.engagementPartnerId &&
+      !input.engagementManagerId &&
+      members.length === 0 &&
+      streamLeads.length === 0
+    ) {
+      throw new BadRequestException(
+        'Pick a partner, a manager, team members or stream leads to assign.',
+      );
     }
     if (input.engagementPartnerId && !canAssign) {
       throw new ForbiddenException(
         'Only the Managing Partner or an administrator can change the Engagement Partner.',
       );
     }
+    if (streamLeads.length) {
+      if (!canChangeStreamLead(ctx)) throw new ForbiddenException(STREAM_LEAD_ONLY);
+      if (new Set(streamLeads.map((l) => l.stream)).size !== streamLeads.length) {
+        throw new BadRequestException('Each stream may be given one lead.');
+      }
+    }
     await this.checkBulkPeople(ctx, input);
     const result: BulkEngagementPeopleResult = { updated: 0, unchanged: 0, skipped: [] };
     for (const id of [...new Set(input.engagementIds)]) {
       let code: string | null = null;
+      const streamSkips: BulkEngagementPeopleResult['skipped'] = [];
       try {
         const changed = await this.db.withRlsContext(ctx, async (client) => {
           const e = await selectEngagementDetail(client, id);
@@ -563,10 +586,25 @@ export class EngagementsService {
             there.add(m.employeeId);
             did = true;
           }
+          for (const lead of streamLeads) {
+            const line = await this.streamLine(client, id, lead.stream);
+            if (!line) {
+              streamSkips.push({
+                engagementId: id,
+                engagementCode: code,
+                reason: `Has no ${STREAM_LABEL[lead.stream]} stream.`,
+              });
+              continue;
+            }
+            if (line.lead_employee_id === lead.employeeId) continue;
+            await setStreamLeadWith(client, ctx, this.audit, id, line.id, lead.employeeId);
+            did = true;
+          }
           return did;
         });
         if (changed) result.updated += 1;
         else result.unchanged += 1;
+        result.skipped.push(...streamSkips);
       } catch (err) {
         const reason =
           err instanceof HttpException ? err.message : 'Could not change this engagement.';
@@ -582,10 +620,19 @@ export class EngagementsService {
   /** The people named must be with the firm and able to hold the place (RBAC-2: any role held). */
   private async checkBulkPeople(ctx: RlsContext, input: BulkEngagementPeopleInput): Promise<void> {
     await this.db.withRlsContext(ctx, async (client) => {
-      const { rows } = await client.query<{ id: string; full_name: string }>(
-        `SELECT id, full_name FROM hsdg.engagement_lead_candidates()`,
-      );
+      const { rows } = await client.query<{
+        id: string;
+        full_name: string;
+        can_stream_lead: boolean;
+      }>(`SELECT id, full_name, can_stream_lead FROM hsdg.engagement_lead_candidates()`);
       const leads = new Map(rows.map((r) => [r.id, r.full_name]));
+      for (const lead of input.streamLeads ?? []) {
+        if (lead.employeeId && !rows.some((r) => r.id === lead.employeeId && r.can_stream_lead)) {
+          throw new BadRequestException(
+            `${STREAM_LABEL[lead.stream]}: ${STREAM_LEAD_ROLE_RULE} They must also be with the firm.`,
+          );
+        }
+      }
       const { rows: caps } = await client.query<{
         partner: boolean | null;
         manager: boolean | null;
@@ -607,10 +654,30 @@ export class EngagementsService {
         (!leads.has(input.engagementManagerId) || !caps[0]?.manager)
       ) {
         throw new BadRequestException(
-          'That person cannot be the Manager: they must be with the firm and hold the Manager role or above.',
+          'That person cannot be the Manager: they must be with the firm and hold the Manager role.',
         );
       }
     });
+  }
+
+  /** The live line for a stream on an engagement (as ensureStreamLines finds it). */
+  private async streamLine(
+    client: PoolClient,
+    engagementId: string,
+    stream: Stream,
+  ): Promise<{ id: string; lead_employee_id: string | null } | null> {
+    const { rows } = await client.query<{ id: string; lead_employee_id: string | null }>(
+      `SELECT es.id, es.lead_employee_id
+         FROM hsdg.engagement_services es
+         JOIN hsdg.services s ON s.id = es.service_id
+         LEFT JOIN hsdg.services live ON live.id = s.folded_into_service_id
+        WHERE es.engagement_id = $1 AND es.status <> 'cancelled'
+          AND COALESCE(s.stream, live.stream) = $2
+        ORDER BY es.is_primary DESC, es.created_at
+        LIMIT 1`,
+      [engagementId, stream],
+    );
+    return rows[0] ?? null;
   }
 
   /** engagement.assign held the door; this lets an administrator's write through

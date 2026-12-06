@@ -54,8 +54,9 @@ export class EmployeesController {
   @ApiOperation({
     summary: 'Who can lead an engagement, in every office',
     description:
-      'Active partner- and manager-grade employees firm-wide, for the Engagement Partner / ' +
-      'Manager pickers. Not office-scoped; returns only id, name, grade and office.',
+      'Active people holding Manager, Partner or Managing Partner, firm-wide, for the ' +
+      'Engagement Partner / Manager and stream lead pickers. Not office-scoped; returns only ' +
+      'id, name, grade, office, roles held and what each may lead.',
   })
   leads(@CurrentPrincipal() principal: Principal): Promise<EngagementLeadCandidate[]> {
     return this.org.listEngagementLeads(rlsContextFromPrincipal(principal));

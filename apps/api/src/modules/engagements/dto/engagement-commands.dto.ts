@@ -11,9 +11,16 @@ import {
   IsUUID,
   MaxLength,
   Min,
+  ValidateIf,
   ValidateNested,
 } from 'class-validator';
-import { BULK_ENGAGEMENT_PEOPLE_MAX, TEAM_ROLES, type TeamRole } from '@hsdg/contracts';
+import {
+  BULK_ENGAGEMENT_PEOPLE_MAX,
+  STREAMS,
+  TEAM_ROLES,
+  type Stream,
+  type TeamRole,
+} from '@hsdg/contracts';
 
 export class ReassignPartnerDto {
   @ApiProperty({ description: 'New Engagement Partner employee id.' })
@@ -83,6 +90,18 @@ export class BulkTeamMemberDto {
   roleOnEngagement?: TeamRole;
 }
 
+/** Change list 4 · One stream's new lead across the ticked engagements. */
+export class BulkStreamLeadDto {
+  @ApiProperty({ enum: STREAMS })
+  @IsIn(STREAMS)
+  stream!: Stream;
+
+  @ApiProperty({ nullable: true, type: String, description: 'The new lead, or null for none' })
+  @ValidateIf((_o, v) => v !== null)
+  @IsUUID()
+  employeeId!: string | null;
+}
+
 /** RBAC-2 · POST /engagements/people/bulk */
 export class BulkEngagementPeopleDto {
   @ApiProperty({ type: [String] })
@@ -109,6 +128,14 @@ export class BulkEngagementPeopleDto {
   @ValidateNested({ each: true })
   @Type(() => BulkTeamMemberDto)
   addMembers?: BulkTeamMemberDto[];
+
+  @ApiPropertyOptional({ type: [BulkStreamLeadDto] })
+  @IsOptional()
+  @IsArray()
+  @ArrayMaxSize(STREAMS.length)
+  @ValidateNested({ each: true })
+  @Type(() => BulkStreamLeadDto)
+  streamLeads?: BulkStreamLeadDto[];
 
   @ApiPropertyOptional({ description: 'Recorded on the audit trail with each change.' })
   @IsOptional()

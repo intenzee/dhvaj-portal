@@ -250,9 +250,8 @@ export class EngagementKindsService {
   private async callerIsPartner(client: PoolClient, ctx: RlsContext): Promise<boolean> {
     if (!ctx.employeeId) return false;
     const { rows } = await client.query<{ is_partner: boolean }>(
-      `SELECT g.is_partner_grade AS is_partner
-         FROM hsdg.employees e JOIN hsdg.grades g ON g.id = e.grade_id
-        WHERE e.id = $1`,
+      // Change list 3: the Partner / Managing Partner role decides, not the grade.
+      `SELECT hsdg.can_be_engagement_partner($1::uuid) AS is_partner`,
       [ctx.employeeId],
     );
     return rows[0]?.is_partner === true;

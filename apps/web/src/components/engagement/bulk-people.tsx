@@ -8,16 +8,20 @@ import {
   BULK_ENGAGEMENT_PEOPLE_MAX,
   PERMISSION,
   ROLE,
+  STREAMS,
+  STREAM_LABEL,
   TEAM_ROLES,
   type BulkEngagementPeopleInput,
   type BulkEngagementPeopleResult,
+  type Stream,
   type TeamRole,
 } from '@hsdg/contracts';
 import { apiFetch, ApiError } from '@/lib/api';
 import { useAuth } from '@/lib/auth';
 import { useActiveEmployees } from '@/lib/employees';
 import { humanize } from '@/lib/format';
-import { can, type Principal } from '@/lib/principal';
+import { leadOptionLabel, leadsFor } from '@/lib/lead-people';
+import { can, hasRole, type Principal } from '@/lib/principal';
 import { useToast } from '@/lib/toast';
 import type { EngagementLeadRow, EngagementRow } from '@/lib/types';
 import { Field, Input, Select } from '@/components/form';
@@ -47,12 +51,28 @@ export function mayBulkAssignPeople(principal: Principal | null): boolean {
   return held.some((r) => LEAD_ROLES.includes(r));
 }
 
+/** "No lead" in a stream lead row (sent as null). */
+export const NO_LEAD = 'none';
+
+/** One stream lead row: a stream and its new lead ('' = not picked yet). */
+export interface StreamLeadRow {
+  stream: Stream | '';
+  leadId: string;
+}
+
 export interface BulkPeopleForm {
   partnerId: string;
   managerId: string;
   memberIds: readonly string[];
   memberRole: TeamRole;
+  /** Change list 4 — Managing Partner / administrator only. */
+  streamLeads?: readonly StreamLeadRow[];
   reason: string;
+}
+
+/** Who may change stream leads: the Managing Partner or an administrator. */
+export function mayChangeStreamLeads(principal: Principal | null): boolean {
+  return hasRole(principal, ROLE.managingPartner, ROLE.admin);
 }
 
 /** The POST body, or null while nothing would change. Pure — tested. */
@@ -60,9 +80,15 @@ export function bulkPeopleBody(
   engagementIds: readonly string[],
   f: BulkPeopleForm,
 ): BulkEngagementPeopleInput | null {
-  if (!f.partnerId && !f.managerId && f.memberIds.length === 0) return null;
+  const streamLeads = (f.streamLeads ?? [])
+    .filter((r): r is { stream: Stream; leadId: string } => !!r.stream && !!r.leadId)
+    .map((r) => ({ stream: r.stream, employeeId: r.leadId === NO_LEAD ? null : r.leadId }));
+  if (!f.partnerId && !f.managerId && f.memberIds.length === 0 && streamLeads.length === 0) {
+    return null;
+  }
   return {
     engagementIds: [...engagementIds],
+    ...(streamLeads.length ? { streamLeads } : {}),
     ...(f.partnerId ? { engagementPartnerId: f.partnerId } : {}),
     ...(f.managerId ? { engagementManagerId: f.managerId } : {}),
     ...(f.memberIds.length
@@ -192,6 +218,7 @@ export function AssignPeopleModal({
   const toast = useToast();
   const { principal } = useAuth();
   const canSetPartner = can(principal, PERMISSION.engagementAssign);
+  const canSetStreamLeads = mayChangeStreamLeads(principal);
   const leads = useQuery({
     queryKey: ['employees', 'leads'],
     queryFn: () => apiFetch<EngagementLeadRow[]>('/employees/leads'),
@@ -202,6 +229,7 @@ export function AssignPeopleModal({
     managerId: '',
     memberIds: [],
     memberRole: 'member',
+    streamLeads: [],
     reason: '',
   });
   const [filter, setFilter] = useState('');
@@ -278,26 +306,31 @@ export function AssignPeopleModal({
           <Field label="Engagement Partner">
             <Select value={form.partnerId} onChange={(ev) => set({ partnerId: ev.target.value })}>
               <option value="">Keep as is</option>
-              {(leads.data ?? [])
-                .filter((p) => p.isPartner)
-                .map((p) => (
-                  <option key={p.id} value={p.id}>
-                    {p.fullName} — {p.gradeName} ({p.officeCode})
-                  </option>
-                ))}
+              {leadsFor(leads.data, 'partner').map((p) => (
+                <option key={p.id} value={p.id}>
+                  {leadOptionLabel(p)}
+                </option>
+              ))}
             </Select>
           </Field>
         )}
         <Field label="Manager">
           <Select value={form.managerId} onChange={(ev) => set({ managerId: ev.target.value })}>
             <option value="">Keep as is</option>
-            {(leads.data ?? []).map((p) => (
+            {leadsFor(leads.data, 'manager').map((p) => (
               <option key={p.id} value={p.id}>
-                {p.fullName} — {p.gradeName} ({p.officeCode})
+                {leadOptionLabel(p)}
               </option>
             ))}
           </Select>
         </Field>
+        {canSetStreamLeads && (
+          <StreamLeadRows
+            rows={form.streamLeads ?? []}
+            people={leadsFor(leads.data, 'stream')}
+            onChange={(streamLeads) => set({ streamLeads })}
+          />
+        )}
         <fieldset>
           <legend className="mb-1 block text-sm font-medium text-ink">
             Add team members
@@ -356,5 +389,83 @@ export function AssignPeopleModal({
         </Field>
       </div>
     </Modal>
+  );
+}
+
+/**
+ * Change list 4 · Stream leads on the ticked engagements: a stream and its
+ * lead (or No lead) per row. Applied to each engagement that has the stream;
+ * the rest are skipped with the reason. Only Manager / Partner / Managing
+ * Partner role holders are offered, labelled by role.
+ */
+function StreamLeadRows({
+  rows,
+  people,
+  onChange,
+}: {
+  rows: readonly StreamLeadRow[];
+  people: EngagementLeadRow[];
+  onChange: (rows: StreamLeadRow[]) => void;
+}): JSX.Element {
+  const used = new Set(rows.map((r) => r.stream).filter(Boolean));
+  const update = (i: number, patch: Partial<StreamLeadRow>): void =>
+    onChange(rows.map((r, j) => (j === i ? { ...r, ...patch } : r)));
+  return (
+    <fieldset>
+      <legend className="mb-1 block text-sm font-medium text-ink">Stream leads</legend>
+      <p className="mb-2 text-xs text-ink-faint">
+        Set only on the ticked engagements that have the stream; the others are listed as skipped.
+      </p>
+      <div className="space-y-2">
+        {rows.map((r, i) => (
+          <div key={i} className="flex flex-wrap items-center gap-2">
+            <Select
+              aria-label={`Stream ${i + 1}`}
+              className="w-40"
+              value={r.stream}
+              onChange={(ev) => update(i, { stream: ev.target.value as Stream | '' })}
+            >
+              <option value="">Stream…</option>
+              {STREAMS.filter((st) => st === r.stream || !used.has(st)).map((st) => (
+                <option key={st} value={st}>
+                  {STREAM_LABEL[st]}
+                </option>
+              ))}
+            </Select>
+            <Select
+              aria-label={`Lead for stream ${i + 1}`}
+              className="min-w-0 flex-1"
+              value={r.leadId}
+              onChange={(ev) => update(i, { leadId: ev.target.value })}
+            >
+              <option value="">Lead…</option>
+              <option value={NO_LEAD}>No lead</option>
+              {people.map((p) => (
+                <option key={p.id} value={p.id}>
+                  {leadOptionLabel(p)}
+                </option>
+              ))}
+            </Select>
+            <button
+              type="button"
+              className="text-xs text-ink-muted hover:underline"
+              aria-label={`Remove stream ${i + 1}`}
+              onClick={() => onChange(rows.filter((_, j) => j !== i))}
+            >
+              Remove
+            </button>
+          </div>
+        ))}
+      </div>
+      {rows.length < STREAMS.length && (
+        <button
+          type="button"
+          className="mt-2 text-sm text-primary-700 hover:underline"
+          onClick={() => onChange([...rows, { stream: '', leadId: '' }])}
+        >
+          + Add a stream lead
+        </button>
+      )}
+    </fieldset>
   );
 }

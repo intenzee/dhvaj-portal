@@ -29,6 +29,8 @@ export interface TeamPerson {
   officeCode: string;
   /** False once they have left the firm or their login is deactivated. */
   active: boolean;
+  /** Role slugs held, where the list labels people by role (lead pickers). */
+  roles?: string[];
 }
 
 /** A client's team on Client 360 and the clients list. */

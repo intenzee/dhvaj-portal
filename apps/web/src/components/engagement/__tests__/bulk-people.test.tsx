@@ -5,6 +5,7 @@ import { PERMISSION, type RoleSlug } from '@hsdg/contracts';
 import type { Principal } from '@/lib/principal';
 import {
   AssignPeopleModal,
+  NO_LEAD,
   bulkPeopleBody,
   bulkPeopleSummary,
   mayBulkAssignPeople,
@@ -41,8 +42,26 @@ function wrap(ui: ReactNode): ReactNode {
 }
 
 const LEADS = [
-  { id: 'pa', fullName: 'Partner A', gradeName: 'Partner', isPartner: true, officeCode: 'N' },
-  { id: 'mx', fullName: 'Manager X', gradeName: 'Manager', isPartner: false, officeCode: 'N' },
+  {
+    id: 'pa',
+    fullName: 'Partner A',
+    gradeName: 'Partner',
+    isPartner: true,
+    officeCode: 'N',
+    roles: ['partner'],
+    canManage: false,
+    canLeadStream: true,
+  },
+  {
+    id: 'mx',
+    fullName: 'Manager X',
+    gradeName: 'Senior',
+    isPartner: false,
+    officeCode: 'N',
+    roles: ['manager', 'senior'],
+    canManage: true,
+    canLeadStream: true,
+  },
 ];
 const STAFF = [
   { id: 'ak', fullName: 'Article K', gradeName: 'Article', officeCode: 'N' },
@@ -111,6 +130,26 @@ describe('the bulk request', () => {
         { employeeId: 'sy', roleOnEngagement: 'reviewer' },
       ],
       reason: 'hand-over',
+    });
+  });
+
+  it('sends picked stream leads, No lead as null, and drops half-filled rows (change list 4)', () => {
+    expect(
+      bulkPeopleBody(['e1'], {
+        ...blank,
+        streamLeads: [
+          { stream: 'gst', leadId: 'mx' },
+          { stream: 'tds', leadId: NO_LEAD },
+          { stream: '', leadId: 'pa' },
+          { stream: 'roc', leadId: '' },
+        ],
+      }),
+    ).toEqual({
+      engagementIds: ['e1'],
+      streamLeads: [
+        { stream: 'gst', employeeId: 'mx' },
+        { stream: 'tds', employeeId: null },
+      ],
     });
   });
 
@@ -192,5 +231,72 @@ describe('the Assign people modal', () => {
       body: { engagementIds: ['e1', 'e2'], engagementPartnerId: 'pa', reason: 'Rotation' },
     });
     expect(toast).toHaveBeenCalledWith('Updated 1 · unchanged 0 · skipped 1', 'error');
+  });
+
+  it('offers only Manager-role holders as Manager, labelled by role (change list 1)', async () => {
+    principal = as(['managing_partner'], [PERMISSION.engagementRead, PERMISSION.engagementAssign]);
+    respond({ updated: 0, unchanged: 0, skipped: [] });
+    render(
+      wrap(<AssignPeopleModal engagementIds={['e1']} onClose={jest.fn()} onDone={jest.fn()} />),
+    );
+    await screen.findAllByRole('option', { name: /Manager X/ });
+    const manager = screen.getByLabelText('Manager') as HTMLSelectElement;
+    expect([...manager.options].map((o) => o.textContent)).toEqual([
+      'Keep as is',
+      'Manager X — Manager (N)',
+    ]);
+  });
+
+  it('the Managing Partner sets stream leads on the ticked engagements (change list 4)', async () => {
+    principal = as(['managing_partner'], [PERMISSION.engagementRead, PERMISSION.engagementAssign]);
+    respond({
+      updated: 1,
+      unchanged: 0,
+      skipped: [{ engagementId: 'e2', engagementCode: 'ENG-0002', reason: 'Has no GST stream.' }],
+    });
+    render(
+      wrap(
+        <AssignPeopleModal engagementIds={['e1', 'e2']} onClose={jest.fn()} onDone={jest.fn()} />,
+      ),
+    );
+    await screen.findAllByRole('option', { name: /Manager X/ });
+    fireEvent.click(screen.getByRole('button', { name: '+ Add a stream lead' }));
+    fireEvent.change(screen.getByLabelText('Stream 1'), { target: { value: 'gst' } });
+    const lead = screen.getByLabelText('Lead for stream 1') as HTMLSelectElement;
+    expect([...lead.options].map((o) => o.textContent)).toEqual([
+      'Lead…',
+      'No lead',
+      'Manager X — Manager (N)',
+      'Partner A — Partner (N)',
+    ]);
+    fireEvent.change(lead, { target: { value: 'mx' } });
+    fireEvent.click(screen.getByRole('button', { name: '+ Add a stream lead' }));
+    // A stream already picked is not offered again.
+    const second = screen.getByLabelText('Stream 2') as HTMLSelectElement;
+    expect([...second.options].map((o) => o.value)).not.toContain('gst');
+    fireEvent.change(second, { target: { value: 'tds' } });
+    fireEvent.change(screen.getByLabelText('Lead for stream 2'), { target: { value: NO_LEAD } });
+    fireEvent.click(screen.getByRole('button', { name: 'Assign' }));
+    expect(await screen.findByText('ENG-0002: Has no GST stream.')).toBeTruthy();
+    expect(apiFetch).toHaveBeenCalledWith('/engagements/people/bulk', {
+      method: 'POST',
+      body: {
+        engagementIds: ['e1', 'e2'],
+        streamLeads: [
+          { stream: 'gst', employeeId: 'mx' },
+          { stream: 'tds', employeeId: null },
+        ],
+      },
+    });
+  });
+
+  it('a partner does not see the stream leads part', async () => {
+    principal = as(['partner']);
+    respond({ updated: 0, unchanged: 0, skipped: [] });
+    render(
+      wrap(<AssignPeopleModal engagementIds={['e1']} onClose={jest.fn()} onDone={jest.fn()} />),
+    );
+    await screen.findAllByRole('option', { name: /Manager X/ });
+    expect(screen.queryByRole('button', { name: '+ Add a stream lead' })).toBeNull();
   });
 });

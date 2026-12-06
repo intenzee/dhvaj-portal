@@ -231,10 +231,8 @@ export class NoticeAppealService {
       owner_is_manager: boolean;
     }>(
       `SELECT e.engagement_partner_id AS partner, e.engagement_manager_id AS manager,
-              EXISTS (SELECT 1 FROM hsdg.employees o JOIN hsdg.grades g ON g.id = o.grade_id
-                       WHERE o.id = $2 AND NOT g.is_partner_grade
-                         AND g.rank >= (SELECT rank FROM hsdg.grades WHERE slug = 'manager'))
-                AS owner_is_manager
+              -- Change list 3: the Manager role decides, not the grade.
+              COALESCE(hsdg.can_be_engagement_manager($2::uuid), false) AS owner_is_manager
          FROM hsdg.engagements e WHERE e.id = $1`,
       [notice.engagement_id, notice.owner_employee_id],
     );

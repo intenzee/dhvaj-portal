@@ -135,8 +135,9 @@ export class OrganisationService {
 
   /**
    * Partners and managers in every office, for the Engagement Partner /
-   * Manager pickers. Not RLS-scoped by office (hsdg.engagement_lead_candidates
-   * is SECURITY DEFINER) but returns only id, name, grade and office.
+   * Manager and stream lead pickers. Not RLS-scoped by office
+   * (hsdg.engagement_lead_candidates is SECURITY DEFINER) but returns only id,
+   * name, grade, office, roles held and what each may lead.
    */
   async listEngagementLeads(ctx: RlsContext): Promise<EngagementLeadCandidate[]> {
     return this.db.withRlsContext(ctx, async (client) => {
@@ -147,6 +148,9 @@ export class OrganisationService {
         grade_name: string;
         is_partner_grade: boolean;
         office_code: string;
+        role_slugs: string[];
+        can_manager: boolean;
+        can_stream_lead: boolean;
       }>(`SELECT * FROM hsdg.engagement_lead_candidates()`);
       return rows.map((r) => ({
         id: r.id,
@@ -155,6 +159,9 @@ export class OrganisationService {
         gradeName: r.grade_name,
         isPartner: r.is_partner_grade,
         officeCode: r.office_code,
+        roles: r.role_slugs ?? [],
+        canManage: r.can_manager,
+        canLeadStream: r.can_stream_lead,
       }));
     });
   }
@@ -312,6 +319,17 @@ export class OrganisationService {
         before,
         after,
       });
+      // Change list 2: the linked login takes the same name
+      // (hsdg.employees_name_to_user); record it on the login's trail.
+      if (after && after.userId && after.fullName !== before.fullName) {
+        await this.audit.recordWith(client, ctx, {
+          action: 'user.renamed',
+          objectType: 'user',
+          objectId: after.userId,
+          before: { displayName: before.fullName },
+          after: { displayName: after.fullName, via: 'staff record renamed', employeeId: id },
+        });
+      }
       return after!;
     });
   }

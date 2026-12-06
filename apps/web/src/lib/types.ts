@@ -594,14 +594,21 @@ export interface EmployeeRow {
   officeCode: string;
 }
 
-/** GET /employees/leads — who can be Engagement Partner / Manager, any office. */
+/** GET /employees/leads — who can be Engagement Partner / Manager / stream lead, any office. */
 export interface EngagementLeadRow {
   id: string;
   fullName: string;
   gradeSlug: string;
   gradeName: string;
+  /** May be the Engagement Partner (holds Partner / Managing Partner). */
   isPartner: boolean;
   officeCode: string;
+  /** Role slugs held — the picker label (change list 1). */
+  roles?: string[];
+  /** May be the Engagement Manager / a client's manager (holds Manager). */
+  canManage?: boolean;
+  /** May lead a stream (holds Manager, Partner or Managing Partner). */
+  canLeadStream?: boolean;
 }
 
 export interface DocumentRow {

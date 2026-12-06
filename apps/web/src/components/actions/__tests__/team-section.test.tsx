@@ -128,7 +128,9 @@ describe('who changes the people on an engagement', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Change Engagement Partner' }));
     await screen.findByRole('option', { name: /Partner B/ });
     expect(screen.queryByRole('option', { name: /Manager Z/ })).toBeNull();
-    expect(screen.queryByRole('option', { name: /Partner A/ })).toBeNull();
+    // The current partner stays in the list, marked and not selectable.
+    const current = screen.getByRole('option', { name: /Partner A.*\(current\)/ });
+    expect((current as HTMLOptionElement).disabled).toBe(true);
 
     fireEvent.change(screen.getByRole('combobox'), { target: { value: 'pb' } });
     fireEvent.click(screen.getByRole('button', { name: 'Change' }));
@@ -140,7 +142,7 @@ describe('who changes the people on an engagement', () => {
     );
   });
 
-  it('offers any lead as manager and posts to the manager route', async () => {
+  it('offers only Manager-role holders as manager, by role, and posts to the manager route', async () => {
     apiFetch.mockImplementation(async (url: string) =>
       url === '/employees/leads'
         ? [
@@ -150,19 +152,45 @@ describe('who changes the people on an engagement', () => {
               gradeName: 'Partner',
               isPartner: true,
               officeCode: 'N',
+              roles: ['partner'],
+              canManage: false,
+              canLeadStream: true,
+            },
+            {
+              id: 'dg',
+              fullName: 'Deepak G',
+              gradeName: 'Partner',
+              isPartner: true,
+              officeCode: 'N',
+              roles: ['manager', 'partner'],
+              canManage: true,
+              canLeadStream: true,
+            },
+            {
+              id: 'mz',
+              fullName: 'Manager Z',
+              gradeName: 'Partner',
+              isPartner: false,
+              officeCode: 'N',
+              roles: ['manager', 'senior'],
+              canManage: true,
+              canLeadStream: true,
             },
           ]
         : {},
     );
     render(wrap(<LeadsCard engagement={engagement} canChangePartner canChangeManager />));
     fireEvent.click(screen.getByRole('button', { name: 'Change Manager' }));
-    await screen.findByRole('option', { name: /Partner B/ });
-    fireEvent.change(screen.getByRole('combobox'), { target: { value: 'pb' } });
+    await screen.findByRole('option', { name: 'Manager Z — Manager (N)' });
+    expect(screen.getByRole('option', { name: 'Deepak G — Partner, Manager (N)' })).toBeTruthy();
+    // A Partner without the Manager role is not offered.
+    expect(screen.queryByRole('option', { name: /Partner B/ })).toBeNull();
+    fireEvent.change(screen.getByRole('combobox'), { target: { value: 'mz' } });
     fireEvent.click(screen.getByRole('button', { name: 'Change' }));
     await waitFor(() =>
       expect(apiFetch).toHaveBeenCalledWith('/engagements/eng/reassign-manager', {
         method: 'POST',
-        body: { engagementManagerEmployeeId: 'pb', version: 7 },
+        body: { engagementManagerEmployeeId: 'mz', version: 7 },
       }),
     );
   });

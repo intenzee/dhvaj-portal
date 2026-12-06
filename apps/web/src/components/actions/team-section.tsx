@@ -8,6 +8,7 @@ import { apiFetch, ApiError } from '@/lib/api';
 import { humanize } from '@/lib/format';
 import { useToast } from '@/lib/toast';
 import { useActiveEmployees } from '@/lib/employees';
+import { leadOptionLabel, leadsFor } from '@/lib/lead-people';
 import type { EngagementDetail, EngagementLeadRow, TeamMember } from '@/lib/types';
 import { Card, CardHeader, CardTitle, CardBody, Badge, Button } from '@/components/ui';
 import { Modal } from '@/components/modal';
@@ -89,7 +90,12 @@ function ChangeLeadModal({
 }: {
   engagement: Pick<
     EngagementDetail,
-    'id' | 'version' | 'engagementPartnerId' | 'engagementManagerId'
+    | 'id'
+    | 'version'
+    | 'engagementPartnerId'
+    | 'engagementPartnerName'
+    | 'engagementManagerId'
+    | 'engagementManagerName'
   >;
   role: LeadRole;
   onClose: () => void;
@@ -99,13 +105,15 @@ function ChangeLeadModal({
   const [employeeId, setEmployeeId] = useState('');
   const [reason, setReason] = useState('');
   const current = role === 'partner' ? e.engagementPartnerId : e.engagementManagerId;
+  const currentName = role === 'partner' ? e.engagementPartnerName : e.engagementManagerName;
   const leads = useQuery({
     queryKey: ['employees', 'leads'],
     queryFn: () => apiFetch<EngagementLeadRow[]>('/employees/leads'),
   });
-  const options = (leads.data ?? []).filter(
-    (p) => p.id !== current && (role === 'manager' || p.isPartner),
-  );
+  // Change list 1: a Manager holds the Manager role; a partner holds Partner /
+  // Managing Partner. The current holder stays in the list, not selectable.
+  const options = leadsFor(leads.data, role).filter((p) => p.id !== current);
+  const currentRow = (leads.data ?? []).find((p) => p.id === current);
   const save = useMutation({
     mutationFn: () =>
       apiFetch(`/engagements/${e.id}/reassign-${role}`, {
@@ -147,9 +155,14 @@ function ChangeLeadModal({
         <Field label={`New ${LEAD_LABEL[role]}`} required>
           <Select value={employeeId} onChange={(ev) => setEmployeeId(ev.target.value)}>
             <option value="">Select a person…</option>
+            {current && (
+              <option value={current} disabled>
+                {currentRow ? leadOptionLabel(currentRow) : (currentName ?? 'Current')} (current)
+              </option>
+            )}
             {options.map((p) => (
               <option key={p.id} value={p.id}>
-                {p.fullName} — {p.gradeName} ({p.officeCode})
+                {leadOptionLabel(p)}
               </option>
             ))}
           </Select>

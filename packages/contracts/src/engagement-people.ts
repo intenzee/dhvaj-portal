@@ -11,15 +11,19 @@
  *     stage; while open, its Engagement Partner / Manager or the client's
  *     partner / manager.
  *
+ *   - Stream leads (change list 4): the Managing Partner or an administrator.
+ *
  * Who may be picked: anyone who HOLDS the role, whatever their other roles —
- * someone who is both Partner and Manager appears in both pickers.
- *   - Engagement Partner: holds Partner or Managing Partner (or is
- *     partner-grade).
- *   - Manager: holds Manager, Partner or Managing Partner (or is manager-grade
- *     or above).
+ * someone who is both Partner and Manager appears in both pickers. Grade does
+ * not count (change list 1 and 3).
+ *   - Engagement Partner: holds Partner or Managing Partner (or, with no
+ *     login, is partner-grade).
+ *   - Manager: holds the Manager role.
+ *   - Stream lead: holds Manager, Partner or Managing Partner.
  */
 
 import type { TeamRole } from './engagements';
+import type { Stream } from './engagement-restructure';
 
 /** Most engagements one bulk request may change. */
 export const BULK_ENGAGEMENT_PEOPLE_MAX = 200;
@@ -36,8 +40,20 @@ export interface BulkEngagementPeopleInput {
   engagementManagerId?: string;
   /** Added to each engagement's team; someone already on it (or its lead) is left as is. */
   addMembers?: { employeeId: string; roleOnEngagement?: TeamRole }[];
+  /**
+   * Change list 4: each stream's new lead (null = no lead) on every ticked
+   * engagement that has that stream; the others are skipped with a reason.
+   * Managing Partner / administrator only.
+   */
+  streamLeads?: BulkStreamLead[];
   /** Recorded on the audit trail with each change. */
   reason?: string;
+}
+
+export interface BulkStreamLead {
+  stream: Stream;
+  /** The new lead, or null to leave the stream with no lead. */
+  employeeId: string | null;
 }
 
 export interface BulkEngagementPeopleSkip {

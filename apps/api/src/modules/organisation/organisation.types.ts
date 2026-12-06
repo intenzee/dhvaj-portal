@@ -1,16 +1,24 @@
 import type { EmploymentStatus, GradeSlug } from '@hsdg/contracts';
 
 /**
- * Someone who can lead an engagement (manager grade or above), firm-wide.
- * Deliberately narrow: what the Engagement Partner / Manager picker shows.
+ * Someone who can lead an engagement or a stream, firm-wide. Deliberately
+ * narrow: what the Engagement Partner / Manager / stream lead pickers show.
+ * Who qualifies goes by the roles held (change list 1 and 3), not the grade.
  */
 export interface EngagementLeadCandidate {
   id: string;
   fullName: string;
   gradeSlug: GradeSlug;
   gradeName: string;
+  /** May be the Engagement Partner (holds Partner / Managing Partner). */
   isPartner: boolean;
   officeCode: string;
+  /** Role slugs the person holds, for the picker label. */
+  roles: string[];
+  /** May be the Engagement Manager or a client's manager (holds Manager). */
+  canManage: boolean;
+  /** May lead a stream (holds Manager, Partner or Managing Partner). */
+  canLeadStream: boolean;
 }
 
 /** An employee as exposed by the API (RLS decides which are visible). */

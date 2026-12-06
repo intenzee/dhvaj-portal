@@ -322,6 +322,9 @@ export class IdentityService {
         before,
         after: withVia(after, ceiling),
       });
+      if (after.displayName !== before.displayName) {
+        await this.auditLinkedRename(client, ctx, id, before.displayName, after.displayName);
+      }
       return after;
     });
   }
@@ -454,6 +457,33 @@ export class IdentityService {
         objectType: 'employee',
         objectId: row.employee_id,
         after: { userId, sync: row.action },
+      });
+    }
+  }
+
+  /**
+   * Change list 2: renaming a login renames its staff record too (the
+   * hsdg.users_name_to_employee trigger). Record that rename on the staff
+   * record's own trail.
+   */
+  private async auditLinkedRename(
+    client: PoolClient,
+    ctx: RlsContext,
+    userId: string,
+    from: string,
+    to: string,
+  ): Promise<void> {
+    const { rows } = await client.query<{ id: string }>(
+      `SELECT id FROM hsdg.employees WHERE user_id = $1`,
+      [userId],
+    );
+    for (const row of rows) {
+      await this.audit.recordWith(client, ctx, {
+        action: 'employee.renamed',
+        objectType: 'employee',
+        objectId: row.id,
+        before: { fullName: from },
+        after: { fullName: to, via: 'login renamed', userId },
       });
     }
   }

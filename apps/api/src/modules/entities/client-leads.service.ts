@@ -39,8 +39,9 @@ interface LeadPersonRow {
   main_role: string | null;
   /** Holds Partner / Managing Partner (hsdg.can_be_engagement_partner). */
   can_partner: boolean;
-  /** Holds Manager or above, or is manager-grade (hsdg.can_be_engagement_manager). */
+  /** Holds the Manager role (hsdg.can_be_engagement_manager). */
   can_manager: boolean;
+  role_slugs: string[];
 }
 
 interface LeadsRow {
@@ -81,6 +82,7 @@ export class ClientLeadsService {
           isPartner: p.is_partner_grade,
           officeCode: p.office_code,
           active: p.is_active,
+          roles: p.role_slugs ?? [],
         }));
     });
   }
