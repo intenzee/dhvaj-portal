@@ -25,10 +25,16 @@ export function personallyOnEngagement(eng: string): string {
 export const FIRM_SCOPE_ROLES: readonly string[] = ['managing_partner', 'admin'];
 
 /** The roles the caller is acting in: the switched-to role when set, else every role held. */
-export function actingRoles(p: { effectiveRole?: string | null; roles: readonly string[] }): string[] {
+export function actingRoles(p: {
+  effectiveRole?: string | null;
+  roles: readonly string[];
+}): string[] {
   return p.effectiveRole ? [p.effectiveRole] : [...p.roles];
 }
 
-export function mayScopeFirm(p: { effectiveRole?: string | null; roles: readonly string[] }): boolean {
+export function mayScopeFirm(p: {
+  effectiveRole?: string | null;
+  roles: readonly string[];
+}): boolean {
   return actingRoles(p).some((r) => FIRM_SCOPE_ROLES.includes(r));
 }

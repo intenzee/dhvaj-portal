@@ -73,7 +73,8 @@ export async function setStreamLeadWith(
   } catch (err) {
     const code = (err as { code?: string }).code;
     if (code === '42501') throw new ForbiddenException(STREAM_LEAD_ONLY);
-    if (code === 'P0002') throw new NotFoundException('That stream was not found on this engagement.');
+    if (code === 'P0002')
+      throw new NotFoundException('That stream was not found on this engagement.');
     if (code === '22023')
       throw new BadRequestException('That stream is cancelled; its lead cannot change.');
     if (code === '23503') throw new BadRequestException('The lead must be a current employee.');
