@@ -58,6 +58,7 @@ import { FeatureRolloutsModule } from './modules/feature-rollouts/feature-rollou
 import { CredentialsModule } from './modules/credentials/credentials.module';
 import { NoticeIntakeModule } from './modules/notice-intake/notice-intake.module';
 import { PeopleModule } from './modules/people/people.module';
+import { TeamWorkModule } from './modules/team-work/team-work.module';
 import { TeamsModule } from './modules/teams/teams.module';
 
 /**
@@ -155,6 +156,7 @@ import { TeamsModule } from './modules/teams/teams.module';
     NoticeIntakeModule,
     PayrollModule,
     PeopleModule,
+    TeamWorkModule,
     TeamsModule,
     RegistersModule,
     CertificatesModule,

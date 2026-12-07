@@ -163,6 +163,15 @@ export const NAV_SECTIONS: NavSection[] = [
         ready: true,
       },
       {
+        label: 'Team work',
+        href: '/team-work',
+        icon: UserCheck,
+        hint: 'What each of your people is on, has left to do and has done — overdue first.',
+        permission: PERMISSION.engagementRead,
+        onlyFor: [ROLE.managingPartner, ROLE.partner, ROLE.manager],
+        ready: true,
+      },
+      {
         label: 'Notifications',
         href: '/notifications',
         icon: Bell,

@@ -109,6 +109,7 @@ export * from './tax-ids';
 export * from './branches';
 export * from './data-checks';
 export * from './people-admin';
+export * from './team-work';
 export * from './work-sets';
 export * from './tax-audits';
 export * from './tax-audit-applicability';
