@@ -329,10 +329,32 @@ export class FilingFiguresQueryDto {
   stream?: 'gst' | 'tds' | 'income_tax' | 'roc';
 
   @ApiPropertyOptional({
-    enum: ['gstr1', 'gstr3b', 'pmt06', 'cmp08', 'gst_inward', 'gst_annual', 'tds', 'income_tax', 'roc', 'none'],
+    enum: [
+      'gstr1',
+      'gstr3b',
+      'pmt06',
+      'cmp08',
+      'gst_inward',
+      'gst_annual',
+      'tds',
+      'income_tax',
+      'roc',
+      'none',
+    ],
   })
   @IsOptional()
-  @IsIn(['gstr1', 'gstr3b', 'pmt06', 'cmp08', 'gst_inward', 'gst_annual', 'tds', 'income_tax', 'roc', 'none'])
+  @IsIn([
+    'gstr1',
+    'gstr3b',
+    'pmt06',
+    'cmp08',
+    'gst_inward',
+    'gst_annual',
+    'tds',
+    'income_tax',
+    'roc',
+    'none',
+  ])
   form?: FilingFigureForm;
 
   @ApiPropertyOptional()
