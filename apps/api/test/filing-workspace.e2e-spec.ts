@@ -137,6 +137,18 @@ describe('Filing workspace (e2e)', () => {
         contentType: 'application/pdf',
         contentBase64: b64(`${slot} bytes`),
       });
+  // Change list 8: a document no longer ticks its step — the step is ticked by hand.
+  const tick = async (t: string, inst: string, itemCode: string, status = 200) => {
+    const cur = (await ws(t, inst).expect(200)).body;
+    const item = cur.checklist.find((c: { itemCode: string }) => c.itemCode === itemCode);
+    return (
+      await http()
+        .patch(`/api/v1/compliance-instances/${inst}/items/${item.id}`)
+        .set(bearer(t))
+        .send({ status: 'done', version: item.version })
+        .expect(status)
+    ).body;
+  };
   const act = (t: string, eng: string, task: string, action: string, body: object = {}) =>
     http().post(`/api/v1/engagements/${eng}/tasks/${task}/${action}`).set(bearer(t)).send(body);
 
@@ -221,13 +233,17 @@ describe('Filing workspace (e2e)', () => {
       afterApprove.checklist.find((c: { itemCode: string }) => c.itemCode === 'REVIEW').status,
     ).toBe('done');
 
-    // Uploading the client approval ticks it → Ready to file.
+    // Uploading the client approval no longer ticks it (change list 8) …
     const up = await upload(sy, inst, 'CLIENT_APPROVAL').expect(201);
-    expect(up.body.instance.workflowStatus).toBe('ready_to_file');
-    expect(
-      up.body.checklist.find((c: { itemCode: string }) => c.itemCode === 'CLIENT_APPROVAL').status,
-    ).toBe('done');
-    expect(up.body.can.lodge).toBe(true);
+    expect(up.body.instance.workflowStatus).toBe('in_review');
+    const approvalStep = up.body.checklist.find(
+      (c: { itemCode: string }) => c.itemCode === 'CLIENT_APPROVAL',
+    );
+    expect(approvalStep).toMatchObject({ status: 'open', autoTick: null });
+    // … ticking it by hand does → Ready to file.
+    const ticked = await tick(sy, inst, 'CLIENT_APPROVAL');
+    expect(ticked.instance.workflowStatus).toBe('ready_to_file');
+    expect(ticked.can.lodge).toBe(true);
 
     // Unknown slot → 400.
     await upload(sy, inst, 'NOT_A_SLOT').expect(400);
@@ -322,6 +338,7 @@ describe('Filing workspace (e2e)', () => {
     await act(mx, eng, task, 'start-review').expect(201);
     await act(mx, eng, task, 'approve').expect(201);
     await upload(sy, inst, 'CLIENT_APPROVAL').expect(201);
+    await tick(sy, inst, 'CLIENT_APPROVAL');
     const withAck = (await upload(sy, inst, 'ACK_3B').expect(201)).body;
     const ack = withAck.slots.find((s: { slotCode: string }) => s.slotCode === 'ACK_3B')
       .documents[0].id as string;

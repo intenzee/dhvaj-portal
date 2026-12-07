@@ -13,6 +13,8 @@ import {
   NOTIFICATION_TYPE,
   TASK_ACTION,
   DSC_REQUEST_CODE,
+  FILING_DOCUMENT_SLOT,
+  isFilingDocumentFile,
   dscWarningText,
   rocLateCharges,
   itrWaitReason,
@@ -35,6 +37,7 @@ import {
   type Stream,
   type TaxAuditStage,
   type WorkspaceSlot,
+  type SlotDocument,
 } from '@hsdg/contracts';
 import { DatabaseService } from '../../database/database.service';
 import type { RlsContext } from '../../database/rls-context';
@@ -311,11 +314,6 @@ export class FilingWorkspaceService {
               : 'This step ticks itself when the filing is lodged.',
           );
         }
-        if (dto.status === 'done' && item.auto_tick === 'document') {
-          throw new ConflictException(
-            'Upload the document to its slot — this step then ticks itself.',
-          );
-        }
       }
       // The AGM moves AOC-4, MGT-7 and ADT-1: it is always recorded as a meeting.
       if (dto.status === 'done' && item.auto_tick === 'event') {
@@ -441,6 +439,7 @@ export class FilingWorkspaceService {
     id: string,
     slot: string,
     dto: SlotRequestDto,
+    linkOpts: { maxUploads?: number } = {},
   ): Promise<{ workspace: InstanceWorkspace; link: ClientUploadLinkCreated | null }> {
     let engagementId = '';
     let dependencyId = '';
@@ -489,6 +488,7 @@ export class FilingWorkspaceService {
     const link = this.uploads.enabled
       ? await this.uploads.createLink(ctx, engagementId, dependencyId, {
           ...(dto.ttlHours ? { ttlHours: dto.ttlHours } : {}),
+          ...linkOpts,
         })
       : null;
     return { workspace: await this.get(ctx, id), link };
@@ -556,6 +556,90 @@ export class FilingWorkspaceService {
       ],
     );
     return rows[0]!.id;
+  }
+
+  /**
+   * POST /compliance-instances/:id/filing-document — change list 8: the
+   * filing's one document. A re-upload replaces it (the earlier file stays,
+   * listed under Earlier versions). Before the lodge the filing's lock applies;
+   * after it the upload is the acknowledgement a lodge was recorded without,
+   * or — a lead's call — replaces the one it was lodged with.
+   */
+  async uploadFilingDocument(
+    ctx: RlsContext,
+    id: string,
+    dto: SlotUploadDto,
+  ): Promise<InstanceWorkspace> {
+    if (!isFilingDocumentFile(dto.filename, dto.contentType)) {
+      throw new BadRequestException('The filing document must be a PDF, JPG or PNG file.');
+    }
+    const { inst, live, previous } = await this.db.withRlsContext(ctx, async (client) => {
+      const i = await this.loadInstance(client, id);
+      if (!i.is_member)
+        throw new ForbiddenException(notOnTeamReason(ctx.employeeId, 'upload to this filing'));
+      this.requireOpenEngagement(i);
+      const rec = await client.query<{ id: string; ack_document_id: string | null }>(
+        `SELECT id, ack_document_id FROM hsdg.filing_records
+          WHERE compliance_instance_id = $1 AND undone_at IS NULL`,
+        [id],
+      );
+      const lodged = rec.rows[0] ?? null;
+      if (!lodged) {
+        this.requireUnlocked(client, i, await this.summaryFiledLabel(client, i));
+      } else if (lodged.ack_document_id && !i.is_lead) {
+        throw new ForbiddenException(
+          'Only the engagement partner or manager can replace the document a filing was lodged with — undo the lodge instead.',
+        );
+      }
+      return {
+        inst: i,
+        live: lodged,
+        previous: await this.currentFilingDocument(client, id),
+      };
+    });
+    const doc = await this.documents.create(ctx, inst.engagement_id, {
+      title:
+        dto.title?.trim() ||
+        `Filing document — ${inst.form_label ?? inst.rule_name} ${periodLabel(inst.period_key)}`.trim(),
+      filename: dto.filename,
+      contentBase64: dto.contentBase64,
+      ...(dto.contentType ? { contentType: dto.contentType } : {}),
+      documentType: 'acknowledgement',
+      classification: 'client_shared',
+      complianceInstanceId: id,
+      periodSection: inst.section,
+      slotCode: FILING_DOCUMENT_SLOT,
+    });
+    await this.audit.record(ctx, {
+      action: 'filing.document_uploaded',
+      objectType: 'compliance_instance',
+      objectId: id,
+      after: { documentId: doc.id, replaced: previous },
+    });
+    // After the lodge the new file is the filing's acknowledgement.
+    if (live) return this.completeLodge(ctx, id, { ackDocumentId: doc.id });
+    return this.get(ctx, id);
+  }
+
+  /** POST /compliance-instances/:id/filing-document/request — one client request per filing. */
+  async requestFilingDocument(
+    ctx: RlsContext,
+    id: string,
+    dto: SlotRequestDto,
+  ): Promise<{ workspace: InstanceWorkspace; link: ClientUploadLinkCreated | null }> {
+    return this.requestSlot(ctx, id, FILING_DOCUMENT_SLOT, dto, { maxUploads: 1 });
+  }
+
+  /** The filing document in the box now: the newest live upload to it. */
+  private async currentFilingDocument(client: PoolClient, id: string): Promise<string | null> {
+    const { rows } = await client.query<{ id: string }>(
+      `SELECT id FROM hsdg.documents
+        WHERE compliance_instance_id = $1 AND slot_code = $2
+          AND status = 'active' AND deleted_at IS NULL
+        ORDER BY created_at DESC, id DESC LIMIT 1`,
+      [id, FILING_DOCUMENT_SLOT],
+    );
+    return rows[0]?.id ?? null;
   }
 
   /** POST /compliance-instances/:id/slots/:slot/documents — a member uploads into a slot. */
@@ -730,11 +814,12 @@ export class FilingWorkspaceService {
       );
       if (errors.length) throw new BadRequestException(errors.join(' '));
 
-      const ackDocumentId = dto.ackDocumentId ?? null;
+      // Change list 8: the lodge uses the filing's one document.
+      const ackDocumentId = dto.ackDocumentId ?? (await this.currentFilingDocument(client, id));
       if (ackDocumentId) {
         await this.requireFilingDocument(client, id, ackDocumentId);
       } else if (checks.lodge_ack_required) {
-        throw new BadRequestException('Upload the acknowledgement to this filing before lodging.');
+        throw new BadRequestException('Upload the filing document before lodging.');
       }
       const filedBy = dto.filedByEmployeeId ?? me;
       if (filedBy !== me) {
@@ -1230,7 +1315,8 @@ export class FilingWorkspaceService {
       slotCode: r.slot_code,
       required: r.required,
       sequence: r.sequence,
-      autoTick: r.auto_tick,
+      // Change list 8: an upload no longer ticks a step — those are hand ticks now.
+      autoTick: r.auto_tick === 'document' ? null : r.auto_tick,
       tickedBy: r.ticked_by,
       note: r.note,
       doneNote: r.done_note,
@@ -1283,11 +1369,15 @@ export class FilingWorkspaceService {
       });
     };
     for (const it of checklist) {
-      if (it.slotCode && it.status !== 'not_applicable') {
+      if (it.slotCode && it.slotCode !== FILING_DOCUMENT_SLOT && it.status !== 'not_applicable') {
         addSlot(it.slotCode, it.autoTick === 'lodge' ? 'Acknowledgement' : it.label, it.required);
       }
     }
-    for (const d of docs.rows) if (d.slot_code) addSlot(d.slot_code, humanSlot(d.slot_code), false);
+    for (const d of docs.rows) {
+      if (d.slot_code && d.slot_code !== FILING_DOCUMENT_SLOT) {
+        addSlot(d.slot_code, humanSlot(d.slot_code), false);
+      }
+    }
     // Uploads with no slot (the monthly data request covers several) wait here to be filed.
     const unsorted = docs.rows.filter((d) => !d.slot_code);
     if (unsorted.length > 0) {
@@ -1400,6 +1490,37 @@ export class FilingWorkspaceService {
         : null;
     if (dsc) warnings.push({ code: 'dsc_expiring', message: `${dsc} — renew before filing.` });
 
+    // Change list 8: the filing's one document, its earlier versions and the request.
+    const boxDocs: SlotDocument[] = docs.rows
+      .filter((d) => d.slot_code === FILING_DOCUMENT_SLOT)
+      .map((d) => ({
+        id: d.id,
+        title: d.title,
+        filename: d.filename,
+        uploadedAt: d.created_at.toISOString(),
+        uploadedByName: d.uploaded_by_name,
+        fromClient: d.from_client,
+      }));
+    const boxRequest = requests.rows.find((q) => q.slot_code === FILING_DOCUMENT_SLOT);
+    const engagementOpen = !CLOSED_ENGAGEMENT.includes(inst.engagement_status);
+    const filingDocument = {
+      current: boxDocs[0] ?? null,
+      earlier: boxDocs.slice(1),
+      openRequest: boxRequest
+        ? {
+            dependencyId: boxRequest.id,
+            requestedAt: boxRequest.created_at.toISOString(),
+            escalationDate: boxRequest.escalation_date,
+            hasLink: boxRequest.has_link,
+          }
+        : null,
+      canUpload:
+        inst.is_member &&
+        engagementOpen &&
+        (live ? !live.ackDocumentId || inst.is_lead : !lock.isLocked),
+      canRequest: can.edit && engagementOpen && !live && !boxRequest?.has_link,
+    };
+
     return {
       instance: {
         id: inst.id,
@@ -1466,6 +1587,7 @@ export class FilingWorkspaceService {
         : null,
       checklist,
       slots,
+      filingDocument,
       figureSchema: figureSchema(form),
       figures: figures.figures,
       figuresVersion: figures.version,
@@ -1779,13 +1901,14 @@ export class FilingWorkspaceService {
       [documentId, id],
     );
     if (!rows[0]) {
-      throw new BadRequestException('Upload the acknowledgement to this filing first.');
+      throw new BadRequestException('Upload the filing document to this filing first.');
     }
   }
 
   /** The slot's label from the checklist; 400 when the filing has no such slot. */
   private async slotLabel(client: PoolClient, id: string, slot: string): Promise<string> {
     if (!/^[A-Z0-9_]{2,40}$/.test(slot)) throw new BadRequestException('Unknown document slot.');
+    if (slot === FILING_DOCUMENT_SLOT) return 'Filing document';
     const { rows } = await client.query<{ label: string; auto_tick: string | null }>(
       `SELECT label, auto_tick FROM hsdg.instance_checklist_items
         WHERE compliance_instance_id = $1 AND slot_code = $2

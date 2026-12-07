@@ -76,6 +76,13 @@ const base = {
     },
   ],
   slots: [{ slotCode: 'ACK_3B', label: 'Acknowledgement', documents: [] }],
+  filingDocument: {
+    current: null,
+    earlier: [],
+    openRequest: null,
+    canUpload: true,
+    canRequest: true,
+  },
   figureSchema: [],
   figures: {},
   figuresVersion: 1,
@@ -110,6 +117,13 @@ const filed = {
     { code: 'ack_missing', message: 'Filed — the acknowledgement is still to be added.' },
     { code: 'reference_missing', message: 'Filed — the reference number is still to be added.' },
   ],
+  filingDocument: {
+    current: null,
+    earlier: [],
+    openRequest: null,
+    canUpload: true,
+    canRequest: false,
+  },
   can: { lodge: false, undo: true, waive: false, edit: false, certify: false, complete: true },
 } as unknown as Workspace;
 
@@ -195,9 +209,12 @@ describe("Lodging with the firm's checks off", () => {
     wrap();
     const panel = await screen.findByRole('generic', { name: 'Complete the lodge' });
     expect(
-      within(panel).getByText('Still to add: the acknowledgement and the reference number.'),
+      within(panel).getByText(
+        'Still to add: the filing document (upload it in the box above) and the reference number.',
+      ),
     ).toBeTruthy();
-    expect(within(panel).getByLabelText('Upload acknowledgement')).toBeTruthy();
+    // The filing document box takes the upload after the lodge (it becomes the filing's).
+    expect(screen.getByLabelText('Upload filing document')).toBeTruthy();
     const ref = within(panel).getByRole('form', { name: 'Add reference' });
     fireEvent.change(within(ref).getByRole('textbox'), { target: { value: 'aa1909261234567' } });
     fireEvent.click(within(ref).getByRole('button', { name: 'Save reference' }));
@@ -206,6 +223,106 @@ describe("Lodging with the firm's checks off", () => {
         method: 'PATCH',
         body: { referenceNo: 'AA1909261234567', referenceKind: 'arn' },
       }),
+    );
+  });
+});
+
+describe('One document per filing (change list 8)', () => {
+  const doc = (
+    id: string,
+    filename: string,
+    at: string,
+    by: string | null,
+    fromClient = false,
+  ) => ({
+    id,
+    title: filename,
+    filename,
+    uploadedAt: at,
+    uploadedByName: by,
+    fromClient,
+  });
+  const withDoc = {
+    ...base,
+    filingDocument: {
+      current: doc('d2', 'gstr3b-sep-v2.pdf', '2026-10-12T05:00:00Z', 'Senior Y'),
+      earlier: [doc('d1', 'gstr3b-sep.pdf', '2026-10-10T05:00:00Z', null, true)],
+      openRequest: null,
+      canUpload: true,
+      canRequest: true,
+    },
+  } as unknown as Workspace;
+
+  it('shows the one document, its earlier versions, and replaces it', async () => {
+    serve(withDoc, RELAXED_FIRM_CHECKS);
+    wrap();
+    const box = await screen.findByRole('region', { name: 'Filing document' });
+    expect(within(box).getByText('gstr3b-sep-v2.pdf')).toBeTruthy();
+    expect(within(box).getByText('Earlier versions (1)')).toBeTruthy();
+    expect(within(box).getAllByText(/from client/).length).toBeGreaterThan(0);
+    expect(within(box).getByRole('button', { name: 'Replace' })).toBeTruthy();
+    const file = new File(['%PDF'], 'gstr3b-sep-v3.pdf', { type: 'application/pdf' });
+    fireEvent.change(within(box).getByLabelText('Upload filing document'), {
+      target: { files: [file] },
+    });
+    await waitFor(() => {
+      const call = apiFetch.mock.calls.find(
+        ([url]) => url === '/compliance-instances/sep/filing-document',
+      );
+      expect(call).toBeTruthy();
+      expect(call![1]).toMatchObject({
+        method: 'POST',
+        body: { filename: 'gstr3b-sep-v3.pdf', contentType: 'application/pdf' },
+      });
+    });
+  });
+
+  it('refuses a file that is not a PDF, JPG or PNG', async () => {
+    serve(base, RELAXED_FIRM_CHECKS);
+    wrap();
+    const box = await screen.findByRole('region', { name: 'Filing document' });
+    const file = new File(['x'], 'sales.xlsx', {
+      type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+    });
+    fireEvent.change(within(box).getByLabelText('Upload filing document'), {
+      target: { files: [file] },
+    });
+    await new Promise((r) => setTimeout(r, 20));
+    expect(
+      apiFetch.mock.calls.some(([url]) => url === '/compliance-instances/sep/filing-document'),
+    ).toBe(false);
+  });
+
+  it('raises one request to the client for the filing', async () => {
+    serve(base, RELAXED_FIRM_CHECKS);
+    wrap();
+    const box = await screen.findByRole('region', { name: 'Filing document' });
+    fireEvent.click(within(box).getByRole('button', { name: 'Request from client' }));
+    fireEvent.click(within(box).getByRole('button', { name: 'Create link' }));
+    await waitFor(() =>
+      expect(apiFetch).toHaveBeenCalledWith('/compliance-instances/sep/filing-document/request', {
+        method: 'POST',
+        body: {},
+      }),
+    );
+  });
+
+  it('lodges with the filing document once it is in the box', async () => {
+    serve(base, STRICT_FIRM_CHECKS);
+    const first = wrap();
+    fireEvent.click(await screen.findByRole('button', { name: 'Lodge filing' }));
+    let form = screen.getByRole('form', { name: 'Lodge filing' });
+    expect(
+      within(form).getByText('Upload it in the Filing document box above first.'),
+    ).toBeTruthy();
+    first.unmount();
+
+    serve(withDoc, STRICT_FIRM_CHECKS);
+    wrap();
+    fireEvent.click(await screen.findByRole('button', { name: 'Lodge filing' }));
+    form = screen.getByRole('form', { name: 'Lodge filing' });
+    expect(within(form).getByLabelText('Filing document for the lodge').textContent).toBe(
+      'gstr3b-sep-v2.pdf',
     );
   });
 });

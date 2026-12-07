@@ -5,7 +5,9 @@ import { useEffect, useMemo, useRef, useState, type FormEvent } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import {
   DSC_REQUEST_CODE,
+  FILING_DOCUMENT_SLOT,
   FILING_REFERENCE_KINDS,
+  isFilingDocumentFile,
   formatWorked,
   isMeetingRule,
   isValidGstin,
@@ -14,8 +16,8 @@ import {
   type FilingRecordView,
   type FilingReferenceKind,
   type InstanceWorkspace as Workspace,
+  type SlotDocument,
   type TaskStatus,
-  type WorkspaceSlot,
 } from '@hsdg/contracts';
 import { apiFetch, ApiError, downloadFile } from '@/lib/api';
 import { blobToBase64 } from '@/lib/file-kind';
@@ -176,14 +178,12 @@ export function InstanceWorkspace({
         busy={write.isPending}
         run={run}
       />
-      <Slots
+      <FilingDocumentBox
         ws={ws}
-        editable={editable}
         isLead={ctx.isLead}
-        busy={write.isPending}
-        run={run}
         onUploaded={(next) => qc.setQueryData(workspaceKey(instanceId), next)}
       />
+      <EarlierDocuments ws={ws} />
       <ClientChase instance={inst} />
       <ClientRequests
         ws={ws}
@@ -198,7 +198,6 @@ export function InstanceWorkspace({
 
       {ws.filing ? (
         <FiledRecord
-          ws={ws}
           filing={ws.filing}
           end={filingEnd(inst.stream, inst.section, inst.ruleCode)}
           canUndo={ws.can.undo}
@@ -207,18 +206,10 @@ export function InstanceWorkspace({
           busy={write.isPending}
           run={run}
           engagementId={inst.engagementId}
-          onUploaded={(next) => qc.setQueryData(workspaceKey(instanceId), next)}
         />
       ) : (
         ws.can.lodge && (
-          <LodgeForm
-            ws={ws}
-            busy={write.isPending}
-            run={run}
-            team={team}
-            me={ctx.me}
-            onUploaded={(next) => qc.setQueryData(workspaceKey(instanceId), next)}
-          />
+          <LodgeForm ws={ws} busy={write.isPending} run={run} team={team} me={ctx.me} />
         )
       )}
       {ws.filingHistory.filter((f) => f.undoneAt).length > 0 && (
@@ -672,63 +663,18 @@ function Checklist({
   );
 }
 
-function Slots({
+/**
+ * Change list 8 — the filing's one document (PDF / JPG / PNG). A re-upload
+ * replaces it; the earlier file moves to Earlier versions with who and when.
+ * One request to the client per filing; their link uploads into this box.
+ */
+function FilingDocumentBox({
   ws,
-  editable,
   isLead,
-  busy,
-  run,
   onUploaded,
 }: {
   ws: Workspace;
-  editable: boolean;
   isLead: boolean;
-  busy: boolean;
-  run: Run;
-  onUploaded: (ws: Workspace) => void;
-}): JSX.Element | null {
-  if (ws.slots.length === 0) return null;
-  return (
-    <section aria-label="Documents">
-      <h5 className="mb-1 text-xs font-semibold uppercase tracking-wide text-ink-muted">
-        Documents
-      </h5>
-      <ul className="divide-y divide-line rounded-md border border-line">
-        {ws.slots.map((s) => (
-          <SlotRow
-            key={s.slotCode}
-            slot={s}
-            ws={ws}
-            item={ws.checklist.find((i) => i.slotCode === s.slotCode) ?? null}
-            editable={editable}
-            isLead={isLead}
-            busy={busy}
-            run={run}
-            onUploaded={onUploaded}
-          />
-        ))}
-      </ul>
-    </section>
-  );
-}
-
-function SlotRow({
-  slot,
-  ws,
-  item,
-  editable,
-  isLead,
-  busy,
-  run,
-  onUploaded,
-}: {
-  slot: WorkspaceSlot;
-  ws: Workspace;
-  item: ChecklistItem | null;
-  editable: boolean;
-  isLead: boolean;
-  busy: boolean;
-  run: Run;
   onUploaded: (ws: Workspace) => void;
 }): JSX.Element {
   const toast = useToast();
@@ -738,15 +684,20 @@ function SlotRow({
   const [requestedInfo, setRequestedInfo] = useState('');
   const [escalationDate, setEscalationDate] = useState('');
   const [link, setLink] = useState<string | null>(null);
-  const [naOpen, setNaOpen] = useState(false);
+  const box = ws.filingDocument;
   const engagementId = ws.instance.engagementId;
-  const isNa = item?.status === 'not_applicable';
+  const meeting = isMeetingRule(ws.instance.ruleCode);
 
   async function upload(file: File) {
+    if (!isFilingDocumentFile(file.name, file.type)) {
+      toast('The filing document must be a PDF, JPG or PNG file.', 'error');
+      if (fileRef.current) fileRef.current.value = '';
+      return;
+    }
     setUploading(true);
     try {
       const next = await apiFetch<Workspace>(
-        `/compliance-instances/${ws.instance.id}/slots/${encodeURIComponent(slot.slotCode)}/documents`,
+        `/compliance-instances/${ws.instance.id}/filing-document`,
         {
           method: 'POST',
           body: {
@@ -757,7 +708,7 @@ function SlotRow({
         },
       );
       onUploaded(next);
-      toast(`${slot.label}: ${file.name} uploaded.`);
+      toast(box.current ? `Filing document replaced with ${file.name}.` : `${file.name} uploaded.`);
     } catch (err) {
       toast(errText(err, 'Upload failed.'), 'error');
     } finally {
@@ -770,7 +721,7 @@ function SlotRow({
     e?.preventDefault();
     try {
       const res = await apiFetch<{ workspace: Workspace; link: UploadLink | null }>(
-        `/compliance-instances/${ws.instance.id}/slots/${encodeURIComponent(slot.slotCode)}/request`,
+        `/compliance-instances/${ws.instance.id}/filing-document/request`,
         {
           method: 'POST',
           body: {
@@ -793,42 +744,80 @@ function SlotRow({
     }
   }
 
+  const docLine = (d: SlotDocument) => (
+    <>
+      <button
+        type="button"
+        className="text-primary-700 underline-offset-2 hover:underline"
+        onClick={() =>
+          void downloadFile(
+            `/engagements/${engagementId}/documents/${d.id}/download`,
+            d.filename ?? d.title,
+          )
+        }
+      >
+        {d.filename ?? d.title}
+      </button>
+      <span className="text-ink-muted">
+        {formatDate(d.uploadedAt)} · {d.fromClient ? 'from client' : (d.uploadedByName ?? '—')}
+      </span>
+    </>
+  );
+
   return (
-    <li data-request-id={slot.openRequest?.dependencyId} className="space-y-1.5 px-2.5 py-1.5">
-      <div className="flex flex-wrap items-center gap-2">
-        <span className={isNa ? 'text-ink-muted line-through' : 'font-medium'}>{slot.label}</span>
-        {slot.required && <span className="text-[10px] text-danger-600">required</span>}
-        {slot.openRequest && (
-          <Badge tone="warn">
-            Requested from client {formatDate(slot.openRequest.requestedAt)}
-            {slot.openRequest.escalationDate &&
-              ` · escalate ${formatDate(slot.openRequest.escalationDate)}`}
-          </Badge>
-        )}
-        {slot.openRequest && isLead && (
-          <ReceivedButton ws={ws} dependencyId={slot.openRequest.dependencyId} />
-        )}
-        {editable && !isNa && (
+    <section aria-label="Filing document" className="space-y-1">
+      <h5 className="text-xs font-semibold uppercase tracking-wide text-ink-muted">
+        Filing document{meeting ? ' · the minutes' : ''}
+      </h5>
+      <div
+        data-request-id={box.openRequest?.dependencyId}
+        className="space-y-1.5 rounded-md border border-line px-2.5 py-2 text-sm"
+      >
+        <div className="flex flex-wrap items-center gap-2">
+          {box.current ? (
+            <span className="flex flex-wrap items-center gap-2 text-xs">
+              {docLine(box.current)}
+            </span>
+          ) : (
+            <span className="text-xs text-ink-muted">
+              No document yet — one PDF, JPG or PNG per filing.
+            </span>
+          )}
+          {box.openRequest && (
+            <Badge tone="warn">
+              Requested from client {formatDate(box.openRequest.requestedAt)}
+              {box.openRequest.escalationDate &&
+                ` · escalate ${formatDate(box.openRequest.escalationDate)}`}
+            </Badge>
+          )}
+          {box.openRequest && isLead && (
+            <ReceivedButton ws={ws} dependencyId={box.openRequest.dependencyId} />
+          )}
           <span className="ml-auto flex shrink-0 gap-1">
-            <input
-              ref={fileRef}
-              type="file"
-              className="hidden"
-              aria-label={`Upload ${slot.label}`}
-              onChange={(e) => {
-                const f = e.target.files?.[0];
-                if (f) void upload(f);
-              }}
-            />
-            <Button
-              size="sm"
-              variant="secondary"
-              disabled={uploading}
-              onClick={() => fileRef.current?.click()}
-            >
-              {uploading ? 'Uploading…' : 'Upload'}
-            </Button>
-            {!slot.openRequest && (
+            {box.canUpload && (
+              <>
+                <input
+                  ref={fileRef}
+                  type="file"
+                  accept=".pdf,.jpg,.jpeg,.png,application/pdf,image/jpeg,image/png"
+                  className="hidden"
+                  aria-label="Upload filing document"
+                  onChange={(e) => {
+                    const f = e.target.files?.[0];
+                    if (f) void upload(f);
+                  }}
+                />
+                <Button
+                  size="sm"
+                  variant="secondary"
+                  disabled={uploading}
+                  onClick={() => fileRef.current?.click()}
+                >
+                  {uploading ? 'Uploading…' : box.current ? 'Replace' : 'Upload'}
+                </Button>
+              </>
+            )}
+            {box.canRequest && !box.openRequest && (
               <Button
                 size="sm"
                 variant="secondary"
@@ -838,108 +827,119 @@ function SlotRow({
                 Request from client
               </Button>
             )}
-            {slot.openRequest?.hasLink === false && (
+            {box.canRequest && box.openRequest?.hasLink === false && (
               <Button size="sm" variant="secondary" onClick={() => void request()}>
                 Create upload link
               </Button>
             )}
-            {item && (
-              <Button
-                size="sm"
-                variant="ghost"
-                aria-expanded={naOpen}
-                onClick={() => setNaOpen(!naOpen)}
-              >
-                N/A
-              </Button>
-            )}
           </span>
+        </div>
+        {box.earlier.length > 0 && (
+          <details className="text-xs">
+            <summary className="cursor-pointer text-ink-muted">
+              Earlier versions ({box.earlier.length})
+            </summary>
+            <ul className="mt-1 space-y-0.5">
+              {box.earlier.map((d) => (
+                <li key={d.id} className="flex flex-wrap items-center gap-2">
+                  {docLine(d)}
+                </li>
+              ))}
+            </ul>
+          </details>
+        )}
+        {asking && (
+          <form
+            className="grid gap-2 sm:grid-cols-[1fr_auto_auto]"
+            onSubmit={(e) => void request(e)}
+          >
+            <Input
+              value={requestedInfo}
+              onChange={(e) => setRequestedInfo(e.target.value)}
+              placeholder="What we need (default: the filing document)"
+              aria-label="What we need from the client"
+            />
+            <Input
+              type="date"
+              value={escalationDate}
+              onChange={(e) => setEscalationDate(e.target.value)}
+              aria-label="Escalation date"
+            />
+            <Button size="sm" type="submit">
+              Create link
+            </Button>
+          </form>
+        )}
+        {link && (
+          <div className="flex flex-wrap items-center gap-2 rounded-md bg-primary-50 px-2 py-1 text-xs">
+            <span className="truncate font-mono">{link}</span>
+            <Button
+              size="sm"
+              variant="ghost"
+              onClick={() => {
+                void navigator.clipboard?.writeText(link);
+                toast('Link copied.');
+              }}
+            >
+              Copy
+            </Button>
+          </div>
         )}
       </div>
-      {slot.documents.length > 0 && (
-        <ul className="space-y-0.5 text-xs">
-          {slot.documents.map((d) => (
-            <li key={d.id} className="flex flex-wrap items-center gap-2">
-              <button
-                type="button"
-                className="text-primary-700 underline-offset-2 hover:underline"
-                onClick={() =>
-                  void downloadFile(
-                    `/engagements/${engagementId}/documents/${d.id}/download`,
-                    d.filename ?? d.title,
-                  )
-                }
-              >
-                {d.filename ?? d.title}
-              </button>
-              <span className="text-ink-muted">
-                {formatDate(d.uploadedAt)} ·{' '}
-                {d.fromClient ? 'from client' : (d.uploadedByName ?? '—')}
-              </span>
-            </li>
-          ))}
-        </ul>
-      )}
-      {asking && (
-        <form className="grid gap-2 sm:grid-cols-[1fr_auto_auto]" onSubmit={(e) => void request(e)}>
-          <Input
-            value={requestedInfo}
-            onChange={(e) => setRequestedInfo(e.target.value)}
-            placeholder={`What we need (default: ${slot.label})`}
-            aria-label="What we need from the client"
-          />
-          <Input
-            type="date"
-            value={escalationDate}
-            onChange={(e) => setEscalationDate(e.target.value)}
-            aria-label="Escalation date"
-          />
-          <Button size="sm" type="submit">
-            Create link
-          </Button>
-        </form>
-      )}
-      {link && (
-        <div className="flex flex-wrap items-center gap-2 rounded-md bg-primary-50 px-2 py-1 text-xs">
-          <span className="truncate font-mono">{link}</span>
-          <Button
-            size="sm"
-            variant="ghost"
-            onClick={() => {
-              void navigator.clipboard?.writeText(link);
-              toast('Link copied.');
-            }}
-          >
-            Copy
-          </Button>
-        </div>
-      )}
-      {naOpen && item && (
-        <ReasonAction
-          label="Not applicable"
-          placeholder="Why this document is not needed"
-          busy={busy}
-          startOpen
-          onSubmit={(reason) =>
-            run(
-              `/items/${item.id}`,
-              { status: 'not_applicable', naReason: reason, version: item.version },
-              `${slot.label}: not applicable.`,
-              'PATCH',
-            ).then((ok) => {
-              if (ok) setNaOpen(false);
-              return ok;
-            })
-          }
-        />
-      )}
-    </li>
+    </section>
   );
 }
 
 /**
- * Client requests with no document slot — the director's DSC (roc-mca
- * Decision 5). The filing shows Awaiting data until each is received.
+ * Documents filed per slot before change list 8, and data the client sent
+ * against a monthly request: kept, read-only.
+ */
+function EarlierDocuments({ ws }: { ws: Workspace }): JSX.Element | null {
+  const withDocs = ws.slots.filter((s) => s.documents.length > 0);
+  if (withDocs.length === 0) return null;
+  const engagementId = ws.instance.engagementId;
+  return (
+    <details aria-label="Earlier documents" className="text-xs">
+      <summary className="cursor-pointer font-semibold uppercase tracking-wide text-ink-muted">
+        Earlier documents ({withDocs.reduce((n, s) => n + s.documents.length, 0)}) · read-only
+      </summary>
+      <ul className="mt-1 divide-y divide-line rounded-md border border-line">
+        {withDocs.map((s) => (
+          <li key={s.slotCode} className="space-y-0.5 px-2.5 py-1.5">
+            <span className="font-medium">{s.label}</span>
+            <ul className="space-y-0.5">
+              {s.documents.map((d) => (
+                <li key={d.id} className="flex flex-wrap items-center gap-2">
+                  <button
+                    type="button"
+                    className="text-primary-700 underline-offset-2 hover:underline"
+                    onClick={() =>
+                      void downloadFile(
+                        `/engagements/${engagementId}/documents/${d.id}/download`,
+                        d.filename ?? d.title,
+                      )
+                    }
+                  >
+                    {d.filename ?? d.title}
+                  </button>
+                  <span className="text-ink-muted">
+                    {formatDate(d.uploadedAt)} ·{' '}
+                    {d.fromClient ? 'from client' : (d.uploadedByName ?? '—')}
+                  </span>
+                </li>
+              ))}
+            </ul>
+          </li>
+        ))}
+      </ul>
+    </details>
+  );
+}
+
+/**
+ * Open client requests other than the filing document — the director's DSC
+ * (roc-mca Decision 5), a CS's MGT-8 / MR-3, the monthly data. The filing
+ * shows Awaiting data until each is received.
  */
 function ClientRequests({
   ws,
@@ -955,9 +955,7 @@ function ClientRequests({
   run: Run;
 }): JSX.Element | null {
   const inst = ws.instance;
-  const open = (ws.clientRequests ?? []).filter(
-    (r) => !r.slotCode || r.slotCode === DSC_REQUEST_CODE,
-  );
+  const open = (ws.clientRequests ?? []).filter((r) => r.slotCode !== FILING_DOCUMENT_SLOT);
   const canAskDsc =
     editable &&
     inst.stream === 'roc' &&
@@ -1149,21 +1147,18 @@ function LodgeForm({
   run,
   team,
   me,
-  onUploaded,
 }: {
   ws: Workspace;
   busy: boolean;
   run: Run;
   team: { employeeId: string; employeeName: string }[];
   me: string | null;
-  onUploaded: (ws: Workspace) => void;
 }): JSX.Element {
-  const toast = useToast();
   const checks = useFirmChecks();
   const [open, setOpen] = useState(false);
   const [filedBy, setFiledBy] = useState(me ?? '');
-  const [uploading, setUploading] = useState(false);
-  const ackSlot = ws.slots.find((sl) => sl.slotCode.startsWith('ACK')) ?? null;
+  // Change list 8: the lodge uses the filing document in its box.
+  const filingDoc = ws.filingDocument.current;
   const end = filingEnd(ws.instance.stream, ws.instance.section, ws.instance.ruleCode);
   // A meeting closes with a held-on date in its period and the minutes; no SRN.
   const meeting = isMeetingRule(ws.instance.ruleCode);
@@ -1194,57 +1189,6 @@ function LodgeForm({
   const [lateFeePaid, setLateFeePaid] = useState('');
   const [interestPaid, setInterestPaid] = useState('');
   const [remarks, setRemarks] = useState('');
-  // The acknowledgement must already be in a slot; ACK-slots first.
-  const docs = useMemo(
-    () =>
-      [...ws.slots]
-        .sort((a, b) => Number(b.slotCode.startsWith('ACK')) - Number(a.slotCode.startsWith('ACK')))
-        .flatMap((s) =>
-          s.documents.map((d) => ({
-            id: d.id,
-            label: `${s.label}: ${d.filename ?? d.title}`,
-            ack: s.slotCode.startsWith('ACK'),
-          })),
-        ),
-    [ws.slots],
-  );
-  const [ackDocumentId, setAckDocumentId] = useState('');
-  // "Add later" chosen on purpose stays chosen.
-  const [ackLater, setAckLater] = useState(false);
-  useEffect(() => {
-    if (docs.some((d) => d.id === ackDocumentId) || (ackLater && !ackRequired)) return;
-    setAckDocumentId((ackRequired ? docs[0] : docs.find((d) => d.ack))?.id ?? '');
-  }, [docs, ackDocumentId, ackLater, ackRequired]);
-
-  async function uploadAck(file: File) {
-    if (!ackSlot) return;
-    setUploading(true);
-    try {
-      const before = new Set(ackSlot.documents.map((d) => d.id));
-      const next = await apiFetch<Workspace>(
-        `/compliance-instances/${ws.instance.id}/slots/${encodeURIComponent(ackSlot.slotCode)}/documents`,
-        {
-          method: 'POST',
-          body: {
-            filename: file.name,
-            contentType: file.type || undefined,
-            contentBase64: await blobToBase64(file),
-          },
-        },
-      );
-      onUploaded(next);
-      const added = next.slots
-        .find((sl) => sl.slotCode === ackSlot.slotCode)
-        ?.documents.find((d) => !before.has(d.id));
-      if (added) setAckDocumentId(added.id);
-      toast('Acknowledgement uploaded.');
-    } catch (err) {
-      toast(errText(err, 'Upload failed.'), 'error');
-    } finally {
-      setUploading(false);
-    }
-  }
-
   if (!open) {
     if (!quick) {
       return (
@@ -1294,7 +1238,6 @@ function LodgeForm({
             ...(meeting ? {} : { isNil }),
             ...(agm ? { auditorAppointed } : {}),
             ...(num(normalFeePaid) != null ? { normalFeePaid: num(normalFeePaid) } : {}),
-            ...(ackDocumentId ? { ackDocumentId } : {}),
             ...(filedBy && filedBy !== me ? { filedByEmployeeId: filedBy } : {}),
             ...(ws.figureSchema.length
               ? {
@@ -1382,47 +1325,19 @@ function LodgeForm({
           </Field>
         )}
         <Field
-          label={meeting ? 'Minutes' : 'Acknowledgement'}
+          label={meeting ? 'Minutes' : 'Filing document'}
           required={ackRequired}
           hint={
-            !ackRequired
-              ? 'Optional — add it later if you don’t have it yet.'
-              : docs.length
-                ? undefined
-                : meeting
-                  ? 'Upload the minutes.'
-                  : 'Upload the acknowledgement.'
+            filingDoc
+              ? 'From the Filing document box above.'
+              : ackRequired
+                ? 'Upload it in the Filing document box above first.'
+                : 'Optional — upload it in the Filing document box when you have it.'
           }
         >
-          <Select
-            value={ackDocumentId}
-            onChange={(e) => {
-              setAckDocumentId(e.target.value);
-              setAckLater(e.target.value === '');
-            }}
-            required={ackRequired}
-          >
-            {!ackRequired && <option value="">Add later</option>}
-            {ackRequired && docs.length === 0 && <option value="">No documents yet</option>}
-            {docs.map((d) => (
-              <option key={d.id} value={d.id}>
-                {d.label}
-              </option>
-            ))}
-          </Select>
-          {ackSlot && (
-            <input
-              type="file"
-              className="mt-1 block text-xs"
-              aria-label="Upload acknowledgement"
-              disabled={uploading}
-              onChange={(e) => {
-                const f = e.target.files?.[0];
-                if (f) void uploadAck(f);
-                e.target.value = '';
-              }}
-            />
-          )}
+          <p className="py-1.5 text-sm" aria-label="Filing document for the lodge">
+            {filingDoc ? (filingDoc.filename ?? filingDoc.title) : 'None yet'}
+          </p>
         </Field>
         {!meeting && ws.instance.stream === 'roc' && (
           <Field label="Normal fee paid">
@@ -1476,11 +1391,7 @@ function LodgeForm({
           type="submit"
           size="sm"
           disabled={
-            busy ||
-            uploading ||
-            refBlocks ||
-            (refRequired && !referenceNo.trim()) ||
-            (ackRequired && !ackDocumentId)
+            busy || refBlocks || (refRequired && !referenceNo.trim()) || (ackRequired && !filingDoc)
           }
         >
           {meeting ? 'Record meeting' : 'Lodge'}
@@ -1494,7 +1405,6 @@ function LodgeForm({
 }
 
 function FiledRecord({
-  ws,
   filing,
   end,
   canUndo,
@@ -1503,9 +1413,7 @@ function FiledRecord({
   busy,
   run,
   engagementId,
-  onUploaded,
 }: {
-  ws: Workspace;
   filing: FilingRecordView;
   end: { done: string };
   canUndo: boolean;
@@ -1514,7 +1422,6 @@ function FiledRecord({
   busy: boolean;
   run: Run;
   engagementId: string;
-  onUploaded: (ws: Workspace) => void;
 }): JSX.Element {
   return (
     <section
@@ -1551,23 +1458,14 @@ function FiledRecord({
           onClick={() =>
             void downloadFile(
               `/engagements/${engagementId}/documents/${filing.ackDocumentId}/download`,
-              'acknowledgement',
+              'filing-document',
             )
           }
         >
-          Acknowledgement
+          Filing document
         </button>
       )}
-      {canComplete && (
-        <CompleteLodge
-          ws={ws}
-          filing={filing}
-          isLead={isLead}
-          busy={busy}
-          run={run}
-          onUploaded={onUploaded}
-        />
-      )}
+      {canComplete && <CompleteLodge filing={filing} isLead={isLead} busy={busy} run={run} />}
       {canUndo && (
         <ReasonAction
           label="Undo lodge"
@@ -1581,41 +1479,27 @@ function FiledRecord({
 }
 
 /**
- * The acknowledgement and reference a lodge was recorded without: anyone on
- * the filing adds them here (an upload into the acknowledgement slot becomes
- * the acknowledgement); a lead may also change them.
+ * The filing document and reference a lodge was recorded without: anyone on
+ * the filing adds them (an upload into the Filing document box becomes the
+ * filing's document); a lead may also change them.
  */
 function CompleteLodge({
-  ws,
   filing,
   isLead,
   busy,
   run,
-  onUploaded,
 }: {
-  ws: Workspace;
   filing: FilingRecordView;
   isLead: boolean;
   busy: boolean;
   run: Run;
-  onUploaded: (ws: Workspace) => void;
 }): JSX.Element | null {
-  const toast = useToast();
   const missingAck = !filing.ackDocumentId;
   const missingRef = !filing.referenceNo;
   const [editing, setEditing] = useState(false);
   const [referenceKind, setReferenceKind] = useState<FilingReferenceKind>(filing.referenceKind);
   const [referenceNo, setReferenceNo] = useState(filing.referenceNo ?? '');
-  const [ackDocumentId, setAckDocumentId] = useState('');
-  const [uploading, setUploading] = useState(false);
-  const ackSlot = ws.slots.find((sl) => sl.slotCode.startsWith('ACK')) ?? null;
-  const docs = ws.slots.flatMap((s) =>
-    s.documents
-      .filter((d) => d.id !== filing.ackDocumentId)
-      .map((d) => ({ id: d.id, label: `${s.label}: ${d.filename ?? d.title}` })),
-  );
   const showRef = missingRef || editing;
-  const showAck = missingAck || editing;
 
   if (!missingAck && !missingRef && !isLead) return null;
   if (!missingAck && !missingRef && !editing) {
@@ -1625,33 +1509,9 @@ function CompleteLodge({
         className="ml-3 text-primary-700 underline-offset-2 hover:underline"
         onClick={() => setEditing(true)}
       >
-        Change acknowledgement / reference
+        Change reference
       </button>
     );
-  }
-
-  async function uploadAck(file: File) {
-    if (!ackSlot) return;
-    setUploading(true);
-    try {
-      const next = await apiFetch<Workspace>(
-        `/compliance-instances/${ws.instance.id}/slots/${encodeURIComponent(ackSlot.slotCode)}/documents`,
-        {
-          method: 'POST',
-          body: {
-            filename: file.name,
-            contentType: file.type || undefined,
-            contentBase64: await blobToBase64(file),
-          },
-        },
-      );
-      onUploaded(next);
-      toast('Acknowledgement added.');
-    } catch (err) {
-      toast(errText(err, 'Upload failed.'), 'error');
-    } finally {
-      setUploading(false);
-    }
   }
 
   const refErr = referenceNo.trim() ? referenceError(referenceKind, referenceNo) : null;
@@ -1662,12 +1522,12 @@ function CompleteLodge({
     >
       <p className="font-medium text-warning-700">
         {missingAck && missingRef
-          ? 'Still to add: the acknowledgement and the reference number.'
+          ? 'Still to add: the filing document (upload it in the box above) and the reference number.'
           : missingAck
-            ? 'Still to add: the acknowledgement.'
+            ? 'Still to add: the filing document — upload it in the box above.'
             : missingRef
               ? 'Still to add: the reference number.'
-              : 'Change the acknowledgement or reference.'}
+              : 'Change the reference.'}
       </p>
       {showRef && (
         <form
@@ -1715,53 +1575,6 @@ function CompleteLodge({
             Save reference
           </Button>
         </form>
-      )}
-      {showAck && (
-        <div className="flex flex-wrap items-end gap-2" aria-label="Add acknowledgement">
-          {missingAck && ackSlot && (
-            <label className="text-xs">
-              <span className="mb-1 block font-medium text-ink">Upload the acknowledgement</span>
-              <input
-                type="file"
-                aria-label="Upload acknowledgement"
-                disabled={uploading || busy}
-                onChange={(e) => {
-                  const f = e.target.files?.[0];
-                  if (f) void uploadAck(f);
-                  e.target.value = '';
-                }}
-              />
-            </label>
-          )}
-          {docs.length > 0 && (
-            <>
-              <Field
-                label={missingAck && ackSlot ? 'or use a document already here' : 'Acknowledgement'}
-              >
-                <Select value={ackDocumentId} onChange={(e) => setAckDocumentId(e.target.value)}>
-                  <option value="">Choose a document</option>
-                  {docs.map((d) => (
-                    <option key={d.id} value={d.id}>
-                      {d.label}
-                    </option>
-                  ))}
-                </Select>
-              </Field>
-              <Button
-                size="sm"
-                variant="secondary"
-                disabled={busy || !ackDocumentId}
-                onClick={() =>
-                  void run('/lodge', { ackDocumentId }, 'Acknowledgement saved.', 'PATCH').then(
-                    (ok) => ok && setEditing(false),
-                  )
-                }
-              >
-                Use as acknowledgement
-              </Button>
-            </>
-          )}
-        </div>
       )}
       {editing && (
         <Button size="sm" variant="ghost" onClick={() => setEditing(false)}>

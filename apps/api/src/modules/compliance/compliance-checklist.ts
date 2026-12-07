@@ -312,21 +312,24 @@ export async function raiseClientDependencies(
 }
 
 /**
- * Bring the self-ticking items in line with the facts: a document in the slot,
- * the task approved (review), a live filing (lodge), the year's AGM recorded
+ * Bring the self-ticking items in line with the facts: the task approved (review), a live filing (lodge), the year's AGM recorded
  * (event), the year's board meetings all held (meetings). Items ticked by hand and
  * items marked Not applicable are left alone; review / lodge items un-tick when
  * the fact goes away (task returned, lodge undone).
  */
 export async function syncAutoTicks(client: PoolClient, instanceId: string): Promise<void> {
+  // Change list 8: a document in a slot no longer ticks its step (one document
+  // per filing; the steps are ticked by hand). The line still points at the
+  // newest document filed under it, which the client chase reads.
   await client.query(
     `UPDATE hsdg.instance_checklist_items it
-        SET status = 'done', done_at = now(), version = it.version + 1,
+        SET version = it.version + 1,
             document_id = (SELECT d.id FROM hsdg.documents d
                             WHERE d.compliance_instance_id = it.compliance_instance_id
                               AND d.slot_code = it.slot_code AND d.status = 'active'
                             ORDER BY d.created_at DESC LIMIT 1)
-      WHERE it.compliance_instance_id = $1 AND it.auto_tick = 'document' AND it.status = 'open'
+      WHERE it.compliance_instance_id = $1 AND it.auto_tick = 'document'
+        AND it.document_id IS NULL
         AND EXISTS (SELECT 1 FROM hsdg.documents d
                      WHERE d.compliance_instance_id = it.compliance_instance_id
                        AND d.slot_code = it.slot_code AND d.status = 'active')`,

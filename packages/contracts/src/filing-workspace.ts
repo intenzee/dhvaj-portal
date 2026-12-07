@@ -104,6 +104,34 @@ export interface WorkspaceSlot {
   } | null;
 }
 
+/**
+ * Change list 8 — one document per filing. The "Filing document" box holds a
+ * single file (PDF / JPG / PNG); a re-upload replaces it and the earlier file
+ * moves to `earlier` (nothing is deleted). Lodging uses this document, and the
+ * client's upload link puts its one file here.
+ */
+export const FILING_DOCUMENT_SLOT = 'FILING_DOC';
+export const FILING_DOCUMENT_TYPES = ['application/pdf', 'image/jpeg', 'image/png'] as const;
+export const FILING_DOCUMENT_EXTENSIONS = ['pdf', 'jpg', 'jpeg', 'png'] as const;
+
+/** A PDF / JPG / PNG by its name or content type. */
+export function isFilingDocumentFile(filename: string, contentType?: string | null): boolean {
+  const ext = filename.toLowerCase().split('.').pop() ?? '';
+  if ((FILING_DOCUMENT_EXTENSIONS as readonly string[]).includes(ext)) return true;
+  return !!contentType && (FILING_DOCUMENT_TYPES as readonly string[]).includes(contentType);
+}
+
+export interface FilingDocumentBox {
+  /** The filing's document — the newest upload. */
+  current: SlotDocument | null;
+  /** Earlier versions, newest first, with who uploaded them and when. */
+  earlier: SlotDocument[];
+  /** The open request to the client for it (one per filing). */
+  openRequest: WorkspaceSlot['openRequest'];
+  canUpload: boolean;
+  canRequest: boolean;
+}
+
 export type FigureKind = 'amount' | 'integer' | 'text' | 'date';
 
 export interface FigureField {
@@ -257,7 +285,13 @@ export interface InstanceWorkspace {
   instance: WorkspaceInstance;
   task: WorkspaceTask | null;
   checklist: ChecklistItem[];
+  /**
+   * Documents filed per slot before change list 8 (and data the client sent
+   * against a monthly request): shown read-only as "Earlier documents".
+   */
   slots: WorkspaceSlot[];
+  /** Change list 8: the one document per filing. */
+  filingDocument: FilingDocumentBox;
   figureSchema: FigureField[];
   figures: Record<string, string | number | null>;
   figuresVersion: number;

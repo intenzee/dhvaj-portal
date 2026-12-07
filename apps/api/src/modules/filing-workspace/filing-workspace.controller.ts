@@ -238,6 +238,33 @@ export class FilingWorkspaceController {
     return this.workspace.saveFigures(rlsContextFromPrincipal(principal), id, dto);
   }
 
+  @Post(':id/filing-document')
+  @RequirePermissions(PERMISSION.engagementRead)
+  @ApiOperation({
+    summary:
+      'Upload the filing’s one document (PDF/JPG/PNG); a re-upload replaces it and keeps the earlier one',
+  })
+  uploadFilingDocument(
+    @CurrentPrincipal() principal: Principal,
+    @Param('id', new ParseUUIDPipe()) id: string,
+    @Body() dto: SlotUploadDto,
+  ): Promise<InstanceWorkspace> {
+    return this.workspace.uploadFilingDocument(rlsContextFromPrincipal(principal), id, dto);
+  }
+
+  @Post(':id/filing-document/request')
+  @RequirePermissions(PERMISSION.engagementRead)
+  @ApiOperation({
+    summary: 'Request the filing document from the client (one request and link per filing)',
+  })
+  requestFilingDocument(
+    @CurrentPrincipal() principal: Principal,
+    @Param('id', new ParseUUIDPipe()) id: string,
+    @Body() dto: SlotRequestDto,
+  ): Promise<{ workspace: InstanceWorkspace; link: ClientUploadLinkCreated | null }> {
+    return this.workspace.requestFilingDocument(rlsContextFromPrincipal(principal), id, dto);
+  }
+
   @Post(':id/slots/:slot/request')
   @RequirePermissions(PERMISSION.engagementRead)
   @ApiOperation({
@@ -267,7 +294,7 @@ export class FilingWorkspaceController {
 
   @Post(':id/slots/:slot/documents')
   @RequirePermissions(PERMISSION.engagementRead)
-  @ApiOperation({ summary: 'Upload a document into a slot (ticks its step)' })
+  @ApiOperation({ summary: 'Upload a document into a slot (superseded by the filing document)' })
   uploadToSlot(
     @CurrentPrincipal() principal: Principal,
     @Param('id', new ParseUUIDPipe()) id: string,
