@@ -40,6 +40,7 @@ import {
   type LucideIcon,
   FileBadge,
   UserCheck,
+  FileSpreadsheet,
 } from 'lucide-react';
 import type { Principal } from './principal';
 
@@ -516,6 +517,15 @@ export const NAV_SECTIONS: NavSection[] = [
         icon: BarChart3,
         hint: 'Management reports across the practice.',
         permission: PERMISSION.reportRead,
+        hideFor: PREPARER_ROLES,
+        ready: true,
+      },
+      {
+        label: 'Filing figures',
+        href: '/reports/filing-figures',
+        icon: FileSpreadsheet,
+        hint: 'Every filing’s figures — taxable value, tax, ITC, cash paid — with totals, and an Excel download.',
+        permission: PERMISSION.engagementRead,
         hideFor: PREPARER_ROLES,
         ready: true,
       },
