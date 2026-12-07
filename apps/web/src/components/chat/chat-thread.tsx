@@ -50,7 +50,16 @@ function useVisible(): boolean {
 }
 
 /** One chat: the other person (online / last seen / typing…), the messages, and the box to write in. */
-export function ChatThread({ id, onBack }: { id: string; onBack: () => void }): JSX.Element {
+export function ChatThread({
+  id,
+  onBack,
+  draft,
+}: {
+  id: string;
+  onBack: () => void;
+  /** Text the message box starts with (a chat opened from a task). */
+  draft?: string;
+}): JSX.Element {
   const qc = useQueryClient();
   const toast = useToast();
   const { principal } = useAuth();
@@ -286,6 +295,7 @@ export function ChatThread({ id, onBack }: { id: string; onBack: () => void }): 
 
       <ChatComposer
         conversationId={id}
+        initialText={draft}
         onSend={(o) => void send(o)}
         onError={(message) => toast(message, 'error')}
       />

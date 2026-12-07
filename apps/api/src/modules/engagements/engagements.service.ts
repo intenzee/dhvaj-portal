@@ -951,12 +951,16 @@ export class EngagementsService {
           `UPDATE hsdg.tasks
               SET assigned_to_employee_id = CASE WHEN assigned_to_employee_id = $2 THEN $3
                                                  ELSE assigned_to_employee_id END,
+                  assigned_by_employee_id = CASE WHEN assigned_to_employee_id = $2 THEN $5::uuid
+                                                 ELSE assigned_by_employee_id END,
+                  assigned_at = CASE WHEN assigned_to_employee_id = $2 THEN now()
+                                     ELSE assigned_at END,
                   reviewer_employee_id = CASE WHEN reviewer_employee_id = $2 THEN $3
                                               ELSE reviewer_employee_id END,
                   version = version + 1
             WHERE engagement_id = $1 AND status = ANY($4::text[])
               AND (assigned_to_employee_id = $2 OR reviewer_employee_id = $2)`,
-          [id, employeeId, handoverTo, OPEN_TASK_STATUSES],
+          [id, employeeId, handoverTo, OPEN_TASK_STATUSES, ctx.employeeId ?? null],
         );
         handedOver = moved.rowCount ?? 0;
         if (handedOver !== openTasks) {

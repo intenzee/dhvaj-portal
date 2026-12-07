@@ -59,12 +59,15 @@ export function ChatComposer({
   conversationId,
   onSend,
   onError,
+  initialText = '',
 }: {
   conversationId: string;
   onSend: (o: Outgoing) => void;
   onError: (message: string) => void;
+  /** Change list 12 — a chat opened from a task starts with "About: …" and a link back. */
+  initialText?: string;
 }): JSX.Element {
-  const [text, setText] = useState('');
+  const [text, setText] = useState(initialText);
   const [picked, setPicked] = useState<{
     kind: ChatAttachmentKind;
     file: File;
@@ -80,11 +83,15 @@ export function ChatComposer({
   const recordingRef = useRef<Recording | null>(null);
   recordingRef.current = recording;
 
-  // A new chat starts with an empty box.
+  // A new chat starts with an empty box (the first one keeps its starting text).
+  const shownChat = useRef(conversationId);
   useEffect(() => {
-    setText('');
-    setPicked(null);
-    lastTyping.current = 0;
+    if (shownChat.current !== conversationId) {
+      shownChat.current = conversationId;
+      setText('');
+      setPicked(null);
+      lastTyping.current = 0;
+    }
     area.current?.focus();
   }, [conversationId]);
 

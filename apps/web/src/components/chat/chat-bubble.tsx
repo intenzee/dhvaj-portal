@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
+import Link from 'next/link';
 import { useQuery } from '@tanstack/react-query';
 import {
   AlertCircle,
@@ -20,6 +21,7 @@ import { CHAT_TICK, type ChatAttachment } from '@hsdg/contracts';
 import { downloadFile, fetchBlob } from '@/lib/api';
 import { cn } from '@/lib/cn';
 import { CHAT_KEYS, bubbleTime, formatBytes, formatDuration, type ShownMessage } from './chat-api';
+import { splitLinks } from './chat-links';
 
 /** WhatsApp's ticks: one grey (sent), two grey (delivered), two blue (read); a clock while sending. */
 export function Ticks({ m, className }: { m: ShownMessage; className?: string }): JSX.Element {
@@ -308,7 +310,9 @@ export function ChatBubble({
         {a?.kind === 'voice' && <Voice m={m} />}
         {a?.kind === 'document' && <Document m={m} />}
         {m.body && (
-          <p className={cn('whitespace-pre-wrap break-words px-1', a && 'mt-1')}>{m.body}</p>
+          <p className={cn('whitespace-pre-wrap break-words px-1', a && 'mt-1')}>
+            <MessageText body={m.body} />
+          </p>
         )}
         <div className="mt-0.5 flex items-center justify-end gap-1 px-1 text-[11px] text-ink-faint dark:text-white/60">
           {m.failed && onRetry ? (
@@ -326,5 +330,33 @@ export function ChatBubble({
         </div>
       </div>
     </div>
+  );
+}
+
+/** A message's text with its web links clickable: the portal's own open here. */
+function MessageText({ body }: { body: string }): JSX.Element {
+  const origin = typeof window === 'undefined' ? '' : window.location.origin;
+  return (
+    <>
+      {splitLinks(body, origin).map((part, i) =>
+        part.kind === 'text' ? (
+          <span key={i}>{part.text}</span>
+        ) : part.internal ? (
+          <Link key={i} href={part.href} className="text-primary-700 underline">
+            {part.text}
+          </Link>
+        ) : (
+          <a
+            key={i}
+            href={part.href}
+            target="_blank"
+            rel="noopener noreferrer nofollow"
+            className="text-primary-700 underline"
+          >
+            {part.text}
+          </a>
+        ),
+      )}
+    </>
   );
 }

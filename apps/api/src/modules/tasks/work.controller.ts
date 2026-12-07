@@ -1,4 +1,14 @@
-import { Controller, ForbiddenException, Get, NotFoundException, Query } from '@nestjs/common';
+import {
+  Controller,
+  ForbiddenException,
+  Get,
+  HttpCode,
+  NotFoundException,
+  Param,
+  ParseUUIDPipe,
+  Post,
+  Query,
+} from '@nestjs/common';
 import { ApiOperation, ApiTags } from '@nestjs/swagger';
 import {
   FEATURE_FLAG,
@@ -16,7 +26,7 @@ import { ClientDependenciesService } from './client-dependencies.service';
 import { WorkReviewsService } from './work-reviews.service';
 import { WorkTodayService } from './work-today.service';
 import type { ClientDependencyWithContext, MyTaskRecord } from './tasks.types';
-import { MyTasksQueryDto, TodayQueryDto } from './dto/task.dto';
+import { GivenTasksQueryDto, MyTasksQueryDto, TodayQueryDto } from './dto/task.dto';
 import { MyClientDependenciesQueryDto } from './dto/client-dependency.dto';
 
 /**
@@ -123,6 +133,49 @@ export class WorkController {
   })
   reviewQueue(@CurrentPrincipal() principal: Principal): Promise<WorkReviewQueue> {
     return this.reviews.queue(rlsContextFromPrincipal(principal));
+  }
+
+  @Get('given')
+  @RequirePermissions(PERMISSION.engagementRead)
+  @ApiOperation({
+    summary: 'Single tasks given to me (side=to_me) or by me (side=by_me) — change list 12',
+    description:
+      'Tasks not in a set that one person handed another, on engagements I can see: open, or ' +
+      'closed in the last 30 days, newest first. Each row carries who gave it and when, the ' +
+      'client (entityId), `isNew` and `link`.',
+  })
+  given(
+    @CurrentPrincipal() principal: Principal,
+    @Query() query: GivenTasksQueryDto,
+  ): Promise<MyTaskRecord[]> {
+    return this.tasks.givenTasks(rlsContextFromPrincipal(principal), query.side ?? 'to_me');
+  }
+
+  @Post('tasks/:id/opened')
+  @HttpCode(204)
+  @RequirePermissions(PERMISSION.engagementRead)
+  @ApiOperation({ summary: 'I opened this task: it is no longer "New" for me (change list 12)' })
+  async opened(
+    @CurrentPrincipal() principal: Principal,
+    @Param('id', ParseUUIDPipe) id: string,
+  ): Promise<void> {
+    await this.tasks.markOpened(rlsContextFromPrincipal(principal), id);
+  }
+
+  @Get('count')
+  @RequirePermissions(PERMISSION.engagementRead)
+  @ApiOperation({
+    summary: "My Work's sidebar count: reviews waiting on me plus tasks new to me",
+  })
+  async count(
+    @CurrentPrincipal() principal: Principal,
+  ): Promise<{ total: number; reviews: number; newTasks: number }> {
+    const ctx = rlsContextFromPrincipal(principal);
+    const [reviews, newTasks] = await Promise.all([
+      this.reviews.count(ctx),
+      this.tasks.newTaskCount(ctx),
+    ]);
+    return { total: reviews.total + newTasks, reviews: reviews.total, newTasks };
   }
 
   @Get('reviews/count')

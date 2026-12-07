@@ -16,6 +16,7 @@ import { Textarea } from '@/components/form';
 import { StatusBadge } from '@/components/status-badge';
 import { TaskActions } from '@/components/tasks/task-actions';
 import { cn } from '@/lib/cn';
+import { NewBadge, TaskLinks, chatPersonOf, useMarkOpened } from '@/components/work/task-links';
 
 /** C-5 — My Work for Articles: open work by when it is due. */
 export const MY_WORK_GROUPS = ['overdue', 'today', 'week', 'later'] as const;
@@ -149,6 +150,7 @@ function WorkRow({
   onDocuments: (t: MyTask) => void;
 }): JSX.Element {
   const checks = useFirmChecks();
+  const markOpened = useMarkOpened();
   const [open, setOpen] = useState(false);
   const canAsk = !!task.assignedById && task.assignedById !== me;
   const withReviewer = task.status === TASK_STATUS.inReview;
@@ -165,20 +167,35 @@ function WorkRow({
           {open ? <Minus className="h-4 w-4" /> : <Plus className="h-4 w-4" />}
         </button>
         <div className="min-w-0 flex-1">
-          <Link
-            href={hrefOf(task)}
-            onClick={(e) => {
-              if (onOpen?.(task)) e.preventDefault();
-            }}
-            className="block truncate text-sm font-medium text-primary-700 hover:underline"
-          >
-            {task.title}
-          </Link>
+          <div className="flex min-w-0 items-center">
+            <Link
+              href={hrefOf(task)}
+              onClick={(e) => {
+                markOpened(task);
+                if (onOpen?.(task)) e.preventDefault();
+              }}
+              className="truncate text-sm font-medium text-primary-700 hover:underline"
+            >
+              {task.title}
+            </Link>
+            <NewBadge task={task} />
+          </div>
           <span className="block truncate text-xs text-ink-faint">
             {task.engagementCode} · {task.entityName}
             {task.dueDate ? ` · due ${formatDate(task.dueDate)}` : ''}
-            {task.assignedByName ? ` · from ${task.assignedByName}` : ''}
+            {(task.givenByName ?? task.assignedByName)
+              ? ` · from ${task.givenByName ?? task.assignedByName}`
+              : ''}
+            {task.givenByName && task.givenAt ? ` on ${formatDate(task.givenAt)}` : ''}
           </span>
+          {task.entityId && (
+            <TaskLinks
+              task={task}
+              href={hrefOf(task)}
+              person={chatPersonOf(task, me)}
+              onOpened={() => markOpened(task)}
+            />
+          )}
         </div>
         <StatusBadge status={task.status} />
         {withReviewer ? (

@@ -59,13 +59,6 @@ const previous: NonNullable<LastPeriodView['previous']> = {
       doneAt: null,
     },
   ],
-  filingDocument: {
-    current: null,
-    earlier: [],
-    openRequest: null,
-    canUpload: true,
-    canRequest: true,
-  },
   slots: [
     {
       slotCode: 'SALES_REGISTER',

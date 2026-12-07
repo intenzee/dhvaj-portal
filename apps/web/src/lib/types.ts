@@ -133,6 +133,13 @@ export interface MyTask {
   assignedByName?: string | null;
   startedAt?: string | null;
   complianceInstanceId?: string | null;
+  /** Change list 12 — the client, who gave the task (else who made it) and when. */
+  entityId?: string;
+  givenById?: string | null;
+  givenByName?: string | null;
+  givenAt?: string;
+  /** Given to me by someone else and not opened since: shows "New". */
+  isNew?: boolean;
 }
 
 export interface MyClientDependency {

@@ -45,6 +45,7 @@ import { ensureOnEngagement } from './task-people';
 import { recordAssignment, type AssignmentChange } from './task-assignments';
 import type { TaskRecord } from './tasks.types';
 import { notLinkedToEmployee } from '../../common/errors/staff-link.messages';
+import { markTaskOpened } from './task-opens';
 
 export interface TransitionBody {
   reason?: string;
@@ -319,6 +320,8 @@ export class TaskWorkflowService {
     if (action === 'start') add('started_at = COALESCE(started_at, now())');
     const eventReason = body.reason?.trim() || reason || null;
     await this.updateTask(client, taskId, engagementId, body.version, sets, params, eventReason);
+    // The holder acting on their task has seen it: it is no longer "New".
+    if (me && assigneeId === me) await markTaskOpened(client, taskId);
     // Taking an unassigned task, or a reviewer filled in, goes in the assignment history.
     const handed: AssignmentChange[] = [];
     if (assigneeId !== row.assigned_to_employee_id) {

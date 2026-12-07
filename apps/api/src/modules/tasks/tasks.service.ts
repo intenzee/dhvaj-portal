@@ -43,6 +43,7 @@ import type {
   UpdateTaskInput,
 } from './tasks.types';
 import { TAKE_OVER_CALENDAR_TASK_SQL } from './calendar-tasks';
+import { markTaskOpened } from './task-opens';
 
 export interface TaskRow {
   id: string;
@@ -367,6 +368,14 @@ export class TasksService {
       if (input.description !== undefined) set('description', input.description);
       if (input.assignedToEmployeeId !== undefined)
         set('assigned_to_employee_id', input.assignedToEmployeeId);
+      // Handed to someone new: record who gave it and when (change list 12 — "New").
+      if (
+        input.assignedToEmployeeId !== undefined &&
+        input.assignedToEmployeeId !== before.assignedToId
+      ) {
+        set('assigned_by_employee_id', ctx.employeeId ?? null);
+        sets.push('assigned_at = now()');
+      }
       if (input.priority !== undefined) set('priority', input.priority);
       if (input.dueDate !== undefined) set('due_date', input.dueDate);
       if (input.engagementServiceId !== undefined)
@@ -572,13 +581,7 @@ export class TasksService {
       params.push(page.limit, page.offset);
       const { rows } = await client.query<MyTaskRow>(
         withWorkLinks(
-          `${TASK_BASE.replace(
-            'FROM hsdg.tasks t',
-            `, eng.engagement_code, ent.legal_name AS entity_name, eng.kind AS engagement_kind
-             FROM hsdg.tasks t
-             JOIN hsdg.engagements eng ON eng.id = t.engagement_id
-             JOIN hsdg.entities ent ON ent.id = eng.entity_id`,
-          )} ${where}
+          `${myTaskSelect()} ${where}
            ORDER BY t.due_date NULLS LAST, t.created_at
            LIMIT $${params.length - 1} OFFSET $${params.length}`,
           'source_compliance_instance_id',
@@ -594,6 +597,55 @@ export class TasksService {
         items: rows.map(myTaskOf),
         total: Number(totalRes.rows[0]?.total ?? 0),
       };
+    });
+  }
+
+  /**
+   * Change list 12 — single tasks (not in a set) one person gave another, on
+   * engagements the caller can see: given to the caller (`to_me`) or by them
+   * (`by_me`). Open ones, and those closed in the last 30 days; newest first.
+   */
+  async givenTasks(ctx: RlsContext, side: 'to_me' | 'by_me'): Promise<MyTaskRecord[]> {
+    return this.db.withRlsContext(ctx, async (client) => {
+      if (!ctx.employeeId) return [];
+      const mine = side === 'to_me' ? 't.assigned_to_employee_id = $1' : `${TASK_GIVER_SQL} = $1`;
+      const { rows } = await client.query<MyTaskRow>(
+        withWorkLinks(
+          `${myTaskSelect()}
+            WHERE ${mine} AND t.work_set_id IS NULL
+              AND t.assigned_to_employee_id IS NOT NULL
+              AND ${TASK_GIVER_SQL} IS NOT NULL
+              AND ${TASK_GIVER_SQL} <> t.assigned_to_employee_id
+              AND (t.status NOT IN ('done', 'cancelled')
+                   OR t.updated_at > now() - interval '30 days')
+            ORDER BY COALESCE(t.assigned_at, t.created_at) DESC, t.id
+            LIMIT ${GIVEN_TASKS_MAX}`,
+          'source_compliance_instance_id',
+          'p.given_at DESC, p.id',
+        ),
+        [ctx.employeeId],
+      );
+      return rows.map(myTaskOf);
+    });
+  }
+
+  /** How many tasks are "New" for the caller (given, not yet opened). */
+  async newTaskCount(ctx: RlsContext): Promise<number> {
+    return this.db.withRlsContext(ctx, async (client) => {
+      if (!ctx.employeeId) return 0;
+      const { rows } = await client.query<{ n: number }>(
+        `SELECT count(*)::int AS n FROM hsdg.tasks t
+          WHERE t.assigned_to_employee_id = $1 AND ${TASK_IS_NEW_SQL}`,
+        [ctx.employeeId],
+      );
+      return rows[0]?.n ?? 0;
+    });
+  }
+
+  /** The caller opened a task: it is no longer "New" for them. 404 when not visible. */
+  async markOpened(ctx: RlsContext, taskId: string): Promise<void> {
+    await this.db.withRlsContext(ctx, async (client) => {
+      if (!(await markTaskOpened(client, taskId))) throw new NotFoundException('Task not found.');
     });
   }
 
@@ -801,13 +853,55 @@ function mapTask(row: TaskRow): TaskRecord {
   };
 }
 
+/** The most single tasks a "Given to / by me" list shows. */
+export const GIVEN_TASKS_MAX = 200;
+
 /** A task row joined to its engagement and its filing's link fields. */
 export type MyTaskRow = TaskRow &
   WorkLinkSqlRow & {
     engagement_code: string;
     entity_name: string;
     engagement_kind: EngagementKind;
+    entity_id: string;
+    given_by_id: string | null;
+    given_by_name: string | null;
+    given_at: Date;
+    is_new: boolean;
   };
+
+/**
+ * Who gave a task (change list 12): whoever handed it on, else — for a task
+ * made by hand — whoever made it. The calendar's own tasks have no giver.
+ */
+export const TASK_GIVER_SQL = `COALESCE(t.assigned_by_employee_id,
+  CASE WHEN NOT t.auto_created THEN t.created_by_employee_id END)`;
+
+/**
+ * Given to its holder by someone else, still open, and the holder has not
+ * opened it since it was given (hsdg.task_opens — the caller's own rows only,
+ * so this is only ever true on the caller's own tasks).
+ */
+export const TASK_IS_NEW_SQL = `(t.status NOT IN ('done', 'cancelled')
+  AND t.assigned_to_employee_id = hsdg.ctx_employee_id()
+  AND ${TASK_GIVER_SQL} IS NOT NULL
+  AND ${TASK_GIVER_SQL} <> t.assigned_to_employee_id
+  AND NOT EXISTS (SELECT 1 FROM hsdg.task_opens op
+                   WHERE op.task_id = t.id AND op.employee_id = t.assigned_to_employee_id
+                     AND op.opened_at >= COALESCE(t.assigned_at, t.created_at)))`;
+
+/** TASK_BASE with the engagement, client and giver a "My Work" row needs. */
+export function myTaskSelect(): string {
+  return TASK_BASE.replace(
+    'FROM hsdg.tasks t',
+    `, eng.engagement_code, ent.legal_name AS entity_name, eng.kind AS engagement_kind,
+       ent.id AS entity_id, gvn.id AS given_by_id, gvn.full_name AS given_by_name,
+       COALESCE(t.assigned_at, t.created_at) AS given_at, ${TASK_IS_NEW_SQL} AS is_new
+     FROM hsdg.tasks t
+     JOIN hsdg.engagements eng ON eng.id = t.engagement_id
+     JOIN hsdg.entities ent ON ent.id = eng.entity_id
+     LEFT JOIN hsdg.employees gvn ON gvn.id = ${TASK_GIVER_SQL}`,
+  );
+}
 
 /** A "My Work" row: the task, its engagement and its filing's link fields (WF-102). */
 export function myTaskOf(r: MyTaskRow): MyTaskRecord {
@@ -817,6 +911,11 @@ export function myTaskOf(r: MyTaskRow): MyTaskRecord {
     engagementCode: r.engagement_code,
     entityName: r.entity_name,
     engagementKind: r.engagement_kind,
+    entityId: r.entity_id,
+    givenById: r.given_by_id ?? null,
+    givenByName: r.given_by_name ?? null,
+    givenAt: (r.given_at ?? r.created_at).toISOString(),
+    isNew: r.is_new === true,
     section: filing.section,
     financialYear: filing.financialYear,
     periodKey: filing.periodKey,

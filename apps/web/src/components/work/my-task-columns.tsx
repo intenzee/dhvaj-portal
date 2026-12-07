@@ -9,6 +9,7 @@ import { formatDate } from '@/lib/format';
 import type { MyTask } from '@/lib/types';
 import { PriorityBadge } from '@/components/status-badge';
 import { TaskStatusControl } from '@/components/actions/task-status-control';
+import { NewBadge, TaskLinks, chatPersonOf, useMarkOpened } from './task-links';
 
 const CLOSED: string[] = [TASK_STATUS.done, TASK_STATUS.cancelled];
 
@@ -70,13 +71,17 @@ export function useMyTaskColumns({
   onDocuments,
   today,
   onOpen,
+  me = null,
 }: {
   hrefOf: (t: MyTask) => string;
   onDocuments: (t: MyTask) => void;
   today: string;
   /** A plain click on the title, offered first (true = handled, e.g. the filing drawer). */
   onOpen?: (t: MyTask) => boolean;
+  /** The caller's employee id: the Chat link never points at themself. */
+  me?: string | null;
 }): ColumnDef<MyTask, unknown>[] {
+  const markOpened = useMarkOpened();
   return useMemo<ColumnDef<MyTask, unknown>[]>(
     () => [
       {
@@ -88,26 +93,42 @@ export function useMyTaskColumns({
               <Link
                 href={hrefOf(row.original)}
                 onClick={(e) => {
+                  markOpened(row.original);
                   const plain = !e.metaKey && !e.ctrlKey && !e.shiftKey && !e.altKey;
                   if (plain && e.button === 0 && onOpen?.(row.original)) e.preventDefault();
                 }}
-                className="block font-medium text-primary-700 hover:underline"
+                className="font-medium text-primary-700 hover:underline"
                 title="Open the work"
               >
                 {row.original.title}
               </Link>
+              <NewBadge task={row.original} />
               {context && <span className="block text-xs text-ink-faint">{context}</span>}
+              {row.original.givenByName && row.original.givenById !== me && (
+                <span className="block text-xs text-ink-faint">
+                  Given by {row.original.givenByName}
+                  {row.original.givenAt ? ` · ${formatDate(row.original.givenAt)}` : ''}
+                </span>
+              )}
             </div>
           );
         },
       },
       {
         header: 'Engagement',
-        cell: ({ row }) => (
-          <span className="text-ink-muted">
-            {row.original.engagementCode} · {row.original.entityName}
-          </span>
-        ),
+        cell: ({ row }) =>
+          row.original.entityId ? (
+            <TaskLinks
+              task={row.original}
+              href={hrefOf(row.original)}
+              person={chatPersonOf(row.original, me)}
+              onOpened={() => markOpened(row.original)}
+            />
+          ) : (
+            <span className="text-ink-muted">
+              {row.original.engagementCode} · {row.original.entityName}
+            </span>
+          ),
       },
       { header: 'Priority', cell: ({ row }) => <PriorityBadge priority={row.original.priority} /> },
       {
@@ -154,6 +175,6 @@ export function useMyTaskColumns({
         ),
       },
     ],
-    [hrefOf, onDocuments, today, onOpen],
+    [hrefOf, onDocuments, today, onOpen, me, markOpened],
   );
 }

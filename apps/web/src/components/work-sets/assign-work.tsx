@@ -21,6 +21,10 @@ import { formatDate } from '@/lib/format';
 import { useToast } from '@/lib/toast';
 import { Badge, Button, EmptyState, Panel, Spinner } from '@/components/ui';
 import { Field, Input, Select, Textarea } from '@/components/form';
+import { StatusBadge } from '@/components/status-badge';
+import type { MyTask } from '@/lib/types';
+import { useWorkHref } from '@/lib/work-href';
+import { NewBadge, TaskLinks, givenLine, useMarkOpened } from '@/components/work/task-links';
 
 export const WORK_SETS_KEY = ['work-sets'] as const;
 
@@ -311,34 +315,116 @@ function SetList({
     queryKey: [...WORK_SETS_KEY, 'list', side],
     queryFn: () => apiFetch<WorkSetSummary[]>(`/work-sets?mine=${side}`),
   });
+  const givenSide = side === 'assigned_to' ? 'to_me' : 'by_me';
+  const single = useQuery({
+    queryKey: ['work', 'given', givenSide],
+    queryFn: () => apiFetch<MyTask[]>(`/work/given?side=${givenSide}`),
+  });
+  const loading = sets.isLoading || single.isLoading;
+  const none = !sets.data?.length && !single.data?.length;
   return (
     <Panel title={title}>
-      {sets.isLoading ? (
+      {loading ? (
         <Spinner />
-      ) : !sets.data?.length ? (
+      ) : none ? (
         <p className="text-sm text-ink-muted">None yet.</p>
       ) : (
-        <ul className="divide-y divide-line">
-          {sets.data.map((s) => (
-            <li key={s.id} className="flex flex-wrap items-baseline justify-between gap-2 py-2">
-              <div>
-                <Link href={`/work-sets/${s.id}`} className="font-medium text-primary-600">
-                  {s.name}
-                </Link>
-                <span className="ml-2 text-xs text-ink-faint">
-                  {side === 'assigned_to'
-                    ? `from ${s.assignedByName ?? 'someone'}`
-                    : `to ${s.assignedToName}`}
-                  {s.dueDate ? ` · due ${formatDate(s.dueDate)}` : ''}
-                </span>
-              </div>
-              <Badge tone={s.openCount === 0 ? 'success' : 'info'}>
-                {s.doneCount} of {s.taskCount} done
-              </Badge>
-            </li>
-          ))}
-        </ul>
+        <div className="space-y-4">
+          {!!sets.data?.length && (
+            <div>
+              <h4 className="mb-1 text-xs font-semibold uppercase tracking-wide text-ink-faint">
+                Sets
+              </h4>
+              <ul className="divide-y divide-line">
+                {sets.data.map((s) => (
+                  <li
+                    key={s.id}
+                    className="flex flex-wrap items-baseline justify-between gap-2 py-2"
+                  >
+                    <div>
+                      <Link href={`/work-sets/${s.id}`} className="font-medium text-primary-600">
+                        {s.name}
+                      </Link>
+                      <span className="ml-2 text-xs text-ink-faint">
+                        {side === 'assigned_to'
+                          ? `from ${s.assignedByName ?? 'someone'}`
+                          : `to ${s.assignedToName}`}
+                        {s.dueDate ? ` · due ${formatDate(s.dueDate)}` : ''}
+                      </span>
+                    </div>
+                    <Badge tone={s.openCount === 0 ? 'success' : 'info'}>
+                      {s.doneCount} of {s.taskCount} done
+                    </Badge>
+                  </li>
+                ))}
+              </ul>
+            </div>
+          )}
+          {!!single.data?.length && <GivenTasks tasks={single.data} side={givenSide} />}
+        </div>
       )}
     </Panel>
+  );
+}
+
+/**
+ * Change list 12 — single tasks (not in a set) on "Given to you" / "Given by
+ * you": who gave it (or holds it) and when, its status, "New" until opened,
+ * and links to the engagement, the client and a chat about it.
+ */
+export function GivenTasks({
+  tasks,
+  side,
+}: {
+  tasks: MyTask[];
+  side: 'to_me' | 'by_me';
+}): JSX.Element {
+  const hrefOf = useWorkHref();
+  const markOpened = useMarkOpened();
+  return (
+    <div>
+      <h4 className="mb-1 text-xs font-semibold uppercase tracking-wide text-ink-faint">
+        Single tasks
+      </h4>
+      <ul className="divide-y divide-line">
+        {tasks.map((t) => {
+          const given = givenLine(t, side);
+          return (
+            <li key={t.id} className="flex flex-wrap items-start justify-between gap-2 py-2">
+              <div className="min-w-0">
+                <Link
+                  href={hrefOf(t)}
+                  onClick={() => markOpened(t)}
+                  className="font-medium text-primary-600 hover:underline"
+                >
+                  {t.title}
+                </Link>
+                <NewBadge task={t} />
+                <span className="block text-xs text-ink-faint">
+                  {[given, t.dueDate ? `due ${formatDate(t.dueDate)}` : null]
+                    .filter(Boolean)
+                    .join(' · ')}
+                </span>
+                <TaskLinks
+                  task={t}
+                  href={hrefOf(t)}
+                  person={
+                    side === 'to_me'
+                      ? t.givenById
+                        ? { id: t.givenById, name: t.givenByName ?? 'them' }
+                        : null
+                      : t.assignedToId
+                        ? { id: t.assignedToId, name: t.assignedToName ?? 'them' }
+                        : null
+                  }
+                  onOpened={() => markOpened(t)}
+                />
+              </div>
+              <StatusBadge status={t.status} />
+            </li>
+          );
+        })}
+      </ul>
+    </div>
   );
 }

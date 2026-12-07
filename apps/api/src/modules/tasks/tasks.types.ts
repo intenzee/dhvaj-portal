@@ -86,6 +86,13 @@ export interface MyTaskRecord extends TaskRecord {
   filing: WorkFilingContext | null;
   /** Where the row opens: the filing (with `taskId`), else the engagement's work tab. */
   link: WorkItemRef;
+  /** Change list 12 — the client, who gave the task (else who made it, by hand) and when. */
+  entityId: string;
+  givenById: string | null;
+  givenByName: string | null;
+  givenAt: string;
+  /** Given to the caller by someone else, still open, and not opened since. */
+  isNew: boolean;
 }
 
 export interface ClientDependencyRecord {

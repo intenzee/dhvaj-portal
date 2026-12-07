@@ -138,7 +138,7 @@ export const NAV_SECTIONS: NavSection[] = [
         hint: 'Your tasks, client follow-ups and items waiting for your review, in one place.',
         permission: PERMISSION.engagementRead,
         ready: true,
-        badge: { queryKey: ['work', 'reviews', 'count'], path: '/work/reviews/count' },
+        badge: { queryKey: ['work', 'count'], path: '/work/count' },
       },
       {
         label: 'Assign work',

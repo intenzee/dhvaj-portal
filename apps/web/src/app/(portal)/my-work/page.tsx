@@ -151,15 +151,16 @@ function MyWorkInner(): JSX.Element {
   const today = useMemo(() => todayIst(), []);
   // WF-202: a filing's task opens in the drawer over the list (ff_today_view).
   const openInDrawer = useDrawerOpener();
+  // WF-106: engagement leads can switch the Tasks tab to their team's tasks
+  // (everything on engagements they manage or partner), with an Assignee column.
+  const { principal } = useAuth();
   const linkedTaskColumns = useMyTaskColumns({
     hrefOf: workHref,
     onDocuments: setDocsForTask,
     today,
     onOpen: openInDrawer,
+    me: principal?.employeeId ?? null,
   });
-  // WF-106: engagement leads can switch the Tasks tab to their team's tasks
-  // (everything on engagements they manage or partner), with an Assignee column.
-  const { principal } = useAuth();
   const canTeam = workLinks && can(principal, PERMISSION.engagementManage);
   const [scope, setScope] = useState<TaskScope>('mine');
   const teamScope = canTeam && scope === 'team';

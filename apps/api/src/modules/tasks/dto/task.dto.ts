@@ -296,6 +296,16 @@ export class MyTasksQueryDto extends PaginationQueryDto {
   scope?: 'mine' | 'team';
 }
 
+export class GivenTasksQueryDto {
+  @ApiPropertyOptional({
+    enum: ['to_me', 'by_me'],
+    description: "'to_me' — single tasks given to me; 'by_me' — single tasks I gave.",
+  })
+  @IsOptional()
+  @IsIn(['to_me', 'by_me'])
+  side?: 'to_me' | 'by_me';
+}
+
 export class TodayQueryDto {
   @ApiPropertyOptional({
     description: "Only this engagement's items (the engagement's Next up strip).",
