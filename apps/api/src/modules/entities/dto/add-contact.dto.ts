@@ -53,3 +53,11 @@ export class ContactDto {
   @IsString()
   portalRole?: string;
 }
+
+/** PUT /entities/:id/whatsapp-number (AU-04). */
+export class SetWhatsappNumberDto {
+  @ApiProperty({ example: '98100 00000' })
+  @IsString()
+  @MaxLength(30)
+  phone!: string;
+}

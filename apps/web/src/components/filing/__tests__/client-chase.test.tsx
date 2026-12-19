@@ -1,4 +1,4 @@
-import { fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import type {
   ClientChase as Chase,
@@ -126,7 +126,11 @@ describe('client chase', () => {
     // WhatsApp is already the firm's channel: no second button for it.
     expect(screen.queryByRole('button', { name: 'Remind on WhatsApp' })).toBeNull();
     const link = await screen.findByRole('link', { name: /Open WhatsApp/ });
-    expect(link).toHaveAttribute('href', 'https://wa.me/919876543210?text=Please');
+    // AU-04: a computer opens WhatsApp Web on the client's chat.
+    expect(link).toHaveAttribute(
+      'href',
+      'https://web.whatsapp.com/send?phone=919876543210&text=Please',
+    );
     expect(link).toHaveAttribute('target', '_blank');
     expect(screen.getByRole('button', { name: /Copy text/ })).toBeInTheDocument();
   });
@@ -167,7 +171,11 @@ describe('client chase', () => {
     ).toBeInTheDocument();
     fireEvent.click(screen.getByRole('button', { name: 'Remind on WhatsApp' }));
     const link = await screen.findByRole('link', { name: /Open WhatsApp/ });
-    expect(link).toHaveAttribute('href', 'https://wa.me/919876543210?text=Please');
+    // AU-04: a computer opens WhatsApp Web on the client's chat.
+    expect(link).toHaveAttribute(
+      'href',
+      'https://web.whatsapp.com/send?phone=919876543210&text=Please',
+    );
     expect(link).toHaveAttribute('target', '_blank');
     expect(apiFetch).toHaveBeenCalledWith('/compliance-instances/i1/client-chase/remind', {
       method: 'POST',
@@ -199,11 +207,58 @@ describe('client chase', () => {
     );
     expect(screen.getByText(/cannot be e-mailed/)).toBeInTheDocument();
     expect(screen.queryByRole('link', { name: /Open WhatsApp/ })).toBeNull();
-    // No phone: nothing offers WhatsApp.
-    expect(screen.queryByRole('button', { name: 'Remind on WhatsApp' })).toBeNull();
+    // No phone: WhatsApp still offered — it asks for the number (AU-04).
+    expect(screen.getByRole('button', { name: 'Remind on WhatsApp' })).toBeInTheDocument();
+    expect(screen.queryByRole('dialog')).toBeNull();
     expect(apiFetch).toHaveBeenCalledWith('/compliance-instances/i1/client-chase/remind', {
       method: 'POST',
     });
+  });
+
+  it('AU-04: with no number, WhatsApp shows the message to copy and saves the number', async () => {
+    apiFetch.mockImplementation((url: string, opts?: { method?: string; body?: unknown }) => {
+      if (url === '/entities/ent1/whatsapp-number')
+        return Promise.resolve({ entityId: 'ent1', phone: '919810000000' });
+      return opts?.method === 'POST'
+        ? Promise.resolve({
+            instanceId: 'i1',
+            entityId: 'ent1',
+            client: 'Bharat Traders',
+            channel: 'copy',
+            fallback: null,
+            text: 'Please send the bank statement.',
+            waitingOn: ['Bank statement'],
+            raised: 0,
+          })
+        : Promise.resolve(chase());
+    });
+    renderIt(inst());
+    fireEvent.click(await screen.findByRole('button', { name: 'Remind on WhatsApp' }));
+    await waitFor(() =>
+      expect(apiFetch).toHaveBeenCalledWith('/compliance-instances/i1/client-chase/remind', {
+        method: 'POST',
+        body: { channel: 'copy' },
+      }),
+    );
+    const dialog = await screen.findByRole('dialog');
+    expect(within(dialog).getByText('No WhatsApp number for Bharat Traders')).toBeInTheDocument();
+    expect(within(dialog).getByLabelText('Message to send')).toHaveValue(
+      'Please send the bank statement.',
+    );
+    expect(within(dialog).getByRole('button', { name: 'Copy the message' })).toBeInTheDocument();
+    fireEvent.change(within(dialog).getByLabelText("Client's WhatsApp number"), {
+      target: { value: '98100 00000' },
+    });
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Save number' }));
+    const link = await within(dialog).findByRole('link', { name: /Open WhatsApp/ });
+    expect(apiFetch).toHaveBeenCalledWith('/entities/ent1/whatsapp-number', {
+      method: 'PUT',
+      body: { phone: '98100 00000' },
+    });
+    expect(link).toHaveAttribute(
+      'href',
+      `https://web.whatsapp.com/send?phone=919810000000&text=${encodeURIComponent('Please send the bank statement.')}`,
+    );
   });
 
   it('marks an escalated request', async () => {

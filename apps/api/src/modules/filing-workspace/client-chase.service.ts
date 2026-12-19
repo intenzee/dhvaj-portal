@@ -39,6 +39,7 @@ import { periodLabel } from './filing-rules';
 interface ChaseInstanceRow {
   id: string;
   engagement_id: string;
+  entity_id: string;
   entity_name: string;
   form: string;
   period_key: string | null;
@@ -63,7 +64,7 @@ interface OpenRequestRow {
 const CHASE_HISTORY_LIMIT = 5;
 
 const CHASE_INSTANCE_SQL = `
-  SELECT ci.id, ci.engagement_id, ent.legal_name AS entity_name,
+  SELECT ci.id, ci.engagement_id, e.entity_id, ent.legal_name AS entity_name,
          COALESCE(ci.form_label, rv.form_label, cr.name) AS form,
          -- A filing added by hand has no period key; its reference month names the period.
          COALESCE(ci.period_key, to_char(ci.reference_date, 'YYYY-MM')) AS period_key,
@@ -252,6 +253,7 @@ export class ClientChaseService {
     });
     const common = {
       instanceId: id,
+      entityId: inst.entity_id,
       client: inst.entity_name,
       text,
       waitingOn: open.map((r) => r.label),

@@ -10,6 +10,8 @@ import type { PoolClient, QueryResult } from 'pg';
 import {
   ENTITY_STATUS,
   GSTIN_REGEX,
+  whatsappNumber,
+  type SetWhatsappNumberResult,
   GST_STATES,
   MISSING_INFO_LABEL,
   PENDING_REGISTRATION_STREAMS,
@@ -1063,6 +1065,54 @@ export class EntitiesService {
     return this.mutateChild(ctx, entityId, 'entity.contact_added', (client) =>
       this.insertContact(client, entityId, input),
     );
+  }
+
+  /**
+   * AU-04 — the client's number for WhatsApp, from the "no number" pop-up of a
+   * reminder. Fills the first contact (primary first) whose phone is empty or
+   * unusable; with none, adds a contact under the client's name. A usable
+   * number already on file is left as it is. Anyone who may edit the client's
+   * contacts can do it (RLS decides); audited.
+   */
+  async setWhatsappNumber(
+    ctx: RlsContext,
+    entityId: string,
+    phone: string,
+  ): Promise<SetWhatsappNumberResult> {
+    const digits = whatsappNumber(phone);
+    if (!digits)
+      throw new BadRequestException(
+        'Enter a mobile number WhatsApp can use — 10 digits, or with the country code.',
+      );
+    try {
+      await this.mutateChild(ctx, entityId, 'entity.whatsapp_number_set', async (client) => {
+        const contacts = await client.query<{ id: string; phone: string | null }>(
+          `SELECT id, phone FROM hsdg.entity_contacts WHERE entity_id = $1
+            ORDER BY is_primary DESC, created_at`,
+          [entityId],
+        );
+        if (contacts.rows.some((c) => whatsappNumber(c.phone) === digits)) return;
+        const target = contacts.rows.find((c) => whatsappNumber(c.phone) === null);
+        const ent = await client.query<{ legal_name: string }>(
+          `SELECT legal_name FROM hsdg.entities WHERE id = $1`,
+          [entityId],
+        );
+        await client.query(`SELECT hsdg.set_client_whatsapp($1, $2, $3, $4, $5)`, [
+          entityId,
+          target?.id ?? null,
+          `+${digits}`,
+          ent.rows[0]?.legal_name ?? 'Client',
+          contacts.rows.length === 0,
+        ]);
+      });
+    } catch (err) {
+      if (err instanceof ForbiddenException)
+        throw new ForbiddenException(
+          "You can't add this client's number — ask the client's partner or manager.",
+        );
+      throw err;
+    }
+    return { entityId, phone: digits };
   }
 
   /** addContact inside the caller's transaction (the client import). */

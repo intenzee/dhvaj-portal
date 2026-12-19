@@ -63,6 +63,7 @@ describe('Automations (e2e)', () => {
   let article: string;
   let managerX: string;
   let partnerA: string;
+  let client: string;
 
   beforeAll(async () => {
     await seedIdentityFixtures();
@@ -79,6 +80,7 @@ describe('Automations (e2e)', () => {
       (await http().get('/api/v1/entities?search=Bharat&limit=100').set(mp)).body.items[0]
         .id as string,
     );
+    client = entityId;
     clientName = `AU Client ${unique()}`;
     await su.query(`UPDATE hsdg.entities SET legal_name = $2, display_name = $2 WHERE id = $1`, [
       entityId,
@@ -291,6 +293,48 @@ describe('Automations (e2e)', () => {
       (n) => n.dedup_key === 'week_summary:2026-12-14',
     );
     expect(week).toHaveLength(1);
+  });
+
+  it('AU-04: a teammate adds the client’s WhatsApp number from the pop-up, once', async () => {
+    const sy = await as(SY);
+    await http()
+      .put(`/api/v1/entities/${client}/whatsapp-number`)
+      .set(sy)
+      .send({ phone: '12' })
+      .expect(400);
+    const res = await http()
+      .put(`/api/v1/entities/${client}/whatsapp-number`)
+      .set(sy)
+      .send({ phone: '98100 00001' })
+      .expect(200);
+    expect(res.body).toEqual({ entityId: client, phone: '919810000001' });
+    await http()
+      .put(`/api/v1/entities/${client}/whatsapp-number`)
+      .set(sy)
+      .send({ phone: '+91 98100-00001' })
+      .expect(200);
+    const rows = await su.query<{ n: string }>(
+      `SELECT count(*) AS n FROM hsdg.entity_contacts WHERE entity_id = $1 AND phone = '+919810000001'`,
+      [client],
+    );
+    expect(Number(rows.rows[0]!.n)).toBe(1);
+    // Another office's partner, not on the client's team, cannot.
+    const other = await http()
+      .put(`/api/v1/entities/${client}/whatsapp-number`)
+      .set(await as(PB))
+      .send({ phone: '98100 00002' });
+    expect([403, 404]).toContain(other.status);
+    // The chase now offers WhatsApp, and a reminder carries the client for the pop-up.
+    const chase = await http()
+      .get(`/api/v1/compliance-instances/${inst}/client-chase`)
+      .set(sy)
+      .expect(200);
+    expect(chase.body.canWhatsapp).toBe(true);
+    const audit = await su.query(
+      `SELECT 1 FROM hsdg.audit_events WHERE object_id = $1::text AND action = 'entity.whatsapp_number_set'`,
+      [client],
+    );
+    expect(audit.rowCount).toBeGreaterThan(0);
   });
 
   it('AU-09: the week summary in numbers', async () => {

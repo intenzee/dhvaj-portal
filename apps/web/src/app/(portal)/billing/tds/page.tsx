@@ -25,6 +25,7 @@ import { can } from '@/lib/principal';
 import { useFeatureFlags } from '@/lib/feature-flags';
 import { blobToBase64 } from '@/lib/file-kind';
 import { useToast } from '@/lib/toast';
+import { whatsappHref } from '@/components/whatsapp/whatsapp-send';
 import { Badge, Button, Card, EmptyState, PageHeader, Spinner } from '@/components/ui';
 import { Input, Select } from '@/components/form';
 import { fallbackNote } from '@/components/filing/client-chase';
@@ -160,8 +161,8 @@ export default function TdsPage(): JSX.Element {
               <div className="border-b border-line px-4 py-3">
                 <h2 className="text-sm font-semibold text-ink">To query before claiming</h2>
                 <p className="text-xs text-ink-faint">
-                  Rates, sections and TRACES statuses that put the credit at risk or need the
-                  client to correct their return.
+                  Rates, sections and TRACES statuses that put the credit at risk or need the client
+                  to correct their return.
                 </p>
               </div>
               <ul className="divide-y divide-line text-sm">
@@ -575,7 +576,7 @@ function ClientMismatch({
           <pre className="whitespace-pre-wrap font-sans text-xs text-ink">{toSend.text}</pre>
           {toSend.channel === 'whatsapp' ? (
             <a
-              href={toSend.waUrl}
+              href={whatsappHref(toSend.waUrl)}
               target="_blank"
               rel="noreferrer"
               className="inline-flex items-center gap-1 text-sm font-medium text-primary-700 hover:underline"

@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { BellRing, Copy, MessageCircle } from 'lucide-react';
+import { BellRing, MessageCircle } from 'lucide-react';
 import {
   CLIENT_REMINDER_CHANNEL,
   CLIENT_REMINDER_FALLBACK,
@@ -17,6 +17,12 @@ import {
 import { ApiError, apiFetch } from '@/lib/api';
 import { useFeatureFlags } from '@/lib/feature-flags';
 import { useToast } from '@/lib/toast';
+import {
+  AddWhatsappNumber,
+  CopyTextButton,
+  copyText,
+  OpenWhatsApp,
+} from '@/components/whatsapp/whatsapp-send';
 import { formatDate } from '@/lib/format';
 import { Badge, Button } from '@/components/ui';
 
@@ -65,14 +71,7 @@ export function remindersToSend(reminders: readonly ClientReminderResult[]): Rem
   return reminders.filter((r): r is ReminderToSend => r.channel !== CLIENT_REMINDER_CHANNEL.email);
 }
 
-async function copy(text: string): Promise<boolean> {
-  try {
-    await navigator.clipboard.writeText(text);
-    return true;
-  } catch {
-    return false;
-  }
-}
+const copy = copyText;
 
 /**
  * Send a filing's client reminder (WF-302) by the firm's channel — or, given
@@ -128,13 +127,20 @@ export function reminderLine(r: ClientReminderEntry): string {
     .join(' · ');
 }
 
-/** "WhatsApp": the same reminder, from the client's phone, whatever the firm's channel (PS-001). */
+/**
+ * "WhatsApp": the same reminder, from the client's phone, whatever the firm's
+ * channel (PS-001). With no number on file it takes the text to copy and
+ * offers to add the number (AU-04).
+ */
 function WhatsappReminderButton({
   remind,
+  hasNumber = true,
 }: {
   remind: ReturnType<typeof useClientReminder>;
+  hasNumber?: boolean;
 }): JSX.Element {
-  const sending = remind.isPending && remind.variables === CLIENT_REMINDER_CHANNEL.whatsapp;
+  const channel = hasNumber ? CLIENT_REMINDER_CHANNEL.whatsapp : CLIENT_REMINDER_CHANNEL.copy;
+  const sending = remind.isPending && remind.variables === channel;
   return (
     <Button
       size="sm"
@@ -143,7 +149,7 @@ function WhatsappReminderButton({
       disabled={remind.isPending}
       onClick={(e) => {
         e.stopPropagation();
-        remind.mutate(CLIENT_REMINDER_CHANNEL.whatsapp);
+        remind.mutate(channel);
       }}
     >
       <MessageCircle className="h-4 w-4" />
@@ -152,47 +158,24 @@ function WhatsappReminderButton({
   );
 }
 
-/** "Copy text": the reminder to the clipboard, with a toast either way. */
-function CopyTextButton({ text, label }: { text: string; label?: string }): JSX.Element {
-  const toast = useToast();
-  return (
-    <Button
-      size="sm"
-      variant="ghost"
-      aria-label={label}
-      onClick={() =>
-        void copy(text).then((ok) =>
-          toast(ok ? 'Copied.' : 'Select the text and copy it.', ok ? 'success' : 'error'),
-        )
-      }
-    >
-      <Copy className="h-4 w-4" /> Copy text
-    </Button>
-  );
-}
-
-/** "Open WhatsApp": wa.me with the reminder filled in, in a new tab (the app on a phone). */
-function OpenWhatsApp({ url, label }: { url: string; label?: string }): JSX.Element {
-  return (
-    <a
-      href={url}
-      target="_blank"
-      rel="noopener noreferrer"
-      aria-label={label}
-      className="inline-flex items-center gap-1.5 rounded-md bg-success-600 px-3 py-1.5 text-xs font-medium text-white hover:bg-success-700"
-    >
-      <MessageCircle className="h-4 w-4" /> Open WhatsApp
-    </a>
-  );
-}
-
 /**
  * A reminder still to send: "Open WhatsApp" under the WhatsApp channel, else
  * the text with "Copy text" (and why, when the firm's channel couldn't be used).
  */
-export function ReminderToSendPanel({ reminder }: { reminder: ReminderToSend }): JSX.Element {
+export function ReminderToSendPanel({
+  reminder,
+  askNumber = false,
+}: {
+  reminder: ReminderToSend;
+  /** WhatsApp was asked for but the client has no number: offer to add it (AU-04). */
+  askNumber?: boolean;
+}): JSX.Element {
   const note =
     reminder.channel === CLIENT_REMINDER_CHANNEL.copy ? fallbackNote(reminder.fallback) : null;
+  const noNumber =
+    reminder.channel === CLIENT_REMINDER_CHANNEL.copy &&
+    (askNumber || reminder.fallback === CLIENT_REMINDER_FALLBACK.noPhone);
+  const [popup, setPopup] = useState(noNumber);
   const text = reminder.text;
   return (
     <div className="space-y-1">
@@ -209,8 +192,46 @@ export function ReminderToSendPanel({ reminder }: { reminder: ReminderToSend }):
           <OpenWhatsApp url={reminder.waUrl} />
         )}
         <CopyTextButton text={text} />
+        {noNumber && reminder.entityId && (
+          <Button size="sm" variant="ghost" onClick={() => setPopup(true)}>
+            <MessageCircle className="h-4 w-4" /> Add WhatsApp number
+          </Button>
+        )}
       </div>
+      {noNumber && (
+        <AddWhatsappNumber
+          open={popup}
+          onClose={() => setPopup(false)}
+          entityId={reminder.entityId}
+          client={reminder.client}
+          text={text}
+        />
+      )}
     </div>
+  );
+}
+
+/** A bulk-remind row with no number: the pop-up to copy and add it (AU-04). */
+function AddNumberRowButton({ reminder }: { reminder: ReminderToSend }): JSX.Element {
+  const [open, setOpen] = useState(false);
+  return (
+    <>
+      <Button
+        size="sm"
+        variant="ghost"
+        aria-label={`Add WhatsApp number for ${reminder.client}`}
+        onClick={() => setOpen(true)}
+      >
+        <MessageCircle className="h-4 w-4" /> Add number
+      </Button>
+      <AddWhatsappNumber
+        open={open}
+        onClose={() => setOpen(false)}
+        entityId={reminder.entityId}
+        client={reminder.client}
+        text={reminder.text}
+      />
+    </>
   );
 }
 
@@ -253,6 +274,9 @@ export function RemindersToSend({
                 <OpenWhatsApp url={r.waUrl} label={`Open WhatsApp for ${r.client}`} />
               )}
               <CopyTextButton text={r.text} label={`Copy text for ${r.client}`} />
+              {r.channel === CLIENT_REMINDER_CHANNEL.copy &&
+                r.fallback === CLIENT_REMINDER_FALLBACK.noPhone &&
+                r.entityId && <AddNumberRowButton reminder={r} />}
             </li>
           );
         })}
@@ -313,6 +337,9 @@ export function ClientChase({ instance }: { instance: WorkspaceInstance }): JSX.
           {remind.isPending && !remind.variables ? 'Sending…' : reminderButtonLabel(chase.data)}
         </Button>
         {offersWhatsapp(chase.data) && <WhatsappReminderButton remind={remind} />}
+        {!chase.data.canWhatsapp && chase.data.channel !== CLIENT_REMINDER_CHANNEL.whatsapp && (
+          <WhatsappReminderButton remind={remind} hasNumber={false} />
+        )}
       </div>
       {chase.data.waitingOn.length > 0 && (
         <ul className="space-y-0.5 text-xs text-ink-muted">
@@ -333,7 +360,13 @@ export function ClientChase({ instance }: { instance: WorkspaceInstance }): JSX.
           ))}
         </ul>
       )}
-      {remind.toSend && <ReminderToSendPanel reminder={remind.toSend} />}
+      {remind.toSend && (
+        <ReminderToSendPanel
+          key={`${remind.toSend.channel}-${remind.submittedAt}`}
+          reminder={remind.toSend}
+          askNumber={remind.variables === CLIENT_REMINDER_CHANNEL.copy}
+        />
+      )}
     </section>
   );
 }
@@ -373,7 +406,11 @@ export function RemindClientButton({
       {whatsapp && <WhatsappReminderButton remind={remind} />}
       {remind.toSend && (
         <div className="min-w-72 basis-full" onClick={(e) => e.stopPropagation()}>
-          <ReminderToSendPanel reminder={remind.toSend} />
+          <ReminderToSendPanel
+            key={`${remind.toSend.channel}-${remind.submittedAt}`}
+            reminder={remind.toSend}
+            askNumber={remind.variables === CLIENT_REMINDER_CHANNEL.copy}
+          />
         </div>
       )}
     </>

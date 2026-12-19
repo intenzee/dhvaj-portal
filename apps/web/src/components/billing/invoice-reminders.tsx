@@ -15,6 +15,7 @@ import { formatDate } from '@/lib/format';
 import { useAuth } from '@/lib/auth';
 import { can } from '@/lib/principal';
 import { useToast } from '@/lib/toast';
+import { whatsappHref } from '@/components/whatsapp/whatsapp-send';
 import { Button } from '@/components/ui';
 import { fallbackNote } from '@/components/filing/client-chase';
 
@@ -136,7 +137,7 @@ export function InvoiceReminders({ invoice }: { invoice: InvoiceDetail }): JSX.E
           <pre className="whitespace-pre-wrap font-sans text-xs text-ink">{toSend.text}</pre>
           {toSend.channel === 'whatsapp' ? (
             <a
-              href={toSend.waUrl}
+              href={whatsappHref(toSend.waUrl)}
               target="_blank"
               rel="noreferrer"
               className="inline-flex items-center gap-1 text-sm font-medium text-primary-700 hover:underline"

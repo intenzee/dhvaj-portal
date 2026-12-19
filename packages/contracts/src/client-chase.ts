@@ -90,6 +90,38 @@ export function whatsappUrl(phone: string | null | undefined, text: string): str
   return n ? `https://wa.me/${n}?text=${encodeURIComponent(text)}` : null;
 }
 
+/**
+ * AU-04 — WhatsApp Web with the chat open and the text pasted:
+ * `https://web.whatsapp.com/send?phone=<digits>&text=<encoded>`. The person
+ * presses send themselves; nothing goes through a WhatsApp API. Pure — tested.
+ */
+export function whatsappWebUrl(phone: string | null | undefined, text: string): string | null {
+  const n = whatsappNumber(phone);
+  return n ? `https://web.whatsapp.com/send?phone=${n}&text=${encodeURIComponent(text)}` : null;
+}
+
+/**
+ * A wa.me link as the device wants it: unchanged on a phone (it opens the
+ * app), WhatsApp Web's chat screen on a computer. Anything else is returned
+ * as it is. Pure — tested.
+ */
+export function whatsappLinkFor(waUrl: string, onPhone: boolean): string {
+  if (onPhone) return waUrl;
+  const m = /^https:\/\/wa\.me\/(\d+)(?:\?text=(.*))?$/.exec(waUrl);
+  if (!m) return waUrl;
+  return `https://web.whatsapp.com/send?phone=${m[1]}${m[2] !== undefined ? `&text=${m[2]}` : ''}`;
+}
+
+/** PUT /entities/:id/whatsapp-number (AU-04): the client's number for WhatsApp. */
+export interface SetWhatsappNumberRequest {
+  phone: string;
+}
+export interface SetWhatsappNumberResult {
+  entityId: string;
+  /** Digits with the country code, as wa.me wants them. */
+  phone: string;
+}
+
 /** Whether the client can be reached on a channel (copy always can). Pure — tested. */
 export function canRemindBy(
   channel: ClientReminderChannel,
@@ -130,6 +162,8 @@ export interface ClientReminderRequest {
 
 interface ClientReminderBase {
   instanceId: string;
+  /** The client's entity, so a missing WhatsApp number can be added (AU-04). */
+  entityId?: string;
   /** The client (entity) reminded, for a list of reminders. */
   client: string;
   /** The reminder as e-mailed, or to send / paste, with upload links when minted. */

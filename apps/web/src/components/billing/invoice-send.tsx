@@ -15,6 +15,7 @@ import { useAuth } from '@/lib/auth';
 import { formatDate } from '@/lib/format';
 import { can } from '@/lib/principal';
 import { useToast } from '@/lib/toast';
+import { whatsappHref } from '@/components/whatsapp/whatsapp-send';
 import { Button } from '@/components/ui';
 
 export type SendButton = InvoiceSendChannel | 'download';
@@ -96,7 +97,7 @@ export function InvoiceSend({
       void qc.invalidateQueries({ queryKey: logKey });
       if (r.queued) toast(`Invoice e-mailed to ${r.to}.`);
       else if (r.waUrl) {
-        window.open(r.waUrl, '_blank', 'noopener');
+        window.open(whatsappHref(r.waUrl), '_blank', 'noopener');
         toast('WhatsApp opened with the message — press send there.');
       } else if (r.mailtoUrl) {
         window.location.href = r.mailtoUrl;

@@ -333,6 +333,7 @@ function FilingCard({ r, edit, onSaved, onError }: CardProps): JSX.Element {
       }
       const base = {
         instanceId: r.complianceInstanceId,
+        entityId: r.entityId,
         client: r.entityName,
         text: m.text,
         waitingOn: [],

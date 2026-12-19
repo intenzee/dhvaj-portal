@@ -11,6 +11,7 @@ import {
   ParseUUIDPipe,
   Patch,
   Post,
+  Put,
   Query,
   StreamableFile,
 } from '@nestjs/common';
@@ -29,6 +30,7 @@ import {
   type Paginated,
   type BulkClientLeadsResult,
   type ClientLeadCandidate,
+  type SetWhatsappNumberResult,
 } from '@hsdg/contracts';
 import { CurrentPrincipal, RequirePermissions } from '../auth/auth.decorators';
 import { rlsContextFromPrincipal, type Principal } from '../auth/principal';
@@ -57,7 +59,7 @@ import { UpdateEntityDto } from './dto/update-entity.dto';
 import { EntityListQueryDto } from './dto/entity-list-query.dto';
 import { RegistrationDto } from './dto/add-registration.dto';
 import { UpdateRegistrationDto } from './dto/update-registration.dto';
-import { ContactDto } from './dto/add-contact.dto';
+import { ContactDto, SetWhatsappNumberDto } from './dto/add-contact.dto';
 import { AddFinancialProfileDto } from './dto/add-financial-profile.dto';
 import { AddressDto, UpdateAddressDto } from './dto/add-address.dto';
 import { RelationshipDto, UpdateRelationshipDto } from './dto/add-relationship.dto';
@@ -446,6 +448,21 @@ export class EntitiesController {
     @Body() dto: ContactDto,
   ): Promise<EntityDetail> {
     return this.entities.addContact(rlsContextFromPrincipal(principal), id, dto);
+  }
+
+  @Put(':id/whatsapp-number')
+  @RequirePermissions(PERMISSION.entityRead)
+  @ApiOperation({
+    summary: "Save the client's WhatsApp number (AU-04, audited)",
+    description:
+      'From the "no number" pop-up of a WhatsApp reminder. Fills an empty or unusable contact phone, else adds a contact; a usable number on file is kept. 403 when the person may not edit the client.',
+  })
+  setWhatsappNumber(
+    @CurrentPrincipal() principal: Principal,
+    @Param('id', new ParseUUIDPipe()) id: string,
+    @Body() dto: SetWhatsappNumberDto,
+  ): Promise<SetWhatsappNumberResult> {
+    return this.entities.setWhatsappNumber(rlsContextFromPrincipal(principal), id, dto.phone);
   }
 
   @Post(':id/financial-profiles')

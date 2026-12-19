@@ -1,4 +1,11 @@
-import { canRemindBy, reminderChannelFor, whatsappNumber, whatsappUrl } from '@hsdg/contracts';
+import {
+  canRemindBy,
+  reminderChannelFor,
+  whatsappLinkFor,
+  whatsappNumber,
+  whatsappUrl,
+  whatsappWebUrl,
+} from '@hsdg/contracts';
 import { CLIENT_DATA_SLOTS, chasingDates, reminderText, slotItemLabel } from './client-chase';
 import { previousMonth } from './monthly-data-request.scheduler';
 
@@ -145,5 +152,26 @@ describe('the reminder channel (client_reminder_channel)', () => {
     expect(canRemindBy('email', { canEmail: true, phone: null })).toBe(true);
     expect(canRemindBy('email', { canEmail: false, phone: '9876543210' })).toBe(false);
     expect(canRemindBy('copy', { canEmail: false, phone: null })).toBe(true);
+  });
+});
+
+describe('AU-04 WhatsApp Web links', () => {
+  it('opens the chat on WhatsApp Web with the text pasted', () => {
+    expect(whatsappWebUrl('98765 43210', 'Hi there')).toBe(
+      'https://web.whatsapp.com/send?phone=919876543210&text=Hi%20there',
+    );
+    expect(whatsappWebUrl(null, 'Hi')).toBeNull();
+  });
+
+  it('keeps wa.me on a phone and moves it to WhatsApp Web on a computer', () => {
+    const wa = 'https://wa.me/919876543210?text=Hi%20there';
+    expect(whatsappLinkFor(wa, true)).toBe(wa);
+    expect(whatsappLinkFor(wa, false)).toBe(
+      'https://web.whatsapp.com/send?phone=919876543210&text=Hi%20there',
+    );
+    expect(whatsappLinkFor('https://wa.me/919876543210', false)).toBe(
+      'https://web.whatsapp.com/send?phone=919876543210',
+    );
+    expect(whatsappLinkFor('https://example.com/x', false)).toBe('https://example.com/x');
   });
 });
