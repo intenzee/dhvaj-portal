@@ -510,8 +510,10 @@ export default function EngagementDetailPage(): JSX.Element {
                 label="Mandate letter"
                 value={
                   e.mandateLetterReference
-                    ? `${e.mandateLetterReference}${e.mandateLetterDate ? ` · ${formatDate(e.mandateLetterDate)}` : ''}`
-                    : '—'
+                    ? `${e.mandateLetterReference}${e.mandateLetterDate ? ` · ${formatDate(e.mandateLetterDate)}` : ''}${e.mandateLetterValidUntil ? ` · valid until ${formatDate(e.mandateLetterValidUntil)}` : ''}`
+                    : e.mandateLetterValidUntil
+                      ? `Valid until ${formatDate(e.mandateLetterValidUntil)}`
+                      : '—'
                 }
               />
             </CardBody>

@@ -71,6 +71,8 @@ export interface EngagementSummary {
   billingModel: BillingModel | null;
   mandateLetterReference: string | null;
   mandateLetterDate: string | null;
+  /** AU-07: the letter is valid until this day (renewal reminders at 30 and 7 days). */
+  mandateLetterValidUntil: string | null;
   teamCount: number;
   version: number;
   /** Independent of lifecycle status (§17) — null until the service workflow is initialised (on 'start'). */
@@ -176,6 +178,7 @@ export interface CreateEngagementInput {
   billingModel?: BillingModel;
   mandateLetterReference?: string;
   mandateLetterDate?: string;
+  mandateLetterValidUntil?: string;
   /** Compliance: years in scope (default: financialYear). */
   years?: ComplianceYearInput[];
   streams?: Stream[];
@@ -200,6 +203,9 @@ export interface UpdateEngagementInput {
   officeCode?: string;
   plannedStartDate?: string | null;
   plannedEndDate?: string | null;
+  mandateLetterReference?: string | null;
+  mandateLetterDate?: string | null;
+  mandateLetterValidUntil?: string | null;
   version?: number;
 }
 

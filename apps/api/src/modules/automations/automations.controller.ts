@@ -10,14 +10,16 @@ import {
 } from '@nestjs/common';
 import { ApiOperation, ApiTags } from '@nestjs/swagger';
 import {
+  PERMISSION,
   addDays,
   istDayOf,
   weekStartOf,
   type ClientFollowUp,
+  type EngagementLetterRow,
   type DaySummaryView,
   type WeekSummaryView,
 } from '@hsdg/contracts';
-import { CurrentPrincipal } from '../auth/auth.decorators';
+import { CurrentPrincipal, RequirePermissions } from '../auth/auth.decorators';
 import { rlsContextFromPrincipal, type Principal } from '../auth/principal';
 import { SummaryDayQueryDto, SummaryWeekQueryDto } from './dto/automations.dto';
 import { AutomationsService } from './automations.service';
@@ -72,6 +74,18 @@ export class AutomationsController {
     @Param('id', new ParseUUIDPipe()) id: string,
   ): Promise<void> {
     return this.automations.followUpDone(rlsContextFromPrincipal(principal), id);
+  }
+
+  @Get('engagement-letters')
+  @RequirePermissions(PERMISSION.engagementRead)
+  @ApiOperation({
+    summary: 'AU-07: the engagement letter register — letters, validity and what is expiring',
+  })
+  engagementLetters(@CurrentPrincipal() principal: Principal): Promise<EngagementLetterRow[]> {
+    return this.automations.engagementLetters(
+      rlsContextFromPrincipal(principal),
+      istDayOf(new Date()),
+    );
   }
 
   private me(principal: Principal): string {

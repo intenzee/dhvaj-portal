@@ -1,14 +1,15 @@
 import type { INestApplication } from '@nestjs/common';
 import request from 'supertest';
 import { Client } from 'pg';
-import { STRICT_FIRM_CHECKS } from '@hsdg/contracts';
+import { FEATURE_FLAG, STRICT_FIRM_CHECKS, addDays } from '@hsdg/contracts';
 import { seedIdentityFixtures } from './seed.helper';
 import { createTestApp } from './create-test-app';
 import { freshClient } from './fresh-client.helper';
 import { AutomationsService } from '../src/modules/automations/automations.service';
+import { FeatureFlagsService } from '../src/common/feature-flags/feature-flags.service';
 
 /**
- * Automations AU-01, AU-02, AU-03, AU-05, AU-09 (docs/automations-plan.md).
+ * Automations AU-01 to AU-09 (docs/automations-plan.md).
  *
  * One engagement led by Partner A (Manager X its manager) with a GSTR-3B for
  * September, due 20 Oct 2026, prepared by Senior Y and not recorded.
@@ -387,6 +388,73 @@ describe('Automations (e2e)', () => {
       (n) => n.dedup_key === 'week_summary:2026-12-14',
     );
     expect(week).toHaveLength(1);
+  });
+
+  it('AU-07: the engagement letter and the KYC review are reminded at 30 and 7 days, once', async () => {
+    const pa = await as(PA);
+    const today = istToday();
+    const validUntil = addDays(today, 20);
+    const upd = await http()
+      .patch(`/api/v1/engagements/${eng}`)
+      .set(pa)
+      .send({
+        mandateLetterReference: 'EL/26/07',
+        mandateLetterDate: '2026-04-01',
+        mandateLetterValidUntil: validUntil,
+      })
+      .expect(200);
+    expect(upd.body.mandateLetterValidUntil).toBe(validUntil);
+    await su.query(
+      `INSERT INTO hsdg.client_kyc (entity_id, status, pan_verified, risk_rating,
+                                    reviewed_by_employee_id, reviewed_on, next_review_on)
+       VALUES ($1, 'complete', true, 'low', $3, '2025-01-01', $2)
+       ON CONFLICT (entity_id) DO UPDATE SET status = 'complete', pan_verified = true,
+         risk_rating = 'low', reviewed_by_employee_id = $3, reviewed_on = '2025-01-01',
+         next_review_on = $2`,
+      [client, addDays(today, 5), partnerA],
+    );
+
+    const mp = await as(MP);
+    const first = await http().post('/api/v1/notifications/scan').set(mp).expect(201);
+    expect(first.body.letterExpiring).toBeGreaterThanOrEqual(1);
+    const letters = await notes(partnerA, 'engagement_letter_expiring');
+    const mine = letters.filter((n) =>
+      n.dedup_key.startsWith(`engagement_letter_expiring:${eng}:`),
+    );
+    expect(mine).toHaveLength(1);
+    expect(mine[0]!.dedup_key).toBe(`engagement_letter_expiring:${eng}:${validUntil}:30`);
+    expect(mine[0]!.title).toBe(`Engagement letter expires in 20 days — ${clientName}`);
+
+    const office = await su.query<{ code: string }>(
+      `SELECT o.code FROM hsdg.entities e JOIN hsdg.offices o ON o.id = e.home_office_id WHERE e.id = $1`,
+      [client],
+    );
+    const kycOn = app
+      .get(FeatureFlagsService)
+      .isOnFor(FEATURE_FLAG.clientKyc, office.rows[0]?.code);
+    const kyc = (await notes(partnerA, 'kyc_expiring')).filter((n) =>
+      n.dedup_key.startsWith(`kyc_expiring:${client}:`),
+    );
+    expect(kyc).toHaveLength(kycOn ? 1 : 0);
+    if (kycOn) expect(kyc[0]!.dedup_key).toBe(`kyc_expiring:${client}:${addDays(today, 5)}:7`);
+
+    // Run again: nothing new.
+    await http().post('/api/v1/notifications/scan').set(mp).expect(201);
+    expect(
+      (await notes(partnerA, 'engagement_letter_expiring')).filter((n) =>
+        n.dedup_key.startsWith(`engagement_letter_expiring:${eng}:`),
+      ),
+    ).toHaveLength(1);
+
+    // The register lists it as expiring.
+    const reg = await http().get('/api/v1/automations/engagement-letters').set(pa).expect(200);
+    const row = reg.body.find((r: { engagementId: string }) => r.engagementId === eng);
+    expect(row).toMatchObject({
+      reference: 'EL/26/07',
+      validUntil,
+      daysLeft: 20,
+      state: 'expiring',
+    });
   });
 
   it('AU-09: the week summary in numbers', async () => {

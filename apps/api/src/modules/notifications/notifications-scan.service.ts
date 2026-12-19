@@ -14,6 +14,7 @@ import {
   UDIN_WINDOW_NUDGE_DAYS,
   type UdinDocumentKind,
   DSC_EXPIRY_NUDGE_DAYS,
+  EXPIRY_NUDGE_DAYS,
   dscExpiryBand,
 } from '@hsdg/contracts';
 import { FeatureFlagsService } from '../../common/feature-flags/feature-flags.service';
@@ -59,6 +60,8 @@ export interface ScanResult {
   udinWindowClosing: number;
   dscExpiring: number;
   dscOverdueReturn: number;
+  kycExpiring: number;
+  letterExpiring: number;
   total: number;
 }
 
@@ -197,6 +200,8 @@ export class NotificationsScanService {
         udinWindowClosing: 0,
         dscExpiring: 0,
         dscOverdueReturn: 0,
+        kycExpiring: 0,
+        letterExpiring: 0,
         total: 0,
       };
 
@@ -450,8 +455,11 @@ export class NotificationsScanService {
       await this.scanOverdueInvoices(client, ctx, result);
       await this.scanUdinWindows(client, ctx, result);
       await this.scanDsc(client, ctx, result);
+      await this.scanExpiries(client, ctx, result);
 
       result.total =
+        result.kycExpiring +
+        result.letterExpiring +
         result.udinWindowClosing +
         result.dscExpiring +
         result.dscOverdueReturn +
@@ -699,6 +707,93 @@ export class NotificationsScanService {
               }
             : { engagementId: row.engagement_id, engagementKind: row.engagement_kind },
         dedupKey: `udin_window_closing:${row.source_id}:${row.window_ends_on}`,
+      });
+    }
+  }
+
+  /**
+   * AU-07 — renewals like a DSC: a client's KYC review (next_review_on) and an
+   * engagement letter (mandate_letter_valid_until), once at 30 and once at 7
+   * days before. KYC goes to the client's partner and manager and whoever
+   * reviewed it last (where ff_client_kyc is on); a letter to the engagement's
+   * partner and manager. A new date is a new reminder.
+   */
+  private async scanExpiries(
+    client: PoolClient,
+    ctx: RlsContext,
+    result: ScanResult,
+  ): Promise<void> {
+    const today = await this.istToday(client);
+    const horizon = Math.max(...EXPIRY_NUDGE_DAYS);
+    const { rows: kyc } = await client.query<{
+      entity_id: string;
+      client: string;
+      next_review_on: string;
+      days_left: number;
+      recipients: (string | null)[];
+      office_code: string | null;
+    }>(
+      `SELECT k.entity_id, ent.legal_name AS client, k.next_review_on::text,
+              (k.next_review_on - $1::date) AS days_left,
+              ARRAY[ent.client_partner_id, ent.client_manager_id, k.reviewed_by_employee_id]::uuid[]
+                AS recipients,
+              o.code AS office_code
+         FROM hsdg.client_kyc k
+         JOIN hsdg.entities ent ON ent.id = k.entity_id
+         LEFT JOIN hsdg.offices o ON o.id = ent.home_office_id
+        WHERE ent.status = 'active'
+          AND k.next_review_on - $1::date BETWEEN 0 AND $2`,
+      [today, horizon],
+    );
+    for (const r of kyc) {
+      if (r.office_code && !this.flags.isOnFor(FEATURE_FLAG.clientKyc, r.office_code)) continue;
+      const band = dscExpiryBand(Number(r.days_left));
+      if (band === null) continue;
+      result.kycExpiring += await this.emit(client, ctx, {
+        type: NOTIFICATION_TYPE.kycExpiring,
+        recipientEmployeeIds: r.recipients,
+        title: `KYC review due ${inDays(Number(r.days_left))} — ${r.client}`,
+        body: `The KYC of ${r.client} is due for review on ${r.next_review_on}. Review it and mark it complete in the KYC register.`,
+        objectType: 'entity',
+        objectId: r.entity_id,
+        dedupKey: `kyc_expiring:${r.entity_id}:${r.next_review_on}:${band}`,
+      });
+    }
+
+    const { rows: letters } = await client.query<{
+      id: string;
+      engagement_code: string;
+      engagement_kind: EngagementKind;
+      client: string;
+      valid_until: string;
+      days_left: number;
+      reference: string | null;
+      recipients: (string | null)[];
+    }>(
+      `SELECT g.id, g.engagement_code, g.kind AS engagement_kind, ent.legal_name AS client,
+              g.mandate_letter_valid_until::text AS valid_until,
+              (g.mandate_letter_valid_until - $1::date) AS days_left,
+              g.mandate_letter_reference AS reference,
+              ARRAY[g.engagement_partner_id, g.engagement_manager_id]::uuid[] AS recipients
+         FROM hsdg.engagements g
+         JOIN hsdg.entities ent ON ent.id = g.entity_id
+        WHERE g.status IN ('accepted', 'active', 'on_hold', 'completed')
+          AND g.mandate_letter_valid_until - $1::date BETWEEN 0 AND $2`,
+      [today, horizon],
+    );
+    for (const r of letters) {
+      const band = dscExpiryBand(Number(r.days_left));
+      if (band === null) continue;
+      result.letterExpiring += await this.emit(client, ctx, {
+        type: NOTIFICATION_TYPE.letterExpiring,
+        recipientEmployeeIds: r.recipients,
+        title: `Engagement letter expires ${inDays(Number(r.days_left))} — ${r.client}`,
+        body: `The engagement letter${r.reference ? ` ${r.reference}` : ''} for ${r.engagement_code} (${r.client}) is valid until ${r.valid_until}. Renew it and update the date in the engagement letter register.`,
+        objectType: 'engagement',
+        objectId: r.id,
+        engagementId: r.id,
+        link: { engagementId: r.id, engagementKind: r.engagement_kind },
+        dedupKey: `engagement_letter_expiring:${r.id}:${r.valid_until}:${band}`,
       });
     }
   }

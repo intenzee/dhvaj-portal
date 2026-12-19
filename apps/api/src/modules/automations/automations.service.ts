@@ -4,11 +4,14 @@ import {
   NOTIFICATION_TYPE,
   SYSTEM_ROLE,
   addDays,
+  daysFrom,
   istDayOf,
   istTimeOf,
   isoWeekday,
   weekStartOf,
+  expiryState,
   type ClientFollowUp,
+  type EngagementLetterRow,
   type DaySummaryPerson,
   type DaySummaryView,
   type UnrecordedFiling,
@@ -212,6 +215,51 @@ export class AutomationsService {
       client.query<{ ok: boolean }>(`SELECT hsdg.client_follow_up_done($1) AS ok`, [id]),
     );
     if (!rows[0]?.ok) throw new NotFoundException('No open follow-up of yours with that id.');
+  }
+
+  /**
+   * AU-07 — the engagement letter register: every engagement the caller can
+   * see that is accepted or running, with its letter and validity, soonest
+   * expiry first and missing dates flagged.
+   */
+  async engagementLetters(ctx: RlsContext, today: string): Promise<EngagementLetterRow[]> {
+    const { rows } = await this.db.withRlsContext(ctx, (client) =>
+      client.query<{
+        id: string;
+        engagement_code: string;
+        engagement_name: string | null;
+        client: string;
+        partner_name: string | null;
+        reference: string | null;
+        letter_date: string | null;
+        valid_until: string | null;
+        version: number;
+      }>(
+        `SELECT g.id, g.engagement_code, g.period_label AS engagement_name, ent.legal_name AS client,
+                p.full_name AS partner_name, g.mandate_letter_reference AS reference,
+                g.mandate_letter_date::text AS letter_date,
+                g.mandate_letter_valid_until::text AS valid_until, g.version
+           FROM hsdg.engagements g
+           JOIN hsdg.entities ent ON ent.id = g.entity_id
+           LEFT JOIN hsdg.employees p ON p.id = g.engagement_partner_id
+          WHERE g.status IN ('accepted', 'active', 'on_hold', 'completed')
+          ORDER BY g.mandate_letter_valid_until NULLS LAST, ent.legal_name, g.engagement_code
+          LIMIT 2000`,
+      ),
+    );
+    return rows.map((r) => ({
+      engagementId: r.id,
+      engagementCode: r.engagement_code,
+      engagementName: r.engagement_name,
+      client: r.client,
+      partnerName: r.partner_name,
+      reference: r.reference,
+      letterDate: r.letter_date,
+      validUntil: r.valid_until,
+      daysLeft: r.valid_until ? daysFrom(today, r.valid_until) : null,
+      state: expiryState(r.valid_until, today),
+      version: r.version,
+    }));
   }
 
   async weekSummary(ctx: RlsContext, me: string, from: string): Promise<WeekSummaryView> {

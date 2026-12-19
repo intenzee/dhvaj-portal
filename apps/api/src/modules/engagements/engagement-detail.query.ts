@@ -113,6 +113,7 @@ export const ENGAGEMENT_BASE = `
          eng.accepted_at, eng.version,
          eng.engagement_type, eng.priority, eng.confidentiality, eng.currency,
          eng.billing_model, eng.mandate_letter_reference, eng.mandate_letter_date::text,
+         eng.mandate_letter_valid_until::text,
          eng.current_workflow_state_id, ws.slug AS workflow_state_slug, ws.name AS workflow_state_name,
          ws.sequence AS workflow_state_sequence, ws.is_initial AS workflow_state_is_initial,
          ws.is_terminal AS workflow_state_is_terminal,
@@ -195,6 +196,7 @@ export interface EngagementRow {
   billing_model: BillingModel | null;
   mandate_letter_reference: string | null;
   mandate_letter_date: string | null;
+  mandate_letter_valid_until: string | null;
   current_workflow_state_id: string | null;
   workflow_state_slug: string | null;
   workflow_state_name: string | null;
@@ -261,6 +263,7 @@ export function mapEngagement(
     billingModel: row.billing_model,
     mandateLetterReference: row.mandate_letter_reference,
     mandateLetterDate: row.mandate_letter_date,
+    mandateLetterValidUntil: row.mandate_letter_valid_until,
     teamCount: Number(row.team_count),
     version: row.version,
     currentWorkflowState: row.current_workflow_state_id

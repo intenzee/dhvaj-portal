@@ -6,6 +6,7 @@ import {
   IsOptional,
   IsString,
   IsUUID,
+  MaxLength,
   Min,
   ValidateIf,
 } from 'class-validator';
@@ -38,6 +39,28 @@ export class UpdateEngagementDto {
   @ValidateIf((_o, v) => v !== null)
   @IsDateString()
   plannedEndDate?: string | null;
+
+  @ApiPropertyOptional({ nullable: true, description: 'Engagement (mandate) letter reference.' })
+  @IsOptional()
+  @ValidateIf((_o, v) => v !== null)
+  @IsString()
+  @MaxLength(200)
+  mandateLetterReference?: string | null;
+
+  @ApiPropertyOptional({ nullable: true })
+  @IsOptional()
+  @ValidateIf((_o, v) => v !== null)
+  @IsDateString()
+  mandateLetterDate?: string | null;
+
+  @ApiPropertyOptional({
+    nullable: true,
+    description: 'AU-07: valid until — renewal reminders at 30 and 7 days.',
+  })
+  @IsOptional()
+  @ValidateIf((_o, v) => v !== null)
+  @IsDateString()
+  mandateLetterValidUntil?: string | null;
 
   @ApiPropertyOptional({
     description: 'Expected version for optimistic concurrency (stale ⇒ 409).',

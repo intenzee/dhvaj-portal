@@ -76,6 +76,7 @@ function LegacyNewEngagement(): JSX.Element {
   const [billingModel, setBillingModel] = useState('');
   const [mandateRef, setMandateRef] = useState('');
   const [mandateDate, setMandateDate] = useState('');
+  const [mandateValidUntil, setMandateValidUntil] = useState('');
 
   // Step 3 — services
   const [primaryService, setPrimaryService] = useState('');
@@ -104,6 +105,7 @@ function LegacyNewEngagement(): JSX.Element {
           billingModel: billingModel || undefined,
           mandateLetterReference: mandateRef.trim() || undefined,
           mandateLetterDate: mandateDate || undefined,
+          mandateLetterValidUntil: mandateValidUntil || undefined,
         },
       });
       // Additional services & covered entities, best-effort in sequence.
@@ -293,7 +295,7 @@ function LegacyNewEngagement(): JSX.Element {
                   />
                 </Field>
               </div>
-              <div className="grid grid-cols-2 gap-4">
+              <div className="grid grid-cols-3 gap-4">
                 <Field label="Mandate letter ref" hint="Engagement-letter reference (optional)">
                   <Input value={mandateRef} onChange={(e) => setMandateRef(e.target.value)} />
                 </Field>
@@ -302,6 +304,13 @@ function LegacyNewEngagement(): JSX.Element {
                     type="date"
                     value={mandateDate}
                     onChange={(e) => setMandateDate(e.target.value)}
+                  />
+                </Field>
+                <Field label="Letter valid until" hint="You'll be reminded 30 and 7 days before">
+                  <Input
+                    type="date"
+                    value={mandateValidUntil}
+                    onChange={(e) => setMandateValidUntil(e.target.value)}
                   />
                 </Field>
               </div>

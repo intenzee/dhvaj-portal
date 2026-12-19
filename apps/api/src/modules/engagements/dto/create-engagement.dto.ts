@@ -154,6 +154,14 @@ export class CreateEngagementDto {
   @IsDateString()
   mandateLetterDate?: string;
 
+  @ApiPropertyOptional({
+    example: '2027-03-31',
+    description: 'AU-07: the letter is valid until — renewal reminders at 30 and 7 days.',
+  })
+  @IsOptional()
+  @IsDateString()
+  mandateLetterValidUntil?: string;
+
   // ── Compliance (spec Change 1, step 4) ─────────────────────────────────
   @ApiPropertyOptional({
     type: [ComplianceYearDto],

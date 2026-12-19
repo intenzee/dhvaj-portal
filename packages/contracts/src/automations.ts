@@ -183,3 +183,35 @@ export interface ClientFollowUpHistory {
   doneAt: string | null;
   doneReason: 'data_received' | 'reminded' | 'called' | null;
 }
+
+// ── AU-07: KYC and engagement-letter expiry ─────────────────────────────────
+
+/** Where a dated renewal stands: no date, past it, within 30 days, or fine. */
+export type ExpiryState = 'missing' | 'expired' | 'expiring' | 'ok';
+
+/** The days before a renewal date the reminders go out (as for a DSC). */
+export const EXPIRY_NUDGE_DAYS = [30, 7] as const;
+
+/** The state of a renewal date on `today`. Pure — tested. */
+export function expiryState(date: string | null, today: string): ExpiryState {
+  if (!date) return 'missing';
+  const left = daysFrom(today, date);
+  if (left < 0) return 'expired';
+  if (left <= EXPIRY_NUDGE_DAYS[0]) return 'expiring';
+  return 'ok';
+}
+
+/** GET /automations/engagement-letters — one open engagement's letter. */
+export interface EngagementLetterRow {
+  engagementId: string;
+  engagementCode: string;
+  engagementName: string | null;
+  client: string;
+  partnerName: string | null;
+  reference: string | null;
+  letterDate: string | null;
+  validUntil: string | null;
+  daysLeft: number | null;
+  state: ExpiryState;
+  version: number;
+}

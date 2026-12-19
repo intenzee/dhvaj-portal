@@ -300,10 +300,10 @@ export class EngagementsService {
             engagement_partner_id, engagement_manager_id, status,
             predecessor_engagement_id, planned_start_date, planned_end_date, accepted_at,
             engagement_type, priority, confidentiality, currency, billing_model,
-            mandate_letter_reference, mandate_letter_date, kind, id)
+            mandate_letter_reference, mandate_letter_date, kind, id, mandate_letter_valid_until)
          VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,
             COALESCE($13,'recurring_compliance'),COALESCE($14,'normal'),
-            COALESCE($15,'normal'),COALESCE($16,'INR'),$17,$18,$19,$20,$21)`,
+            COALESCE($15,'normal'),COALESCE($16,'INR'),$17,$18,$19,$20,$21,$22)`,
         [
           input.entityId,
           plan.serviceId,
@@ -326,6 +326,7 @@ export class EngagementsService {
           input.mandateLetterDate ?? null,
           plan.kind,
           id,
+          input.mandateLetterValidUntil ?? null,
         ],
       );
     } catch (err) {
@@ -434,6 +435,12 @@ export class EngagementsService {
       }
       if (input.plannedStartDate !== undefined) set('planned_start_date', input.plannedStartDate);
       if (input.plannedEndDate !== undefined) set('planned_end_date', input.plannedEndDate);
+      if (input.mandateLetterReference !== undefined)
+        set('mandate_letter_reference', input.mandateLetterReference?.trim() || null);
+      if (input.mandateLetterDate !== undefined)
+        set('mandate_letter_date', input.mandateLetterDate);
+      if (input.mandateLetterValidUntil !== undefined)
+        set('mandate_letter_valid_until', input.mandateLetterValidUntil);
       if (sets.length === 0) return before;
 
       await this.versionedUpdate(client, id, sets, params, input.version);

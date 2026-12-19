@@ -97,6 +97,7 @@ export interface EngagementDetail extends EngagementRow {
   billingModel: BillingModel | null;
   mandateLetterReference: string | null;
   mandateLetterDate: string | null;
+  mandateLetterValidUntil?: string | null;
 }
 
 export interface MyTask {

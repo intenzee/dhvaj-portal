@@ -44,6 +44,7 @@ function ctx(overrides: Partial<LifecycleGuardContext> = {}): LifecycleGuardCont
       billingModel: null,
       mandateLetterReference: null,
       mandateLetterDate: null,
+      mandateLetterValidUntil: null,
       teamCount: 0,
       version: 1,
       currentWorkflowState: null,

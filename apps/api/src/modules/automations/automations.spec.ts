@@ -1,4 +1,5 @@
 import {
+  expiryState,
   followUpStepFor,
   lateFiling,
   recordingDelay,
@@ -230,5 +231,15 @@ describe('AU-06 client follow-ups', () => {
     expect(followUpText({ ...base, step: 'call', contactName: null, phone: null }).body).toContain(
       'No phone number on file',
     );
+  });
+});
+
+describe('AU-07 expiryState', () => {
+  it('reads a renewal date against today', () => {
+    expect(expiryState(null, '2026-12-20')).toBe('missing');
+    expect(expiryState('2026-12-19', '2026-12-20')).toBe('expired');
+    expect(expiryState('2026-12-20', '2026-12-20')).toBe('expiring');
+    expect(expiryState('2027-01-19', '2026-12-20')).toBe('expiring');
+    expect(expiryState('2027-01-20', '2026-12-20')).toBe('ok');
   });
 });
