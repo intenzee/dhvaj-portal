@@ -270,7 +270,7 @@ describe('Filing runs page', () => {
     const toSend = screen.getByRole('region', { name: 'Reminders to send' });
     expect(
       within(toSend).getByRole('link', { name: 'Open WhatsApp for Client 1' }),
-    ).toHaveAttribute('href', 'https://wa.me/919876543210?text=Please');
+    ).toHaveAttribute('href', 'https://web.whatsapp.com/send?phone=919876543210&text=Please');
     expect(
       within(toSend).getByRole('button', { name: 'Copy text for Client 1' }),
     ).toBeInTheDocument();

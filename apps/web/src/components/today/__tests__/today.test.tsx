@@ -273,7 +273,7 @@ describe('Today page (WF-201)', () => {
     fireEvent.click(await within(waiting).findByRole('button', { name: 'Remind on WhatsApp' }));
     expect(await screen.findByRole('link', { name: /Open WhatsApp/ })).toHaveAttribute(
       'href',
-      'https://wa.me/919876543210?text=Please',
+      'https://web.whatsapp.com/send?phone=919876543210&text=Please',
     );
     expect(apiFetch).toHaveBeenCalledWith('/compliance-instances/i9/client-chase/remind', {
       method: 'POST',
