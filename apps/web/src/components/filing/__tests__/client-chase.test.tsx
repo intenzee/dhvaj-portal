@@ -8,6 +8,7 @@ import type {
 import {
   ClientChase,
   fallbackNote,
+  followUpLine,
   offersWhatsapp,
   reminderButtonLabel,
   reminderLine,
@@ -294,5 +295,26 @@ describe('client chase', () => {
     flagOn = false;
     renderIt(inst());
     expect(apiFetch).not.toHaveBeenCalled();
+  });
+
+  it('AU-06: lists each follow-up step in the chase history', () => {
+    expect(
+      followUpLine({
+        step: 'whatsapp',
+        raisedAt: '2026-12-21T05:00:00.000Z',
+        assigneeName: 'Senior Y',
+        doneAt: null,
+        doneReason: null,
+      }),
+    ).toBe('WhatsApp reminder for Senior Y · raised 21 Dec 2026 · open');
+    expect(
+      followUpLine({
+        step: 'call',
+        raisedAt: '2026-12-22T05:00:00.000Z',
+        assigneeName: null,
+        doneAt: '2026-12-22T06:00:00.000Z',
+        doneReason: 'data_received',
+      }),
+    ).toBe('Call the client for — · raised 22 Dec 2026 · data received');
   });
 });

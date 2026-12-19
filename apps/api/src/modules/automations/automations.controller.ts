@@ -1,9 +1,19 @@
-import { BadRequestException, Controller, Get, Query } from '@nestjs/common';
+import {
+  BadRequestException,
+  Controller,
+  Get,
+  HttpCode,
+  Param,
+  ParseUUIDPipe,
+  Post,
+  Query,
+} from '@nestjs/common';
 import { ApiOperation, ApiTags } from '@nestjs/swagger';
 import {
   addDays,
   istDayOf,
   weekStartOf,
+  type ClientFollowUp,
   type DaySummaryView,
   type WeekSummaryView,
 } from '@hsdg/contracts';
@@ -44,6 +54,24 @@ export class AutomationsController {
     const me = this.me(principal);
     const from = q.from ?? addDays(weekStartOf(istDayOf(new Date())), -7);
     return this.automations.weekSummary(rlsContextFromPrincipal(principal), me, weekStartOf(from));
+  }
+
+  @Get('follow-ups')
+  @ApiOperation({
+    summary: 'AU-06: your open client follow-ups (WhatsApp at day 3, call at day 5)',
+  })
+  followUps(@CurrentPrincipal() principal: Principal): Promise<ClientFollowUp[]> {
+    return this.automations.myFollowUps(rlsContextFromPrincipal(principal));
+  }
+
+  @Post('follow-ups/:id/done')
+  @HttpCode(204)
+  @ApiOperation({ summary: 'AU-06: mark your follow-up done (called / reminded)' })
+  followUpDone(
+    @CurrentPrincipal() principal: Principal,
+    @Param('id', new ParseUUIDPipe()) id: string,
+  ): Promise<void> {
+    return this.automations.followUpDone(rlsContextFromPrincipal(principal), id);
   }
 
   private me(principal: Principal): string {

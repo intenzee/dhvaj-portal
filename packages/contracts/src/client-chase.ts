@@ -1,3 +1,4 @@
+import type { ClientFollowUpHistory } from './automations';
 /**
  * Staff Workflow WF-302 — client chasing on the filing: what the filing is
  * waiting on from the client, and a reminder by the firm's channel: e-mail,
@@ -38,6 +39,8 @@ export interface ClientChase {
   reminderText: string;
   /** The filing's chase history, newest first (the last few): who reminded the client, when and how. */
   reminders: ClientReminderEntry[];
+  /** AU-06: the follow-ups raised while waiting (WhatsApp at day 3, a call at day 5), newest first. */
+  followUps?: ClientFollowUpHistory[];
 }
 
 /** One reminder sent to the client about a filing (PS-001). */

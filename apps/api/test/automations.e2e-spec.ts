@@ -203,6 +203,100 @@ describe('Automations (e2e)', () => {
     expect(boss[0]!.title).toContain(clientName);
   });
 
+  it('AU-04: a teammate adds the client’s WhatsApp number from the pop-up, once', async () => {
+    const sy = await as(SY);
+    await http()
+      .put(`/api/v1/entities/${client}/whatsapp-number`)
+      .set(sy)
+      .send({ phone: '12' })
+      .expect(400);
+    const res = await http()
+      .put(`/api/v1/entities/${client}/whatsapp-number`)
+      .set(sy)
+      .send({ phone: '98100 00001' })
+      .expect(200);
+    expect(res.body).toEqual({ entityId: client, phone: '919810000001' });
+    await http()
+      .put(`/api/v1/entities/${client}/whatsapp-number`)
+      .set(sy)
+      .send({ phone: '+91 98100-00001' })
+      .expect(200);
+    const rows = await su.query<{ n: string }>(
+      `SELECT count(*) AS n FROM hsdg.entity_contacts WHERE entity_id = $1 AND phone = '+919810000001'`,
+      [client],
+    );
+    expect(Number(rows.rows[0]!.n)).toBe(1);
+    // Another office's partner, not on the client's team, cannot.
+    const other = await http()
+      .put(`/api/v1/entities/${client}/whatsapp-number`)
+      .set(await as(PB))
+      .send({ phone: '98100 00002' });
+    expect([403, 404]).toContain(other.status);
+    // The chase now offers WhatsApp, and a reminder carries the client for the pop-up.
+    const chase = await http()
+      .get(`/api/v1/compliance-instances/${inst}/client-chase`)
+      .set(sy)
+      .expect(200);
+    expect(chase.body.canWhatsapp).toBe(true);
+    const audit = await su.query(
+      `SELECT 1 FROM hsdg.audit_events WHERE object_id = $1::text AND action = 'entity.whatsapp_number_set'`,
+      [client],
+    );
+    expect(audit.rowCount).toBeGreaterThan(0);
+  });
+
+  it('AU-06: waiting on the client — WhatsApp at day 3, a call at day 5, closed when it arrives', async () => {
+    const dep = await su.query<{ id: string }>(
+      `INSERT INTO hsdg.client_dependencies
+         (engagement_id, requested_info, responsible_employee_id, request_date, status, compliance_instance_id)
+       VALUES ($1, 'Bank statement', $2, '2026-12-17', 'pending', $3) RETURNING id`,
+      [eng, article, inst],
+    );
+    // 21 Dec is day 4: the WhatsApp step, once.
+    expect((await automations.run(new Date('2026-12-21T05:10:00Z'))).followUps).toBe(1);
+    expect((await automations.run(new Date('2026-12-21T05:20:00Z'))).followUps).toBe(0);
+    let mine = (await notes(article, 'client_follow_up')).map((n) => n.title);
+    expect(mine).toEqual([`Send a WhatsApp reminder to ${clientName}`]);
+    // 22 Dec is day 5: the call, with the number added in AU-04.
+    await automations.run(new Date('2026-12-22T05:00:00Z'));
+    mine = (await notes(article, 'client_follow_up')).map((n) => n.title);
+    expect(mine[1]).toBe(`Call ${clientName} — ${clientName}, +919810000001`);
+
+    const sy = await as(SY);
+    const open = await http().get('/api/v1/automations/follow-ups').set(sy).expect(200);
+    expect(open.body.map((f: { step: string }) => f.step).sort()).toEqual(['call', 'whatsapp']);
+    const call = open.body.find((f: { step: string }) => f.step === 'call');
+    expect(call).toMatchObject({
+      instanceId: inst,
+      waitingSince: '2026-12-17',
+      waitingOn: 'Bank statement',
+    });
+    // Someone else cannot close it; the assignee can.
+    await http()
+      .post(`/api/v1/automations/follow-ups/${call.id}/done`)
+      .set(await as(MX))
+      .expect(404);
+    await http().post(`/api/v1/automations/follow-ups/${call.id}/done`).set(sy).expect(204);
+
+    // The data arrives: the WhatsApp step closes and nothing more is raised.
+    await su.query(
+      `UPDATE hsdg.client_dependencies SET status = 'received', received_date = '2026-12-22' WHERE id = $1`,
+      [dep.rows[0]!.id],
+    );
+    expect((await automations.run(new Date('2026-12-22T05:30:00Z'))).followUps).toBe(0);
+    expect((await http().get('/api/v1/automations/follow-ups').set(sy).expect(200)).body).toEqual(
+      [],
+    );
+    const chase = await su.query<{ step: string; done_reason: string }>(
+      `SELECT step, done_reason FROM hsdg.client_chase_steps WHERE compliance_instance_id = $1 ORDER BY step`,
+      [inst],
+    );
+    expect(chase.rows).toEqual([
+      { step: 'call', done_reason: 'called' },
+      { step: 'whatsapp', done_reason: 'data_received' },
+    ]);
+  });
+
   it('AU-02: recorded today as filed on 25 Oct, it is 5 days late by the filed date', async () => {
     const res = await http()
       .post(`/api/v1/compliance-instances/${inst}/lodge`)
@@ -293,48 +387,6 @@ describe('Automations (e2e)', () => {
       (n) => n.dedup_key === 'week_summary:2026-12-14',
     );
     expect(week).toHaveLength(1);
-  });
-
-  it('AU-04: a teammate adds the client’s WhatsApp number from the pop-up, once', async () => {
-    const sy = await as(SY);
-    await http()
-      .put(`/api/v1/entities/${client}/whatsapp-number`)
-      .set(sy)
-      .send({ phone: '12' })
-      .expect(400);
-    const res = await http()
-      .put(`/api/v1/entities/${client}/whatsapp-number`)
-      .set(sy)
-      .send({ phone: '98100 00001' })
-      .expect(200);
-    expect(res.body).toEqual({ entityId: client, phone: '919810000001' });
-    await http()
-      .put(`/api/v1/entities/${client}/whatsapp-number`)
-      .set(sy)
-      .send({ phone: '+91 98100-00001' })
-      .expect(200);
-    const rows = await su.query<{ n: string }>(
-      `SELECT count(*) AS n FROM hsdg.entity_contacts WHERE entity_id = $1 AND phone = '+919810000001'`,
-      [client],
-    );
-    expect(Number(rows.rows[0]!.n)).toBe(1);
-    // Another office's partner, not on the client's team, cannot.
-    const other = await http()
-      .put(`/api/v1/entities/${client}/whatsapp-number`)
-      .set(await as(PB))
-      .send({ phone: '98100 00002' });
-    expect([403, 404]).toContain(other.status);
-    // The chase now offers WhatsApp, and a reminder carries the client for the pop-up.
-    const chase = await http()
-      .get(`/api/v1/compliance-instances/${inst}/client-chase`)
-      .set(sy)
-      .expect(200);
-    expect(chase.body.canWhatsapp).toBe(true);
-    const audit = await su.query(
-      `SELECT 1 FROM hsdg.audit_events WHERE object_id = $1::text AND action = 'entity.whatsapp_number_set'`,
-      [client],
-    );
-    expect(audit.rowCount).toBeGreaterThan(0);
   });
 
   it('AU-09: the week summary in numbers', async () => {

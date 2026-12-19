@@ -8,6 +8,7 @@ import {
   istTimeOf,
   isoWeekday,
   weekStartOf,
+  type ClientFollowUp,
   type DaySummaryPerson,
   type DaySummaryView,
   type UnrecordedFiling,
@@ -18,7 +19,13 @@ import { DatabaseService } from '../../database/database.service';
 import type { RlsContext } from '../../database/rls-context';
 import { NotificationsService } from '../notifications/notifications.service';
 import { loadSettings } from '../timesheet/timesheet.repo';
-import { daySummaryText, filingLabel, readinessGaps, weekSummaryText } from './automations';
+import {
+  daySummaryText,
+  filingLabel,
+  followUpText,
+  readinessGaps,
+  weekSummaryText,
+} from './automations';
 
 const SYSTEM: RlsContext = { userId: '', role: SYSTEM_ROLE, officeId: '' };
 
@@ -82,6 +89,38 @@ export interface AutomationsRunResult {
   unrecordedEscalations: number;
   notReady: number;
   weekSummaries: number;
+  followUps: number;
+}
+
+interface FollowUpRow {
+  step_id: string;
+  step: 'whatsapp' | 'call';
+  instance_id: string;
+  engagement_id: string;
+  assignee_id: string | null;
+  client: string;
+  form: string;
+  period_key: string | null;
+  anchor_date: string;
+  waiting_on: string | null;
+  contact_name: string | null;
+  phone: string | null;
+}
+
+interface MyFollowUpRow {
+  id: string;
+  step: 'whatsapp' | 'call';
+  instance_id: string;
+  engagement_id: string;
+  entity_id: string;
+  client: string;
+  form: string;
+  period_key: string | null;
+  anchor_date: string;
+  raised_at: Date;
+  waiting_on: string | null;
+  contact_name: string | null;
+  phone: string | null;
 }
 
 const personOf = (r: DayRow): DaySummaryPerson => ({
@@ -145,6 +184,36 @@ export class AutomationsService {
     return guard(() => this.db.withRlsContext(ctx, (client) => this.dayOf(client, me, day)));
   }
 
+  /** AU-06: the caller's open client follow-ups, for My Work. */
+  async myFollowUps(ctx: RlsContext): Promise<ClientFollowUp[]> {
+    const { rows } = await this.db.withRlsContext(ctx, (client) =>
+      client.query<MyFollowUpRow>(`SELECT * FROM hsdg.my_client_follow_ups()`),
+    );
+    return rows.map((r) => ({
+      id: r.id,
+      step: r.step,
+      instanceId: r.instance_id,
+      engagementId: r.engagement_id,
+      entityId: r.entity_id,
+      client: r.client,
+      form: r.form,
+      periodKey: r.period_key,
+      waitingSince: String(r.anchor_date).slice(0, 10),
+      raisedAt: r.raised_at.toISOString(),
+      waitingOn: r.waiting_on,
+      contactName: r.contact_name,
+      phone: r.phone,
+    }));
+  }
+
+  /** AU-06: "Called" / "Reminded" — the assignee closes their own follow-up. */
+  async followUpDone(ctx: RlsContext, id: string): Promise<void> {
+    const { rows } = await this.db.withRlsContext(ctx, (client) =>
+      client.query<{ ok: boolean }>(`SELECT hsdg.client_follow_up_done($1) AS ok`, [id]),
+    );
+    if (!rows[0]?.ok) throw new NotFoundException('No open follow-up of yours with that id.');
+  }
+
   async weekSummary(ctx: RlsContext, me: string, from: string): Promise<WeekSummaryView> {
     return guard(() => this.db.withRlsContext(ctx, (client) => this.weekOf(client, me, from)));
   }
@@ -191,6 +260,7 @@ export class AutomationsService {
       unrecordedEscalations: 0,
       notReady: 0,
       weekSummaries: 0,
+      followUps: 0,
     };
     await this.db.withRlsContext(SYSTEM, async (client) => {
       const working = await this.isWorkingDay(client, today);
@@ -208,6 +278,9 @@ export class AutomationsService {
         const n = await this.unrecorded(client, today, recipients);
         result.unrecordedNudges = n.nudges;
         result.unrecordedEscalations = n.escalations;
+      }
+      if (working && t >= UNRECORDED_NUDGE_AT) {
+        result.followUps = await this.followUps(client, today);
       }
       // AU-03: with the timesheet's end-of-day reminder (18:30 by default).
       if (working && t >= settings.reminders.dailyAt) {
@@ -326,6 +399,39 @@ export class AutomationsService {
       });
     }
     return { nudges, escalations };
+  }
+
+  /** AU-06: WhatsApp at day 3, a call at day 5 — to whoever is chasing the client. */
+  private async followUps(client: PoolClient, today: string): Promise<number> {
+    const { rows } = await client.query<FollowUpRow>(
+      `SELECT * FROM hsdg.client_chase_scan($1::date)`,
+      [today],
+    );
+    let sent = 0;
+    for (const r of rows) {
+      if (!r.assignee_id) continue;
+      const text = followUpText({
+        step: r.step,
+        client: r.client,
+        what: filingLabel({ form: r.form, periodKey: r.period_key, client: r.client }),
+        waitingSince: dmy(String(r.anchor_date)),
+        waitingOn: r.waiting_on,
+        contactName: r.contact_name,
+        phone: r.phone,
+      });
+      sent += await this.notifications.emitWith(client, SYSTEM, {
+        type: NOTIFICATION_TYPE.clientFollowUp,
+        recipientEmployeeIds: [r.assignee_id],
+        title: text.title,
+        body: text.body,
+        objectType: 'compliance_instance',
+        objectId: r.instance_id,
+        engagementId: r.engagement_id,
+        dedupKey: `client_follow_up:${r.step_id}`,
+        sweep: true,
+      });
+    }
+    return sent;
   }
 
   /** AU-05: 7 and 2 days before a due date, what is still missing — to the preparer and manager. */

@@ -135,3 +135,51 @@ export function recordingDelay(
 
 /** A filing recorded more than this many days after it was filed counts as recorded late. */
 export const RECORDED_LATE_DAYS = 3;
+
+// ── AU-06: client reminders that escalate ──────────────────────────────────
+
+/** A follow-up step on a filing waiting on the client. */
+export type ClientFollowUpStep = 'whatsapp' | 'call';
+
+/** Days after the first request: WhatsApp at 3, a call at 5. */
+export const FOLLOW_UP_WHATSAPP_DAYS = 3;
+export const FOLLOW_UP_CALL_DAYS = 5;
+
+/**
+ * The step a chase is due for, `requestDate` being its first open request:
+ * none before day 3, WhatsApp on days 3–4, a call from day 5. Pure — tested;
+ * `hsdg.client_chase_scan` works the same.
+ */
+export function followUpStepFor(requestDate: string, today: string): ClientFollowUpStep | null {
+  const d = daysFrom(requestDate, today);
+  if (d >= FOLLOW_UP_CALL_DAYS) return 'call';
+  if (d >= FOLLOW_UP_WHATSAPP_DAYS) return 'whatsapp';
+  return null;
+}
+
+/** GET /automations/follow-ups — one of the caller's open follow-ups (My Work). */
+export interface ClientFollowUp {
+  id: string;
+  step: ClientFollowUpStep;
+  instanceId: string;
+  engagementId: string;
+  entityId: string;
+  client: string;
+  form: string;
+  periodKey: string | null;
+  /** The first open request's date. */
+  waitingSince: string;
+  raisedAt: string;
+  waitingOn: string | null;
+  contactName: string | null;
+  phone: string | null;
+}
+
+/** A step in a filing's chase history. */
+export interface ClientFollowUpHistory {
+  step: ClientFollowUpStep;
+  raisedAt: string;
+  assigneeName: string | null;
+  doneAt: string | null;
+  doneReason: 'data_received' | 'reminded' | 'called' | null;
+}

@@ -1,10 +1,18 @@
 import {
+  followUpStepFor,
   lateFiling,
   recordingDelay,
   type DaySummaryPerson,
   type WeekSummary,
 } from '@hsdg/contracts';
-import { dayLine, daySummaryText, didWork, readinessGaps, weekSummaryText } from './automations';
+import {
+  dayLine,
+  daySummaryText,
+  didWork,
+  followUpText,
+  readinessGaps,
+  weekSummaryText,
+} from './automations';
 
 const person = (over: Partial<DaySummaryPerson> = {}): DaySummaryPerson => ({
   employeeId: 'e1',
@@ -192,5 +200,35 @@ describe('AU-05 readinessGaps', () => {
         dataPending: false,
       }),
     ).toEqual([]);
+  });
+});
+
+describe('AU-06 client follow-ups', () => {
+  it('waits 3 days for WhatsApp and 5 for a call', () => {
+    expect(followUpStepFor('2026-12-17', '2026-12-17')).toBeNull();
+    expect(followUpStepFor('2026-12-17', '2026-12-19')).toBeNull();
+    expect(followUpStepFor('2026-12-17', '2026-12-20')).toBe('whatsapp');
+    expect(followUpStepFor('2026-12-17', '2026-12-21')).toBe('whatsapp');
+    expect(followUpStepFor('2026-12-17', '2026-12-22')).toBe('call');
+    expect(followUpStepFor('2026-11-30', '2026-12-22')).toBe('call');
+  });
+
+  it('asks for a WhatsApp reminder, then a call with the number', () => {
+    const base = {
+      client: 'Bharat Traders',
+      what: 'GSTR-3B Sep 2026 · Bharat Traders',
+      waitingSince: '17/12/2026',
+      waitingOn: 'Bank statement',
+      contactName: 'Ramesh Gupta',
+      phone: '+919810000001',
+    };
+    const wa = followUpText({ ...base, step: 'whatsapp' });
+    expect(wa.title).toBe('Send a WhatsApp reminder to Bharat Traders');
+    expect(wa.body).toContain('waiting since 17/12/2026 for Bank statement');
+    const call = followUpText({ ...base, step: 'call' });
+    expect(call.title).toBe('Call Bharat Traders — Ramesh Gupta, +919810000001');
+    expect(followUpText({ ...base, step: 'call', contactName: null, phone: null }).body).toContain(
+      'No phone number on file',
+    );
   });
 });

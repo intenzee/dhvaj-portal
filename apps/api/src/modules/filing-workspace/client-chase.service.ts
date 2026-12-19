@@ -14,6 +14,7 @@ import {
   whatsappUrl,
   type ClientChase,
   type ClientChaseItem,
+  type ClientFollowUpHistory,
   type ClientReminderChannel,
   type ClientReminderResult,
   type FilingRunRemindResult,
@@ -152,6 +153,21 @@ export class ClientChaseService {
           LIMIT ${CHASE_HISTORY_LIMIT}`,
         [id],
       );
+      const { rows: steps } = await client.query<{
+        step: ClientFollowUpHistory['step'];
+        raised_at: Date;
+        assignee_name: string | null;
+        done_at: Date | null;
+        done_reason: ClientFollowUpHistory['doneReason'];
+      }>(
+        `SELECT s.step, s.raised_at, e.full_name AS assignee_name, s.done_at, s.done_reason
+           FROM hsdg.client_chase_steps s
+           LEFT JOIN hsdg.employees e ON e.id = s.assignee_employee_id
+          WHERE s.compliance_instance_id = $1
+          ORDER BY s.raised_at DESC
+          LIMIT ${CHASE_HISTORY_LIMIT}`,
+        [id],
+      );
       return {
         instanceId: id,
         waitingOn,
@@ -166,6 +182,13 @@ export class ClientChaseService {
           sentAt: r.sent_at.toISOString(),
           channel: r.channel,
           sentByName: r.sent_by_name,
+        })),
+        followUps: steps.map((f) => ({
+          step: f.step,
+          raisedAt: f.raised_at.toISOString(),
+          assigneeName: f.assignee_name,
+          doneAt: f.done_at ? f.done_at.toISOString() : null,
+          doneReason: f.done_reason,
         })),
       };
     });

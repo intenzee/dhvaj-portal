@@ -37,6 +37,7 @@ import { noticeColumns, noticeHref } from '@/components/notices/notice-bits';
 import { fetchNotices, noticesKey } from '@/lib/notices-api';
 import { DEFAULT_NOTICE_FILTERS, noticeListPath } from '@/lib/notices';
 import { ArticleWork } from '@/components/my-work/article-work';
+import { ClientFollowUps } from '@/components/my-work/client-follow-ups';
 import { MySets } from '@/components/my-work/my-sets';
 import { canSeeProgress } from '@/components/progress/progress-screen';
 
@@ -370,6 +371,7 @@ function MyWorkInner(): JSX.Element {
           )}
         </>
       )}
+      {tab === 'client-dependencies' && <ClientFollowUps />}
       {tab === 'client-dependencies' && (
         <Card className="p-0">
           {deps.isLoading && (

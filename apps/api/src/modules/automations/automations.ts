@@ -120,3 +120,29 @@ export function readinessGaps(f: {
   }
   return gaps;
 }
+
+/**
+ * AU-06 — the follow-up message: "Send a WhatsApp reminder to <client>" at day
+ * 3, "Call <client>" with the contact's number at day 5. Pure — tested.
+ */
+export function followUpText(f: {
+  step: 'whatsapp' | 'call';
+  client: string;
+  what: string;
+  waitingSince: string;
+  waitingOn: string | null;
+  contactName: string | null;
+  phone: string | null;
+}): { title: string; body: string } {
+  const waiting = `${f.what} — waiting since ${f.waitingSince}${f.waitingOn ? ` for ${f.waitingOn}` : ''}.`;
+  if (f.step === 'whatsapp')
+    return {
+      title: `Send a WhatsApp reminder to ${f.client}`,
+      body: `${waiting} Open My Work → Client Dependencies to send it from your WhatsApp.`,
+    };
+  const who = [f.contactName, f.phone].filter(Boolean).join(', ');
+  return {
+    title: `Call ${f.client}${who ? ` — ${who}` : ''}`,
+    body: `${waiting}${who ? '' : ' No phone number on file — add one on the client.'} Mark it called in My Work.`,
+  };
+}

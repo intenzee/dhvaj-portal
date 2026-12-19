@@ -124,6 +124,10 @@ export const NOTIFICATION_TYPE = {
   daySummary: 'day_summary',
   /** AU-09: the week in short, Monday morning, for the MP and partners. */
   weekSummary: 'week_summary',
+  clientFollowUp: 'client_follow_up',
+  kycExpiring: 'kyc_expiring',
+  letterExpiring: 'engagement_letter_expiring',
+  leaveHandover: 'leave_handover',
 } as const;
 export type NotificationType = (typeof NOTIFICATION_TYPE)[keyof typeof NOTIFICATION_TYPE];
 export const NOTIFICATION_TYPES: NotificationType[] = Object.values(NOTIFICATION_TYPE);
@@ -228,6 +232,10 @@ export const NOTIFICATION_TYPE_KIND: Record<NotificationType, NotificationKind> 
   filing_not_ready: A,
   day_summary: A,
   week_summary: A,
+  client_follow_up: A,
+  kyc_expiring: A,
+  engagement_letter_expiring: A,
+  leave_handover: A,
 };
 
 export function notificationKind(type: NotificationType): NotificationKind {
@@ -299,6 +307,10 @@ export const NOTIFICATION_TYPE_LABEL: Record<NotificationType, string> = {
   filing_not_ready: 'Filing not ready',
   day_summary: 'Who did what today',
   week_summary: 'The week in short',
+  client_follow_up: 'Client follow-up',
+  kyc_expiring: 'KYC expiring',
+  engagement_letter_expiring: 'Engagement letter expiring',
+  leave_handover: 'Work to move for leave',
 };
 
 /** Where a type reaches the user. Actionable types always reach the bell. */

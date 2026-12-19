@@ -8,6 +8,7 @@ import {
   CLIENT_REMINDER_FALLBACK,
   FEATURE_FLAG,
   type ClientReminderChannel,
+  type ClientFollowUpHistory,
   type ClientReminderEntry,
   type ClientReminderFallback,
   type ClientChase as Chase,
@@ -125,6 +126,21 @@ export function reminderLine(r: ClientReminderEntry): string {
   return [`Reminded ${formatDate(r.sentAt)}`, SENT_BY[r.channel], r.sentByName]
     .filter(Boolean)
     .join(' · ');
+}
+
+const FOLLOW_UP_DONE: Record<NonNullable<ClientFollowUpHistory['doneReason']>, string> = {
+  data_received: 'data received',
+  reminded: 'reminded',
+  called: 'called',
+};
+
+/** "Day-3 WhatsApp reminder for Senior Y · raised 21 Dec 2026 · reminded" (AU-06). Pure — tested. */
+export function followUpLine(f: ClientFollowUpHistory): string {
+  return [
+    `${f.step === 'call' ? 'Call the client' : 'WhatsApp reminder'} for ${f.assigneeName ?? '—'}`,
+    `raised ${formatDate(f.raisedAt)}`,
+    f.doneReason ? FOLLOW_UP_DONE[f.doneReason] : 'open',
+  ].join(' · ');
 }
 
 /**
@@ -360,6 +376,13 @@ export function ClientChase({ instance }: { instance: WorkspaceInstance }): JSX.
           ))}
         </ul>
       )}
+      {(chase.data.followUps ?? []).length > 0 && (
+        <ul aria-label="Follow-ups" className="space-y-0.5 text-xs text-ink-muted">
+          {(chase.data.followUps ?? []).map((f, i) => (
+            <li key={`${f.raisedAt}-${i}`}>{followUpLine(f)}</li>
+          ))}
+        </ul>
+      )}
       {remind.toSend && (
         <ReminderToSendPanel
           key={`${remind.toSend.channel}-${remind.submittedAt}`}
@@ -406,6 +429,34 @@ export function RemindClientButton({
       {whatsapp && <WhatsappReminderButton remind={remind} />}
       {remind.toSend && (
         <div className="min-w-72 basis-full" onClick={(e) => e.stopPropagation()}>
+          <ReminderToSendPanel
+            key={`${remind.toSend.channel}-${remind.submittedAt}`}
+            reminder={remind.toSend}
+            askNumber={remind.variables === CLIENT_REMINDER_CHANNEL.copy}
+          />
+        </div>
+      )}
+    </>
+  );
+}
+
+/**
+ * AU-06 — My Work's "Send WhatsApp reminder": the filing's reminder from your
+ * own WhatsApp (AU-04), or the pop-up to copy it and add the number.
+ */
+export function FollowUpWhatsapp({
+  instanceId,
+  hasNumber,
+}: {
+  instanceId: string;
+  hasNumber: boolean;
+}): JSX.Element {
+  const remind = useClientReminder(instanceId);
+  return (
+    <>
+      <WhatsappReminderButton remind={remind} hasNumber={hasNumber} />
+      {remind.toSend && (
+        <div className="min-w-72 basis-full">
           <ReminderToSendPanel
             key={`${remind.toSend.channel}-${remind.submittedAt}`}
             reminder={remind.toSend}
