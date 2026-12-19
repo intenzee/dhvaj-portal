@@ -253,20 +253,30 @@ describe('Automations (e2e)', () => {
        VALUES ($1, 'Bank statement', $2, '2026-12-17', 'pending', $3) RETURNING id`,
       [eng, article, inst],
     );
+    // Only this client's follow-ups: other suites leave their own behind.
+    const ours = async (): Promise<string[]> =>
+      (await notes(article, 'client_follow_up'))
+        .map((n) => n.title)
+        .filter((t) => t.includes(clientName));
+    const openOurs = async (who: Record<string, string>) =>
+      (await http().get('/api/v1/automations/follow-ups').set(who).expect(200)).body.filter(
+        (f: { instanceId: string }) => f.instanceId === inst,
+      );
     // 21 Dec is day 4: the WhatsApp step, once.
-    expect((await automations.run(new Date('2026-12-21T05:10:00Z'))).followUps).toBe(1);
-    expect((await automations.run(new Date('2026-12-21T05:20:00Z'))).followUps).toBe(0);
-    let mine = (await notes(article, 'client_follow_up')).map((n) => n.title);
-    expect(mine).toEqual([`Send a WhatsApp reminder to ${clientName}`]);
+    await automations.run(new Date('2026-12-21T05:10:00Z'));
+    await automations.run(new Date('2026-12-21T05:20:00Z'));
+    expect(await ours()).toEqual([`Send a WhatsApp reminder to ${clientName}`]);
     // 22 Dec is day 5: the call, with the number added in AU-04.
     await automations.run(new Date('2026-12-22T05:00:00Z'));
-    mine = (await notes(article, 'client_follow_up')).map((n) => n.title);
-    expect(mine[1]).toBe(`Call ${clientName} — ${clientName}, +919810000001`);
+    expect(await ours()).toEqual([
+      `Send a WhatsApp reminder to ${clientName}`,
+      `Call ${clientName} — ${clientName}, +919810000001`,
+    ]);
 
     const sy = await as(SY);
-    const open = await http().get('/api/v1/automations/follow-ups').set(sy).expect(200);
-    expect(open.body.map((f: { step: string }) => f.step).sort()).toEqual(['call', 'whatsapp']);
-    const call = open.body.find((f: { step: string }) => f.step === 'call');
+    const open = await openOurs(sy);
+    expect(open.map((f: { step: string }) => f.step).sort()).toEqual(['call', 'whatsapp']);
+    const call = open.find((f: { step: string }) => f.step === 'call');
     expect(call).toMatchObject({
       instanceId: inst,
       waitingSince: '2026-12-17',
@@ -284,10 +294,9 @@ describe('Automations (e2e)', () => {
       `UPDATE hsdg.client_dependencies SET status = 'received', received_date = '2026-12-22' WHERE id = $1`,
       [dep.rows[0]!.id],
     );
-    expect((await automations.run(new Date('2026-12-22T05:30:00Z'))).followUps).toBe(0);
-    expect((await http().get('/api/v1/automations/follow-ups').set(sy).expect(200)).body).toEqual(
-      [],
-    );
+    await automations.run(new Date('2026-12-22T05:30:00Z'));
+    expect(await ours()).toHaveLength(2);
+    expect(await openOurs(sy)).toEqual([]);
     const chase = await su.query<{ step: string; done_reason: string }>(
       `SELECT step, done_reason FROM hsdg.client_chase_steps WHERE compliance_instance_id = $1 ORDER BY step`,
       [inst],
@@ -338,7 +347,7 @@ describe('Automations (e2e)', () => {
         .expect(200)
     ).body;
     const senior = mine.people.find((p: { fullName: string }) => /Senior Y/i.test(p.fullName));
-    expect(senior?.filings).toEqual([
+    expect(senior?.filings.filter((f: { client: string }) => f.client === clientName)).toEqual([
       expect.objectContaining({ client: clientName, form: 'GSTR-3B', periodKey: '2026-09' }),
     ]);
     expect(mine.body).toContain('filed GSTR-3B Sep 2026');
