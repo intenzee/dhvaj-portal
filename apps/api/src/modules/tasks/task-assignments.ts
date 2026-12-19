@@ -67,27 +67,32 @@ export const OPEN_TASK_SQL = `status NOT IN ('done', 'cancelled')`;
  */
 export async function moveOpenWork(
   client: PoolClient,
-  input: { from: string; to: string; by: string | null; reason: string },
+  input: { from: string; to: string; by: string | null; reason: string; taskIds?: string[] },
 ): Promise<{ assigned: number; reviews: number }> {
+  // AU-08: only these tasks (a leave's handover), else every open one.
+  const only = input.taskIds && input.taskIds.length > 0 ? input.taskIds : null;
   await client.query(
     `INSERT INTO hsdg.engagement_team (engagement_id, employee_id, role_on_engagement)
      SELECT DISTINCT t.engagement_id, $2::uuid, 'member'
        FROM hsdg.tasks t JOIN hsdg.engagements g ON g.id = t.engagement_id
       WHERE (t.assigned_to_employee_id = $1 OR t.reviewer_employee_id = $1) AND t.${OPEN_TASK_SQL}
+        AND ($3::uuid[] IS NULL OR t.id = ANY ($3::uuid[]))
         AND g.engagement_partner_id IS DISTINCT FROM $2
         AND g.engagement_manager_id IS DISTINCT FROM $2
      ON CONFLICT (engagement_id, employee_id) DO NOTHING`,
-    [input.from, input.to],
+    [input.from, input.to, only],
   );
 
   const move = async (column: string, kind: AssignmentKind): Promise<number> => {
     const assignee = kind === 'assignee';
+    const onlyParam = assignee ? '$4' : '$3';
     const { rows } = await client.query<{ id: string }>(
       `UPDATE hsdg.tasks SET ${column} = $2${assignee ? ', assigned_by_employee_id = $3, assigned_at = now()' : ''},
               version = version + 1
         WHERE ${column} = $1 AND ${OPEN_TASK_SQL}
+          AND (${onlyParam}::uuid[] IS NULL OR id = ANY (${onlyParam}::uuid[]))
        RETURNING id`,
-      assignee ? [input.from, input.to, input.by] : [input.from, input.to],
+      assignee ? [input.from, input.to, input.by, only] : [input.from, input.to, only],
     );
     await recordAssignment(
       client,

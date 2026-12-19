@@ -12,6 +12,8 @@ import {
   expiryState,
   type ClientFollowUp,
   type EngagementLetterRow,
+  type LeaveHandover,
+  leaveHandoverText,
   type DaySummaryPerson,
   type DaySummaryView,
   type UnrecordedFiling,
@@ -20,6 +22,7 @@ import {
 } from '@hsdg/contracts';
 import { DatabaseService } from '../../database/database.service';
 import type { RlsContext } from '../../database/rls-context';
+import { leaveHandoverItems } from './leave-handover';
 import { NotificationsService } from '../notifications/notifications.service';
 import { loadSettings } from '../timesheet/timesheet.repo';
 import {
@@ -93,6 +96,7 @@ export interface AutomationsRunResult {
   notReady: number;
   weekSummaries: number;
   followUps: number;
+  leaveHandovers: number;
 }
 
 interface FollowUpRow {
@@ -309,6 +313,7 @@ export class AutomationsService {
       notReady: 0,
       weekSummaries: 0,
       followUps: 0,
+      leaveHandovers: 0,
     };
     await this.db.withRlsContext(SYSTEM, async (client) => {
       const working = await this.isWorkingDay(client, today);
@@ -329,6 +334,10 @@ export class AutomationsService {
       }
       if (working && t >= UNRECORDED_NUDGE_AT) {
         result.followUps = await this.followUps(client, today);
+      }
+      // AU-08: the morning a leave starts, if its work is still with them.
+      if (t >= MORNING_AT) {
+        result.leaveHandovers = await this.leaveStarting(client, today);
       }
       // AU-03: with the timesheet's end-of-day reminder (18:30 by default).
       if (working && t >= settings.reminders.dailyAt) {
@@ -480,6 +489,81 @@ export class AutomationsService {
       });
     }
     return sent;
+  }
+
+  /** AU-08: once, on the first day of leave, if work due in it is still theirs. */
+  private async leaveStarting(client: PoolClient, today: string): Promise<number> {
+    const { rows } = await client.query<{
+      leave_id: string;
+      employee_name: string;
+      manager_id: string | null;
+      from_day: string;
+      to_day: string;
+      open_items: number;
+    }>(
+      `SELECT leave_id, employee_name, manager_id, from_day::text, to_day::text, open_items
+         FROM hsdg.leave_handover_starting($1::date)`,
+      [today],
+    );
+    let sent = 0;
+    for (const r of rows) {
+      if (!r.manager_id || r.open_items === 0) continue;
+      const text = leaveHandoverText({
+        when: 'starting',
+        name: r.employee_name,
+        from: r.from_day,
+        to: r.to_day,
+        items: r.open_items,
+      });
+      sent += await this.notifications.emitWith(client, SYSTEM, {
+        type: NOTIFICATION_TYPE.leaveHandover,
+        recipientEmployeeIds: [r.manager_id],
+        title: text.title,
+        body: text.body,
+        objectType: 'leave_request',
+        objectId: r.leave_id,
+        dedupKey: `leave_handover_start:${r.leave_id}`,
+        link: null,
+        sweep: true,
+      });
+    }
+    return sent;
+  }
+
+  /**
+   * AU-08 — the Team work "Leave handover" card: approved leaves of the
+   * people whose work the caller looks after, each with what falls due in it.
+   */
+  async leaveHandovers(ctx: RlsContext, today: string): Promise<LeaveHandover[]> {
+    return this.db.withRlsContext(ctx, async (client) => {
+      const { rows: leaves } = await client.query<{
+        leave_id: string;
+        employee_id: string;
+        employee_name: string;
+        leave_type: string;
+        from_day: string;
+        to_day: string;
+        days: string;
+      }>(
+        `SELECT leave_id, employee_id, employee_name, leave_type, from_day::text, to_day::text, days
+           FROM hsdg.my_leave_handovers($1::date)`,
+        [today],
+      );
+      const out: LeaveHandover[] = [];
+      for (const l of leaves) {
+        out.push({
+          leaveId: l.leave_id,
+          employeeId: l.employee_id,
+          employeeName: l.employee_name,
+          leaveType: l.leave_type,
+          fromDay: l.from_day,
+          toDay: l.to_day,
+          days: Number(l.days),
+          items: await leaveHandoverItems(client, l.leave_id),
+        });
+      }
+      return out;
+    });
   }
 
   /** AU-05: 7 and 2 days before a due date, what is still missing — to the preparer and manager. */

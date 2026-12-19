@@ -8,6 +8,7 @@ import type { TeamWorkList, TeamWorkRow } from '@hsdg/contracts';
 import { apiFetch, ApiError, downloadFile } from '@/lib/api';
 import { useAuth } from '@/lib/auth';
 import { DaySummaryCard } from './day-summary';
+import { LeaveHandovers } from './leave-handover';
 import { hasRole } from '@/lib/principal';
 import { formatDate } from '@/lib/format';
 import {
@@ -157,6 +158,7 @@ export function TeamWorkScreen(): JSX.Element {
       />
       {error && <p className="mb-3 text-sm text-danger-700">{error}</p>}
       <DaySummaryCard />
+      <LeaveHandovers />
 
       <div className="mb-4 flex flex-wrap items-end gap-2">
         <input

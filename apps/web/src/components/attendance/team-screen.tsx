@@ -21,6 +21,7 @@ import { Badge, Button, Card, EmptyState, Spinner } from '@/components/ui';
 import { DaySummary, EntryList } from './my-day';
 import { LEAVE_STATUS_TONE, leaveDates } from './leave-tab';
 import { MonthGrid, MonthPicker, StatusKey } from './month-view';
+import { LEAVE_HANDOVERS_KEY, LeaveHandovers } from '@/components/team-work/leave-handover';
 
 /** One of the team's days, read only. */
 export function PersonDayModal({
@@ -154,6 +155,8 @@ export function LeaveApprovalsPanel(): JSX.Element {
       }),
     onSuccess: (l) => {
       void qc.invalidateQueries({ queryKey: ['attendance'] });
+      // AU-08: what falls due in an approved leave shows up above to move.
+      void qc.invalidateQueries({ queryKey: LEAVE_HANDOVERS_KEY });
       toast(`${l.employeeName}’s leave ${l.status}.`, 'success');
     },
     onError: (err) =>
@@ -163,6 +166,7 @@ export function LeaveApprovalsPanel(): JSX.Element {
   if (!q.data) return <EmptyState>Could not load the leave requests.</EmptyState>;
   return (
     <div className="space-y-5">
+      <LeaveHandovers />
       <Card>
         <h2 className="border-b border-line px-4 py-3 text-[15px] font-semibold text-ink">
           Waiting ({q.data.pending.length})

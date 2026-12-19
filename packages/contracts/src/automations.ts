@@ -215,3 +215,85 @@ export interface EngagementLetterRow {
   state: ExpiryState;
   version: number;
 }
+
+// ── AU-08: leave handover ───────────────────────────────────────────────────
+
+/** One open task or filing due while its person is on leave. */
+export interface LeaveHandoverItem {
+  taskId: string;
+  kind: 'task' | 'filing';
+  title: string;
+  client: string;
+  dueOn: string;
+  engagementId: string;
+  instanceId: string | null;
+  /** Whether the person on leave does it or reviews it. */
+  role: 'doer' | 'reviewer';
+}
+
+/** GET /automations/leave-handovers — an approved leave and what falls due in it. */
+export interface LeaveHandover {
+  leaveId: string;
+  employeeId: string;
+  employeeName: string;
+  leaveType: string;
+  fromDay: string;
+  toDay: string;
+  days: number;
+  items: LeaveHandoverItem[];
+}
+
+/** "22 Dec" or "22–24 Dec 2026" style span, from ISO days. Pure. */
+export function leaveDays(from: string, to: string): string {
+  const fmt = (d: string, withYear: boolean): string => {
+    const [y, m, day] = d.split('-').map(Number) as [number, number, number];
+    const mon = [
+      'Jan',
+      'Feb',
+      'Mar',
+      'Apr',
+      'May',
+      'Jun',
+      'Jul',
+      'Aug',
+      'Sep',
+      'Oct',
+      'Nov',
+      'Dec',
+    ][m - 1];
+    return `${day} ${mon}${withYear ? ` ${y}` : ''}`;
+  };
+  return from === to ? fmt(from, true) : `${fmt(from, false)} – ${fmt(to, true)}`;
+}
+
+/**
+ * The manager's handover notice: on approval ("approved") or on the first day
+ * of leave with work still not moved ("starting"). Pure — tested.
+ */
+export function leaveHandoverText(input: {
+  when: 'approved' | 'starting';
+  name: string;
+  from: string;
+  to: string;
+  items: { title: string; client: string; dueOn: string }[] | number;
+}): { title: string; body: string } {
+  const span = leaveDays(input.from, input.to);
+  const n = typeof input.items === 'number' ? input.items : input.items.length;
+  const things = `${n} item${n === 1 ? '' : 's'}`;
+  if (input.when === 'starting') {
+    return {
+      title: `${input.name} is on leave from today — ${things} still with them`,
+      body: `${input.name} is away ${span} and ${things} due in those days ${n === 1 ? 'is' : 'are'} still theirs. Move ${n === 1 ? 'it' : 'them'} from Team work → Leave handover.`,
+    };
+  }
+  const list = typeof input.items === 'number' ? [] : input.items.slice(0, 5);
+  const more = n - list.length;
+  return {
+    title: `${input.name} is on leave ${span} — ${things} due`,
+    body:
+      `Due while ${input.name} is away: ` +
+      list.map((i) => `${i.title} (${i.client}, ${leaveDays(i.dueOn, i.dueOn)})`).join('; ') +
+      (more > 0 ? `; and ${more} more` : '') +
+      '. Move them from Team work → Leave handover.',
+  };
+}

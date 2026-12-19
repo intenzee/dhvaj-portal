@@ -1,5 +1,14 @@
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
-import { IsDateString, IsNotEmpty, IsOptional, IsString, IsUUID, MaxLength } from 'class-validator';
+import {
+  ArrayMaxSize,
+  IsArray,
+  IsDateString,
+  IsNotEmpty,
+  IsOptional,
+  IsString,
+  IsUUID,
+  MaxLength,
+} from 'class-validator';
 import type { DeactivateInput, DeletePersonInput, MoveWorkInput } from '@hsdg/contracts';
 
 /** POST /people/admin/move-work. */
@@ -17,6 +26,17 @@ export class MoveWorkDto implements MoveWorkInput {
   @IsNotEmpty()
   @MaxLength(500)
   reason!: string;
+
+  @ApiPropertyOptional({
+    type: [String],
+    description:
+      'AU-08: move only these open tasks (a leave handover); every open task when left out.',
+  })
+  @IsOptional()
+  @IsArray()
+  @ArrayMaxSize(500)
+  @IsUUID('all', { each: true })
+  taskIds?: string[];
 }
 
 /** POST /people/employees/:id/deactivate. */

@@ -10,6 +10,7 @@ import {
   LEAVE_TYPES,
   LEAVE_TYPE_LABEL,
   NOTIFICATION_TYPE,
+  leaveHandoverText,
   daysBetween,
   leaveDayCount,
   type AddHolidayInput,
@@ -29,6 +30,7 @@ import { DatabaseService } from '../../database/database.service';
 import type { RlsContext } from '../../database/rls-context';
 import { AuditService } from '../audit/audit.service';
 import { NotificationsService } from '../notifications/notifications.service';
+import { leaveHandoverItems } from '../automations/leave-handover';
 import { translatePgError } from '../../common/errors/pg-error.util';
 import { notLinkedToEmployee } from '../../common/errors/staff-link.messages';
 import { AttendanceService, requireDay, requirePeopleReader } from './attendance.service';
@@ -439,7 +441,48 @@ export class LeaveService {
         dedupKey: `leave_decided:${id}`,
         link: null,
       });
+      if (input.approve && decided.days >= 1) await this.handover(client, ctx, r.employee_id, id);
       return decided;
+    });
+  }
+
+  /**
+   * AU-08 — on approval of a day or more, the person's manager (else whoever
+   * approved it) gets what falls due while they are away, to move it.
+   */
+  private async handover(
+    client: PoolClient,
+    ctx: RlsContext,
+    employeeId: string,
+    leaveId: string,
+  ): Promise<void> {
+    const items = await leaveHandoverItems(client, leaveId);
+    if (items.length === 0) return;
+    const { rows } = await client.query<{ full_name: string; from_day: string; to_day: string }>(
+      `SELECT e.full_name, lr.from_day::text, lr.to_day::text
+         FROM hsdg.leave_requests lr JOIN hsdg.employees e ON e.id = lr.employee_id
+        WHERE lr.id = $1`,
+      [leaveId],
+    );
+    const who = rows[0];
+    if (!who) return;
+    const manager = (await this.approverOf(client, employeeId))?.id ?? me(ctx);
+    const text = leaveHandoverText({
+      when: 'approved',
+      name: who.full_name,
+      from: who.from_day,
+      to: who.to_day,
+      items,
+    });
+    await this.notifications.emitWith(client, ctx, {
+      type: NOTIFICATION_TYPE.leaveHandover,
+      recipientEmployeeIds: [manager],
+      title: text.title,
+      body: text.body,
+      objectType: 'leave_request',
+      objectId: leaveId,
+      dedupKey: `leave_handover:${leaveId}`,
+      link: null,
     });
   }
 

@@ -20,12 +20,16 @@ export function MoveWorkForm({
   openTasks,
   takers,
   onMoved,
+  taskIds,
 }: {
   fromId: string;
   openTasks: number;
   takers: { employeeId: string; fullName: string }[];
   onMoved?: () => void;
+  /** AU-08: move only these tasks (a leave's handover). */
+  taskIds?: string[];
 }): JSX.Element {
+  const some = taskIds !== undefined;
   const qc = useQueryClient();
   const toast = useToast();
   const [to, setTo] = useState('');
@@ -35,7 +39,12 @@ export function MoveWorkForm({
     mutationFn: () =>
       apiFetch<MoveWorkResult>('/people/admin/move-work', {
         method: 'POST',
-        body: { fromEmployeeId: fromId, toEmployeeId: to, reason: reason.trim() },
+        body: {
+          fromEmployeeId: fromId,
+          toEmployeeId: to,
+          reason: reason.trim(),
+          ...(some ? { taskIds } : {}),
+        },
       }),
     onSuccess: (r) => {
       toast(
@@ -50,12 +59,14 @@ export function MoveWorkForm({
   });
 
   return (
-    <section aria-label="Move open work" className="space-y-2">
-      <h4 className="font-semibold text-ink">Move open work</h4>
+    <section aria-label={some ? 'Move these items' : 'Move open work'} className="space-y-2">
+      <h4 className="font-semibold text-ink">{some ? 'Move these items' : 'Move open work'}</h4>
       <p className="text-xs text-ink-muted">
         {openTasks === 0
           ? 'Nothing open is theirs.'
-          : `${openTasks} open task${openTasks === 1 ? '' : 's'} (doing or reviewing) go to the person you pick; they join those engagements’ teams.`}
+          : some
+            ? `The ${openTasks} item${openTasks === 1 ? '' : 's'} above go to the person you pick; their other work stays with them.`
+            : `${openTasks} open task${openTasks === 1 ? '' : 's'} (doing or reviewing) go to the person you pick; they join those engagements’ teams.`}
       </p>
       <Select
         id={`move-to-${fromId}`}
@@ -81,7 +92,7 @@ export function MoveWorkForm({
         disabled={!to || !reason.trim() || openTasks === 0 || move.isPending}
         onClick={() => move.mutate()}
       >
-        {move.isPending ? 'Moving…' : 'Move all open work'}
+        {move.isPending ? 'Moving…' : some ? 'Move these items' : 'Move all open work'}
       </Button>
     </section>
   );

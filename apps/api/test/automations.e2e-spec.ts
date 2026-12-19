@@ -457,6 +457,105 @@ describe('Automations (e2e)', () => {
     });
   });
 
+  it('AU-08: approved leave sends the manager what falls due, moves just that, reminds once on day one', async () => {
+    const mp = await as(MP);
+    const sy = await as(SY);
+    // A Monday–Tuesday 8 to 14 days ahead (inside the card's 30-day window).
+    let fromDay = addDays(istToday(), 8);
+    while (new Date(`${fromDay}T00:00:00Z`).getUTCDay() !== 1) fromDay = addDays(fromDay, 1);
+    const toDay = addDays(fromDay, 1);
+    await su.query(
+      `UPDATE hsdg.leave_requests SET status = 'cancelled'
+        WHERE employee_id = $1 AND status IN ('pending', 'approved')
+          AND from_day <= $3 AND to_day >= $2`,
+      [article, fromDay, toDay],
+    );
+    const task = async (title: string, due: string): Promise<string> =>
+      (
+        await su.query<{ id: string }>(
+          `INSERT INTO hsdg.tasks (engagement_id, title, assigned_to_employee_id, status, due_date)
+           VALUES ($1, $2, $3, 'todo', $4) RETURNING id`,
+          [eng, title, article, due],
+        )
+      ).rows[0]!.id;
+    const during = await task(`AU8 during ${unique()}`, fromDay);
+    const after = await task(`AU8 after ${unique()}`, addDays(toDay, 10));
+
+    const leave = await http()
+      .post('/api/v1/attendance/leave')
+      .set(sy)
+      .send({ type: 'unpaid', fromDay, toDay, reason: 'Family function' })
+      .expect(201);
+    const leaveId = leave.body.id as string;
+    // The firm admin decides it, so the notice reaches Senior Y's manager (the
+    // MP). When the manager approves it themselves they get no notice — they
+    // see the same list on the approvals page.
+    await http()
+      .post(`/api/v1/attendance/leave/${leaveId}/decide`)
+      .set(await as('admin@dhvaj.in'))
+      .send({ approve: true })
+      .expect(200);
+
+    const mpId = await employeeId('EMP001');
+    const told = (await notes(mpId, 'leave_handover')).filter(
+      (n) => n.dedup_key === `leave_handover:${leaveId}`,
+    );
+    expect(told).toHaveLength(1);
+    expect(told[0]!.title).toMatch(/^Senior Y is on leave .* — \d+ items? due$/);
+    expect(told[0]!.body).toContain(clientName);
+
+    const card = await http().get('/api/v1/automations/leave-handovers').set(mp).expect(200);
+    const mine = card.body.find((l: { leaveId: string }) => l.leaveId === leaveId);
+    expect(mine).toMatchObject({ employeeName: 'Senior Y', fromDay, toDay, days: 2 });
+    const ids = mine.items.map((i: { taskId: string }) => i.taskId);
+    expect(ids).toContain(during);
+    expect(ids).not.toContain(after);
+    expect(mine.items.find((i: { taskId: string }) => i.taskId === during)).toMatchObject({
+      kind: 'task',
+      client: clientName,
+      dueOn: fromDay,
+      role: 'doer',
+    });
+    // Not Partner B's to look after, nor Senior Y's own.
+    for (const who of [PB, SY]) {
+      const other = await http()
+        .get('/api/v1/automations/leave-handovers')
+        .set(await as(who))
+        .expect(200);
+      expect(other.body.map((l: { leaveId: string }) => l.leaveId)).not.toContain(leaveId);
+    }
+
+    // Day one, 10:00 IST: still theirs, so one reminder — and only one.
+    const dayOne = new Date(`${fromDay}T04:30:00.000Z`);
+    expect((await automations.run(dayOne)).leaveHandovers).toBeGreaterThanOrEqual(1);
+    await automations.run(dayOne);
+    const start = (await notes(mpId, 'leave_handover')).filter(
+      (n) => n.dedup_key === `leave_handover_start:${leaveId}`,
+    );
+    expect(start).toHaveLength(1);
+    expect(start[0]!.title).toMatch(
+      /^Senior Y is on leave from today — \d+ items? still with them$/,
+    );
+
+    // Move just the leave's items: the later task stays with Senior Y.
+    const moved = await http()
+      .post('/api/v1/people/admin/move-work')
+      .set(mp)
+      .send({ fromEmployeeId: article, toEmployeeId: managerX, reason: 'On leave', taskIds: ids })
+      .expect(201);
+    expect(moved.body.assigned).toBe(ids.length);
+    const owners = await su.query<{ id: string; assigned_to_employee_id: string }>(
+      `SELECT id, assigned_to_employee_id FROM hsdg.tasks WHERE id = ANY ($1::uuid[])`,
+      [[during, after]],
+    );
+    expect(owners.rows.find((r) => r.id === during)!.assigned_to_employee_id).toBe(managerX);
+    expect(owners.rows.find((r) => r.id === after)!.assigned_to_employee_id).toBe(article);
+    const again = await http().get('/api/v1/automations/leave-handovers').set(mp).expect(200);
+    expect(again.body.find((l: { leaveId: string }) => l.leaveId === leaveId).items).toHaveLength(
+      0,
+    );
+  });
+
   it('AU-09: the week summary in numbers', async () => {
     const res = await http()
       .get('/api/v1/automations/week-summary')

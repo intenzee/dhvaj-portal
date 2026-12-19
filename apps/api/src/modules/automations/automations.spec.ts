@@ -1,4 +1,6 @@
 import {
+  leaveDays,
+  leaveHandoverText,
   expiryState,
   followUpStepFor,
   lateFiling,
@@ -241,5 +243,41 @@ describe('AU-07 expiryState', () => {
     expect(expiryState('2026-12-20', '2026-12-20')).toBe('expiring');
     expect(expiryState('2027-01-19', '2026-12-20')).toBe('expiring');
     expect(expiryState('2027-01-20', '2026-12-20')).toBe('ok');
+  });
+});
+
+describe('AU-08 leave handover text', () => {
+  it('words the span', () => {
+    expect(leaveDays('2026-12-28', '2026-12-28')).toBe('28 Dec 2026');
+    expect(leaveDays('2026-12-28', '2027-01-02')).toBe('28 Dec – 2 Jan 2027');
+  });
+
+  it('lists up to five items on approval, and counts on day one', () => {
+    const items = Array.from({ length: 7 }, (_, i) => ({
+      title: `Task ${i + 1}`,
+      client: 'Bharat Traders',
+      dueOn: '2026-12-28',
+    }));
+    const approved = leaveHandoverText({
+      when: 'approved',
+      name: 'Senior Y',
+      from: '2026-12-28',
+      to: '2026-12-29',
+      items,
+    });
+    expect(approved.title).toBe('Senior Y is on leave 28 Dec – 29 Dec 2026 — 7 items due');
+    expect(approved.body).toContain('Task 5 (Bharat Traders, 28 Dec 2026); and 2 more.');
+    expect(approved.body).not.toContain('Task 6');
+    const start = leaveHandoverText({
+      when: 'starting',
+      name: 'Senior Y',
+      from: '2026-12-28',
+      to: '2026-12-28',
+      items: 1,
+    });
+    expect(start.title).toBe('Senior Y is on leave from today — 1 item still with them');
+    expect(start.body).toBe(
+      'Senior Y is away 28 Dec 2026 and 1 item due in those days is still theirs. Move it from Team work → Leave handover.',
+    );
   });
 });

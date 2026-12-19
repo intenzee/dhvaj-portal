@@ -130,6 +130,8 @@ export interface MoveWorkInput {
   fromEmployeeId: string;
   toEmployeeId: string;
   reason: string;
+  /** AU-08: move only these open tasks (a leave's handover); all when left out. */
+  taskIds?: string[];
 }
 export interface MoveWorkResult {
   /** Tasks now assigned to the new person. */

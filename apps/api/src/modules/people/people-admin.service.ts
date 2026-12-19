@@ -167,13 +167,20 @@ export class PeopleAdminService {
         to: input.toEmployeeId,
         by: ctx.employeeId ?? null,
         reason,
+        taskIds: input.taskIds,
       });
 
       await this.audit.recordWith(client, ctx, {
         action: 'employee.work_moved',
         objectType: 'employee',
         objectId: input.fromEmployeeId,
-        after: { toEmployeeId: input.toEmployeeId, toName: to.full_name, assigned, reviews },
+        after: {
+          toEmployeeId: input.toEmployeeId,
+          toName: to.full_name,
+          assigned,
+          reviews,
+          ...(input.taskIds?.length ? { taskIds: input.taskIds } : {}),
+        },
         reason,
       });
       return { assigned, reviews };

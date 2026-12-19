@@ -16,6 +16,7 @@ import {
   weekStartOf,
   type ClientFollowUp,
   type EngagementLetterRow,
+  type LeaveHandover,
   type DaySummaryView,
   type WeekSummaryView,
 } from '@hsdg/contracts';
@@ -74,6 +75,18 @@ export class AutomationsController {
     @Param('id', new ParseUUIDPipe()) id: string,
   ): Promise<void> {
     return this.automations.followUpDone(rlsContextFromPrincipal(principal), id);
+  }
+
+  @Get('leave-handovers')
+  @ApiOperation({
+    summary:
+      'AU-08: approved leave of the people whose work you look after, with what falls due in it',
+  })
+  leaveHandovers(@CurrentPrincipal() principal: Principal): Promise<LeaveHandover[]> {
+    return this.automations.leaveHandovers(
+      rlsContextFromPrincipal(principal),
+      istDayOf(new Date()),
+    );
   }
 
   @Get('engagement-letters')
