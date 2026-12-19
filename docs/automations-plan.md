@@ -44,19 +44,19 @@ Status: **Exists** = already in the portal · **Extend** = part exists, the rest
 | Recurring invoices | On schedule | billing |
 | Client chase on a filing: e-mail, WhatsApp link, or copy text | When staff press it | filing workspace |
 
-## Phase 1: building now
+## Phase 1: built (branch feat/automations-a)
 
-| # | Automation | Status | Owner |
+| # | Automation | Status | Done |
 |---|---|---|---|
-| AU-01 | Unrecorded filings nudged | Extend | Session A |
-| AU-02 | Late filing worked out from the filed date | Extend | Session A |
-| AU-03 | 6:30 pm "who did what today" for the MP and partners | New | Session A |
-| AU-04 | WhatsApp Web self-send everywhere, with the add-number pop-up | Extend | Session B |
-| AU-05 | Readiness check before each due date | New | Session A |
-| AU-06 | Client reminders that escalate | Extend | Session B |
-| AU-07 | KYC and engagement-letter expiry (DSC already done) | Extend | Session B |
-| AU-08 | Leave handover | New | Session B |
-| AU-09 | Weekly MP summary | New | Session A |
+| AU-01 | Unrecorded filings nudged | Extend | Built |
+| AU-02 | Late filing worked out from the filed date | Extend | Built |
+| AU-03 | 6:30 pm "who did what today" for the MP and partners | New | Built |
+| AU-04 | WhatsApp Web self-send everywhere, with the add-number pop-up | Extend | Built |
+| AU-05 | Readiness check before each due date | New | Built |
+| AU-06 | Client reminders that escalate | Extend | Built |
+| AU-07 | KYC and engagement-letter expiry (DSC already done) | Extend | Built |
+| AU-08 | Leave handover | New | Built |
+| AU-09 | Weekly MP summary | New | Built |
 
 ### AU-01 Unrecorded filings nudged
 - **Who gets it:** every morning, the preparer gets a list of filings that are past their due date and have no filing record. The wording is **"Filed? Record the filed date and ARN"**, not "overdue", because it is often filed already.
@@ -117,11 +117,13 @@ Status: **Exists** = already in the portal · **Extend** = part exists, the rest
 - DSC expiry already exists. This adds the same 30-day and 7-day reminders for client KYC and engagement letters wherever they carry an expiry or renewal date.
 - **Where the dates are missing:** the date fields and a register view are added.
 - **Done when:** the reminders come from the hourly scan, sent once per band.
+- **As built:** engagements carry a "letter valid until" date (new engagement form, engagement page). The hourly scan reminds the engagement's partner and manager 30 and 7 days before; KYC reviews (`next_review_on`) go to the client's partner, manager and last reviewer. The new **Registers → Engagement letters** page flags expiring, expired and missing dates, and a manager can renew in place.
 
 ### AU-08 Leave handover
 - **When leave is approved (one day or more):** the person's manager gets a list of their tasks and filings due during the leave, with **Move work** (the existing move-work tool).
 - **When the leave starts:** if anything is still unmoved, the manager is reminded once.
 - **Done when:** the leave approval raises the list, the start-day reminder fires once, and there is an e2e spec.
+- **As built:** a **Leave handover** card on Team work and on the leave approvals page lists each item and moves just those (move-work takes a list of task ids), leaving the person's other work with them. If the manager approves the leave themselves, they get no notice (the portal never notifies you of your own action); the card shows the same list straight after approving.
 
 ### AU-09 Weekly MP summary
 - **When:** Monday 09:30 IST. **Who gets it:** the MP, and each partner for their own scope.
