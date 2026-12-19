@@ -320,7 +320,7 @@ export class NotificationsScanService {
             type: NOTIFICATION_TYPE.statutoryDeadlineOverdue,
             recipientEmployeeIds: recipients,
             title: `${severity}Statutory deadline overdue — ${context}`,
-            body: `The statutory deadline (${row.effective_statutory}) has passed for ${context}.`,
+            body: `The statutory deadline (${row.effective_statutory}) has passed for ${context}. If it is filed, record the filed date and ARN — late fees go by the filed date.`,
             engagementId: row.engagement_id,
             objectType: 'compliance_instance',
             objectId: row.id,

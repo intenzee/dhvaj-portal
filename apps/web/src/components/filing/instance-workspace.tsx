@@ -18,6 +18,7 @@ import {
   type InstanceWorkspace as Workspace,
   type SlotDocument,
   type TaskStatus,
+  lateFiling,
 } from '@hsdg/contracts';
 import { apiFetch, ApiError, downloadFile } from '@/lib/api';
 import { blobToBase64 } from '@/lib/file-kind';
@@ -376,7 +377,7 @@ function WorkspaceHeader({
           .
         </p>
       )}
-      {inst.lateCharges && (!filed || inst.lateCharges.basis !== 'gst') && (
+      {inst.lateCharges && (
         <p className="text-xs text-danger-700">
           {inst.lateCharges.daysLate} days late{filed ? ' when filed' : ''} — indicative{' '}
           {inst.lateCharges.basis === 'gst' ? 'late fee' : 'additional fee'}{' '}
@@ -1187,6 +1188,16 @@ function LodgeForm({
   });
   const [isNil, setIsNil] = useState(false);
   const [lateFeePaid, setLateFeePaid] = useState('');
+  // AU-02: late by the date it was filed, never by the day it is recorded.
+  const late =
+    ws.instance.statutoryDueDate && /^\d{4}-\d{2}-\d{2}$/.test(filedOn)
+      ? lateFiling({
+          stream: ws.instance.stream ?? null,
+          dueDate: ws.instance.statutoryDueDate,
+          filedOn,
+          isNil,
+        })
+      : null;
   const [interestPaid, setInterestPaid] = useState('');
   const [remarks, setRemarks] = useState('');
   if (!open) {
@@ -1311,6 +1322,17 @@ function LodgeForm({
             onChange={(e) => setFiledOn(e.target.value)}
             required
           />
+          {!meeting && late && (
+            <span className="mt-1 block text-xs text-warning-700" aria-label="Filed late">
+              Filed {late.daysLate} day{late.daysLate === 1 ? '' : 's'} late (due{' '}
+              {formatDate(ws.instance.statutoryDueDate)}) — late fee goes by this date, not
+              today&apos;s.
+              {late.lateFee != null && ` Indicative late fee ${formatMoney(late.lateFee)}.`}
+            </span>
+          )}
+          {!meeting && !late && filedOn && ws.instance.statutoryDueDate && (
+            <span className="mt-1 block text-xs text-ink-muted">On time.</span>
+          )}
         </Field>
         {people.length > 0 && (
           <Field label="Filed by">
@@ -1352,6 +1374,7 @@ function LodgeForm({
           <Field label={ws.instance.stream === 'roc' ? 'Additional fee paid' : 'Late fee paid'}>
             <Input
               inputMode="decimal"
+              placeholder={late?.lateFee != null ? String(late.lateFee) : undefined}
               value={lateFeePaid}
               onChange={(e) => setLateFeePaid(e.target.value)}
             />
@@ -1440,12 +1463,15 @@ function FiledRecord({
         {filing.isNil && ' · Nil'}
         {filing.isLate && (
           <Badge tone="warn" className="ml-2">
-            {end.done} late
+            {filing.daysLate
+              ? `${end.done} ${filing.daysLate} day${filing.daysLate === 1 ? '' : 's'} late`
+              : `${end.done} late`}
           </Badge>
         )}
       </p>
       <p className="text-ink-muted">
         By {filing.filedByName ?? '—'} · recorded {formatDate(filing.recordedAt)}
+        {filing.recordedDaysAfter != null && ` (${filing.recordedDaysAfter} days after filing)`}
         {filing.normalFeePaid != null && ` · fee ${formatMoney(filing.normalFeePaid)}`}
         {filing.lateFeePaid != null && ` · late fee ${formatMoney(filing.lateFeePaid)}`}
         {filing.interestPaid != null && ` · interest ${formatMoney(filing.interestPaid)}`}

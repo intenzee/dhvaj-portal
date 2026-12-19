@@ -8,6 +8,7 @@ import { PeopleModule } from '../people/people.module';
 import { PartnerPacksModule } from '../partner-packs/partner-packs.module';
 import { BillingModule } from '../billing/billing.module';
 import { TimesheetModule } from '../timesheet/timesheet.module';
+import { AutomationsModule } from '../automations/automations.module';
 import { ComplianceSchedulerService } from './compliance-scheduler.service';
 import { CronController } from './cron.controller';
 
@@ -28,6 +29,7 @@ import { CronController } from './cron.controller';
     PartnerPacksModule,
     BillingModule,
     TimesheetModule,
+    AutomationsModule,
   ],
   controllers: [CronController],
   providers: [ComplianceSchedulerService],

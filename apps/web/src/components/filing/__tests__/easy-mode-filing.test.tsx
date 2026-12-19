@@ -181,6 +181,21 @@ describe("Lodging with the firm's checks off", () => {
     });
   });
 
+  it('AU-02: says how late by the filed date and suggests the late fee', async () => {
+    serve(base, RELAXED_FIRM_CHECKS);
+    wrap();
+    fireEvent.click(await screen.findByRole('button', { name: 'With details…' }));
+    const form = screen.getByRole('form', { name: 'Lodge filing' });
+    fireEvent.change(within(form).getByLabelText(/Filed on/), { target: { value: '2026-10-25' } });
+    expect(within(form).getByLabelText('Filed late')).toHaveTextContent(
+      /Filed 5 days late .*not today.s\. Indicative late fee ₹250/,
+    );
+    expect(within(form).getByLabelText(/Late fee paid/)).toHaveAttribute('placeholder', '250');
+    fireEvent.change(within(form).getByLabelText(/Filed on/), { target: { value: '2026-10-19' } });
+    expect(within(form).queryByLabelText('Filed late')).toBeNull();
+    expect(within(form).getByText('On time.')).toBeInTheDocument();
+  });
+
   it('keeps the full form, reference and acknowledgement while the checks are on', async () => {
     serve(base, STRICT_FIRM_CHECKS);
     wrap();

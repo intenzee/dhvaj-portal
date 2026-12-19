@@ -8,6 +8,9 @@ import {
 } from '@nestjs/common';
 import type { PoolClient } from 'pg';
 import {
+  daysFrom,
+  lateFiling,
+  recordingDelay,
   isMeetingRule,
   FILING_REFERENCE_KIND,
   NOTIFICATION_TYPE,
@@ -903,6 +906,34 @@ export class FilingWorkspaceService {
         objectType: 'compliance_instance',
         objectId: id,
       });
+      // AU-02: filed after the due date (by the filed date entered, never the
+      // day it was recorded) — the engagement partner hears once.
+      const late = lateFiling({
+        stream: inst.stream,
+        dueDate: inst.due,
+        filedOn,
+        isNil: dto.isNil ?? false,
+        taxPayable: inst.stream === 'gst' ? sumPrefix(figures, 'output_') : null,
+      });
+      const partner = inst.engagement_partner_id ?? inst.engagement_manager_id;
+      if (late && partner && partner !== me) {
+        const paid = dto.lateFeePaid ?? null;
+        const fee = paid ?? late.lateFee;
+        await this.notifications.emitWith(client, ctx, {
+          type: NOTIFICATION_TYPE.filingLate,
+          recipientEmployeeIds: [partner],
+          title: `${what} filed ${late.daysLate} day${late.daysLate === 1 ? '' : 's'} late`,
+          body: `Due ${inst.due}, filed ${filedOn}${
+            fee !== null
+              ? ` · late fee ${paid !== null ? '' : '(estimated) '}₹${fee.toLocaleString('en-IN')}`
+              : ''
+          }${late.interest !== null ? ` · interest about ₹${late.interest.toLocaleString('en-IN')}` : ''}.`,
+          engagementId: inst.engagement_id,
+          objectType: 'compliance_instance',
+          objectId: id,
+          dedupKey: `filing_late:${id}`,
+        });
+      }
       await this.audit.recordWith(client, ctx, {
         action: 'filing.lodged',
         objectType: 'compliance_instance',
@@ -1462,12 +1493,13 @@ export class FilingWorkspaceService {
     if (inst.workflow_status !== 'not_applicable') {
       if (inst.stream === 'gst') {
         // Late fee and interest attach to returns; Inward reconciliation files nothing.
+        // AU-02: once recorded, by the date it was filed — not the day it was recorded.
         const est =
-          inst.section !== 'inward' && !live
+          inst.section !== 'inward'
             ? indicativeLateCharges({
                 dueDate: inst.due,
-                asOf: today,
-                isNil: false,
+                asOf: live ? live.filedOn : today,
+                isNil: live ? live.isNil : false,
                 taxPayable: outputTax,
               })
             : null;
@@ -1689,6 +1721,8 @@ export class FilingWorkspaceService {
       remarks: r.remarks,
       recordedAt: r.created_at.toISOString(),
       isLate: r.filed_on > due,
+      daysLate: r.filed_on > due ? daysFrom(due, r.filed_on) : null,
+      recordedDaysAfter: recordingDelay(r.filed_on, r.created_at.toISOString()),
       undoneAt: r.undone_at ? r.undone_at.toISOString() : null,
       undoneByName: r.undone_by_name,
       undoReason: r.undo_reason,

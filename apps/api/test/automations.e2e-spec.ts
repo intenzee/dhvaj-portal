@@ -1,0 +1,305 @@
+import type { INestApplication } from '@nestjs/common';
+import request from 'supertest';
+import { Client } from 'pg';
+import { STRICT_FIRM_CHECKS } from '@hsdg/contracts';
+import { seedIdentityFixtures } from './seed.helper';
+import { createTestApp } from './create-test-app';
+import { freshClient } from './fresh-client.helper';
+import { AutomationsService } from '../src/modules/automations/automations.service';
+
+/**
+ * Automations AU-01, AU-02, AU-03, AU-05, AU-09 (docs/automations-plan.md).
+ *
+ * One engagement led by Partner A (Manager X its manager) with a GSTR-3B for
+ * September, due 20 Oct 2026, prepared by Senior Y and not recorded.
+ *   · AU-01: Senior Y is nudged "Filed? Record it" once a day; Manager X
+ *     hears once it is days past due.
+ *   · AU-02: recorded later as filed on 25 Oct, it is 5 days late by the filed
+ *     date (₹250), whatever day it was recorded; Partner A hears once.
+ *   · AU-03 / AU-09: the summaries are the MP's and partners' only; Partner B
+ *     never sees Partner A's client by name.
+ */
+describe('Automations (e2e)', () => {
+  let app: INestApplication;
+  let su: Client;
+  let automations: AutomationsService;
+  const tokens = new Map<string, string>();
+  const http = () => request(app.getHttpServer());
+  const as = async (email: string) => {
+    if (!tokens.has(email)) {
+      const res = await http().post('/api/v1/auth/dev-token').send({ email }).expect(201);
+      tokens.set(email, res.body.accessToken as string);
+    }
+    return { Authorization: `Bearer ${tokens.get(email)}` };
+  };
+  const MP = 'mp@dhvaj.in';
+  const PA = 'partner.a@dhvaj.in';
+  const PB = 'partner.b@dhvaj.in';
+  const MX = 'manager.x@dhvaj.in';
+  const SY = 'senior.y@dhvaj.in';
+
+  const unique = (): string => `${Date.now()}${Math.floor(Math.random() * 1000)}`;
+  const istToday = (): string => new Date(Date.now() + 330 * 60_000).toISOString().slice(0, 10);
+
+  const employeeId = async (code: string): Promise<string> =>
+    (
+      await su.query<{ id: string }>(`SELECT id FROM hsdg.employees WHERE employee_code = $1`, [
+        code,
+      ])
+    ).rows[0]!.id;
+  const notes = async (employee: string, type: string) =>
+    (
+      await su.query<{ title: string; body: string; dedup_key: string }>(
+        `SELECT n.title, n.body, n.dedup_key FROM hsdg.notifications n
+           JOIN hsdg.employees e ON e.user_id = n.recipient_user_id
+          WHERE e.id = $1 AND n.type = $2 ORDER BY n.created_at`,
+        [employee, type],
+      )
+    ).rows;
+
+  let eng: string;
+  let inst: string;
+  let clientName: string;
+  let article: string;
+  let managerX: string;
+  let partnerA: string;
+
+  beforeAll(async () => {
+    await seedIdentityFixtures();
+    app = await createTestApp();
+    automations = app.get(AutomationsService);
+    su = new Client({ connectionString: process.env.DATABASE_SUPERUSER_URL });
+    await su.connect();
+    await su.query(`UPDATE hsdg.firm_settings SET strict_checks = '{}'::jsonb`);
+    article = await employeeId('EMP006');
+    managerX = await employeeId('EMP005');
+    partnerA = await employeeId('EMP003');
+    const mp = await as(MP);
+    const entityId = await freshClient(
+      (await http().get('/api/v1/entities?search=Bharat&limit=100').set(mp)).body.items[0]
+        .id as string,
+    );
+    clientName = `AU Client ${unique()}`;
+    await su.query(`UPDATE hsdg.entities SET legal_name = $2, display_name = $2 WHERE id = $1`, [
+      entityId,
+      clientName,
+    ]);
+    const serviceId = (await http().get('/api/v1/services?search=ITR_FILING&limit=100').set(mp))
+      .body.items[0].id as string;
+    eng = (
+      await http()
+        .post('/api/v1/engagements')
+        .set(await as(PA))
+        .send({
+          entityId,
+          serviceId,
+          financialYear: '2026-27',
+          periodLabel: `AU${unique()}`,
+          status: 'accepted',
+        })
+        .expect(201)
+    ).body.id as string;
+    await su.query(
+      `UPDATE hsdg.engagements SET engagement_partner_id = $2, engagement_manager_id = $3 WHERE id = $1`,
+      [eng, partnerA, managerX],
+    );
+    await http()
+      .post(`/api/v1/engagements/${eng}/team`)
+      .set(mp)
+      .send({ employeeId: await employeeId('EMP006'), roleOnEngagement: 'in_charge' })
+      .expect(201);
+    const code = `GST_GSTR3B_${unique()}`;
+    const rule = await http()
+      .post('/api/v1/compliance-rules')
+      .set(mp)
+      .send({ code, name: 'GSTR-3B', dueDateCategory: 'STATUTORY_RULE' })
+      .expect(201);
+    await http()
+      .post(`/api/v1/compliance-rules/${rule.body.id}/versions`)
+      .set(mp)
+      .send({
+        effectiveFrom: '2017-04-01',
+        calculationBasis: 'period_end',
+        offsetDays: 20,
+        workingDayAdjustment: 'none',
+      })
+      .expect(201);
+    inst = (
+      await http()
+        .post(`/api/v1/engagements/${eng}/compliance`)
+        .set(await as(PA))
+        .send({ complianceRuleCode: code, referenceDate: '2026-09-30' })
+        .expect(201)
+    ).body.id as string;
+    const gstin = `19AAAC${unique().slice(-9)}`.slice(0, 15).padEnd(15, 'Z');
+    const reg = await su.query<{ id: string }>(
+      `INSERT INTO hsdg.entity_registrations (entity_id, registration_type, registration_number, state_code)
+       VALUES ($1,'gstin',$2,'19') RETURNING id`,
+      [entityId, gstin],
+    );
+    await su.query(
+      `UPDATE hsdg.compliance_rule_versions SET stream = 'gst', section = 'summary', form_label = 'GSTR-3B'
+        WHERE compliance_rule_id = $1`,
+      [rule.body.id],
+    );
+    await su.query(`UPDATE hsdg.compliance_instances SET registration_id = $2 WHERE id = $1`, [
+      inst,
+      reg.rows[0]!.id,
+    ]);
+    await su.query(
+      `UPDATE hsdg.compliance_instances
+          SET section = 'summary', financial_year = '2026-27', period_key = '2026-09',
+              period_start = '2026-09-01', period_end = '2026-09-30', statutory_deadline = '2026-10-20',
+              form_label = 'GSTR-3B'
+        WHERE id = $1`,
+      [inst],
+    );
+    await su.query(
+      `UPDATE hsdg.tasks SET assigned_to_employee_id = $2 WHERE source_compliance_instance_id = $1`,
+      [inst, article],
+    );
+  });
+
+  afterAll(async () => {
+    await su?.query(`UPDATE hsdg.firm_settings SET strict_checks = $1::jsonb`, [
+      JSON.stringify(STRICT_FIRM_CHECKS),
+    ]);
+    await su?.end();
+    await app?.close();
+  });
+
+  it('AU-01: an unrecorded filing is on the leads’ lists, not another partner’s', async () => {
+    const day = istToday();
+    const mine = await http()
+      .get(`/api/v1/automations/day-summary?day=${day}`)
+      .set(await as(PA))
+      .expect(200);
+    expect(mine.body.unrecorded.map((u: { instanceId: string }) => u.instanceId)).toContain(inst);
+    const theirs = await http()
+      .get(`/api/v1/automations/day-summary?day=${day}`)
+      .set(await as(PB))
+      .expect(200);
+    expect(JSON.stringify(theirs.body)).not.toContain(clientName);
+  });
+
+  it('AU-01: the preparer is nudged once a day, the manager once', async () => {
+    // Monday 21 Dec 2026, 10:30 IST.
+    const monday = new Date('2026-12-21T05:00:00Z');
+    await automations.run(monday);
+    await automations.run(monday);
+    const nudges = (await notes(article, 'filing_unrecorded')).filter(
+      (n) => n.dedup_key === 'filing_unrecorded:2026-12-21',
+    );
+    expect(nudges).toHaveLength(1);
+    expect(nudges[0]!.title).toMatch(/^Filed\? Record/);
+    expect(nudges[0]!.body).toContain(clientName);
+    expect(nudges[0]!.body).toContain('late fees go by that date');
+    const boss = (await notes(managerX, 'filing_unrecorded')).filter(
+      (n) => n.dedup_key === `filing_unrecorded_escalated:${inst}`,
+    );
+    expect(boss).toHaveLength(1);
+    expect(boss[0]!.title).toContain(clientName);
+  });
+
+  it('AU-02: recorded today as filed on 25 Oct, it is 5 days late by the filed date', async () => {
+    const res = await http()
+      .post(`/api/v1/compliance-instances/${inst}/lodge`)
+      .set(await as(SY))
+      .send({ filedOn: '2026-10-25', isNil: false })
+      .expect(201);
+    expect(res.body.filing).toMatchObject({ filedOn: '2026-10-25', isLate: true, daysLate: 5 });
+    expect(res.body.filing.recordedDaysAfter).toBeGreaterThan(1);
+    // The hint now runs to the filed date, not to today.
+    const ws = (
+      await http()
+        .get(`/api/v1/compliance-instances/${inst}`)
+        .set(await as(PA))
+        .expect(200)
+    ).body;
+    expect(ws.instance.lateCharges).toMatchObject({ daysLate: 5, lateFee: 250 });
+    const late = await notes(partnerA, 'filing_late');
+    expect(late).toHaveLength(1);
+    expect(late[0]!.title).toContain('filed 5 days late');
+    expect(late[0]!.body).toContain('₹250');
+    // No longer unrecorded.
+    const day = istToday();
+    const mine = await http()
+      .get(`/api/v1/automations/day-summary?day=${day}`)
+      .set(await as(PA))
+      .expect(200);
+    expect(mine.body.unrecorded.map((u: { instanceId: string }) => u.instanceId)).not.toContain(
+      inst,
+    );
+  });
+
+  it('AU-03: the day summary names the filing for its partner, never for another', async () => {
+    const day = istToday();
+    const mine = (
+      await http()
+        .get(`/api/v1/automations/day-summary?day=${day}`)
+        .set(await as(PA))
+        .expect(200)
+    ).body;
+    const senior = mine.people.find((p: { fullName: string }) => /Senior Y/i.test(p.fullName));
+    expect(senior?.filings).toEqual([
+      expect.objectContaining({ client: clientName, form: 'GSTR-3B', periodKey: '2026-09' }),
+    ]);
+    expect(mine.body).toContain('filed GSTR-3B Sep 2026');
+    const theirs = (
+      await http()
+        .get(`/api/v1/automations/day-summary?day=${day}`)
+        .set(await as(PB))
+        .expect(200)
+    ).body;
+    expect(JSON.stringify(theirs)).not.toContain(clientName);
+    const all = (
+      await http()
+        .get(`/api/v1/automations/day-summary?day=${day}`)
+        .set(await as(MP))
+        .expect(200)
+    ).body;
+    expect(JSON.stringify(all)).toContain(clientName);
+  });
+
+  it('AU-03 / AU-09: managers and articles are refused', async () => {
+    for (const who of [MX, SY]) {
+      await http()
+        .get('/api/v1/automations/day-summary')
+        .set(await as(who))
+        .expect(403);
+      await http()
+        .get('/api/v1/automations/week-summary')
+        .set(await as(who))
+        .expect(403);
+    }
+  });
+
+  it('AU-03: the 6:30 summary goes to the MP and partners once', async () => {
+    const evening = new Date('2026-12-21T13:15:00Z'); // 18:45 IST, Monday
+    await automations.run(evening);
+    await automations.run(evening);
+    for (const id of [await employeeId('EMP001'), partnerA]) {
+      const got = (await notes(id, 'day_summary')).filter(
+        (n) => n.dedup_key === 'day_summary:2026-12-21',
+      );
+      expect(got).toHaveLength(1);
+      expect(got[0]!.title).toMatch(/^Today: /);
+    }
+    expect((await notes(managerX, 'day_summary')).length).toBe(0);
+    // Monday also brings last week's summary.
+    const week = (await notes(partnerA, 'week_summary')).filter(
+      (n) => n.dedup_key === 'week_summary:2026-12-14',
+    );
+    expect(week).toHaveLength(1);
+  });
+
+  it('AU-09: the week summary in numbers', async () => {
+    const res = await http()
+      .get('/api/v1/automations/week-summary')
+      .set(await as(PA))
+      .expect(200);
+    expect(res.body.summary.scope).toBe('lead');
+    expect(typeof res.body.summary.minutes).toBe('number');
+    expect(res.body.body).toContain('Past due with no filing record');
+  });
+});

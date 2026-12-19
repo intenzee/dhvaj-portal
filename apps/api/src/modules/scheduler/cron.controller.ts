@@ -13,6 +13,7 @@ import { PeopleExitsScheduler } from '../people/people-exits.scheduler';
 import { PartnerPacksScheduler, isPackDay } from '../partner-packs/partner-packs.scheduler';
 import { RecurringInvoicesScheduler } from '../billing/quick/recurring-invoices.scheduler';
 import { TimesheetScheduler } from '../timesheet/timesheet.scheduler';
+import { AutomationsScheduler } from '../automations/automations.scheduler';
 
 /**
  * HTTP trigger for the background jobs on hosts with no long-running process
@@ -35,6 +36,7 @@ export class CronController {
     private readonly packs: PartnerPacksScheduler,
     private readonly invoices: RecurringInvoicesScheduler,
     private readonly timesheet: TimesheetScheduler,
+    private readonly automations: AutomationsScheduler,
   ) {}
 
   @Get()
@@ -63,6 +65,8 @@ export class CronController {
     await this.exits.run();
     // Timesheets: the weekly lock and the reminders due by now (IST).
     await this.timesheet.run();
+    // Automations: the day and week summaries and the filing nudges due by now.
+    await this.automations.run();
     return { status: 'ok' };
   }
 }

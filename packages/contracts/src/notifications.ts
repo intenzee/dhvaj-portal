@@ -114,6 +114,16 @@ export const NOTIFICATION_TYPE = {
   timesheetUnplannedMember: 'timesheet_unplanned_member',
   /** Who in your team (or branch) has not filed last week. */
   timesheetTeamDigest: 'timesheet_team_digest',
+  /** AU-01: a filing past its due date with no filing record — filed? record it. */
+  filingUnrecorded: 'filing_unrecorded',
+  /** AU-02: a filing was recorded as filed after its due date. */
+  filingLate: 'filing_late',
+  /** AU-05: a filing due soon still lacks data, a preparer or a start. */
+  filingNotReady: 'filing_not_ready',
+  /** AU-03: who did what today, for the MP and partners (with the 6:30 reminder). */
+  daySummary: 'day_summary',
+  /** AU-09: the week in short, Monday morning, for the MP and partners. */
+  weekSummary: 'week_summary',
 } as const;
 export type NotificationType = (typeof NOTIFICATION_TYPE)[keyof typeof NOTIFICATION_TYPE];
 export const NOTIFICATION_TYPES: NotificationType[] = Object.values(NOTIFICATION_TYPE);
@@ -213,6 +223,11 @@ export const NOTIFICATION_TYPE_KIND: Record<NotificationType, NotificationKind> 
   timesheet_budget_alert: A,
   timesheet_unplanned_member: I,
   timesheet_team_digest: A,
+  filing_unrecorded: A,
+  filing_late: A,
+  filing_not_ready: A,
+  day_summary: A,
+  week_summary: A,
 };
 
 export function notificationKind(type: NotificationType): NotificationKind {
@@ -279,6 +294,11 @@ export const NOTIFICATION_TYPE_LABEL: Record<NotificationType, string> = {
   timesheet_budget_alert: 'Budget alert',
   timesheet_unplanned_member: 'Unplanned time on your engagement',
   timesheet_team_digest: 'Team timesheets not filed',
+  filing_unrecorded: 'Filing to record',
+  filing_late: 'Filing recorded late',
+  filing_not_ready: 'Filing not ready',
+  day_summary: 'Who did what today',
+  week_summary: 'The week in short',
 };
 
 /** Where a type reaches the user. Actionable types always reach the bell. */

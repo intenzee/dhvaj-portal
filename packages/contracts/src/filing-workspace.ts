@@ -163,6 +163,10 @@ export interface FilingRecordView {
   recordedAt: string;
   /** Filed after the statutory date (as extended). Not a status. */
   isLate: boolean;
+  /** AU-02: days after the due date it was filed (by the filed date), else null. */
+  daysLate: number | null;
+  /** AU-01: days after filing it was recorded in the portal, when more than one. */
+  recordedDaysAfter: number | null;
   undoneAt: string | null;
   undoneByName: string | null;
   undoReason: string | null;

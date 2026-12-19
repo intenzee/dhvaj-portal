@@ -1,0 +1,137 @@
+/**
+ * Automations (docs/automations-plan.md, AU-01 … AU-09).
+ */
+
+/** AU-03: one person's day, as the Managing Partner or a partner reads it. */
+export interface DaySummaryPerson {
+  employeeId: string;
+  fullName: string;
+  reportee: boolean;
+  onLeave: boolean;
+  /** Timesheet minutes logged for the day. */
+  minutes: number;
+  /** The day's timesheet status ('none' when nothing is saved). */
+  timesheetStatus: string;
+  /** Tasks completed on engagements the reader leads (titles below). */
+  tasksDone: number;
+  /** Tasks completed elsewhere: a count only. */
+  tasksDoneOther: number;
+  doneTitles: string[];
+  reviewsDone: number;
+  sentForReview: number;
+  /** Filings recorded that day on engagements the reader leads. */
+  filings: { client: string; form: string; periodKey: string | null; filedOn: string }[];
+  /** Filings recorded elsewhere: a count only. */
+  filingsOther: number;
+}
+
+/** AU-01: an open filing past its statutory date with no filing record. */
+export interface UnrecordedFiling {
+  instanceId: string;
+  engagementId: string;
+  client: string;
+  form: string;
+  periodKey: string | null;
+  due: string;
+  preparerId: string | null;
+  preparerName: string | null;
+}
+
+export interface DaySummaryView {
+  day: string;
+  people: DaySummaryPerson[];
+  unrecorded: UnrecordedFiling[];
+  title: string;
+  body: string;
+}
+
+/** AU-09: a week in numbers for the Managing Partner (the firm) or a partner. */
+export interface WeekSummary {
+  scope: 'all' | 'lead';
+  people: number;
+  minutes: number;
+  expectedMinutes: number;
+  tasksDone: number;
+  filingsRecorded: number;
+  filedLate: number;
+  recordedLate: number;
+  dueNextWeek: number;
+  notReadyNextWeek: number;
+  unrecorded: number;
+  invoicesRaised: number;
+  invoicedAmount: number;
+  collectedAmount: number;
+  unbilledMinutes: number;
+  newNotices: number;
+}
+
+export interface WeekSummaryView {
+  from: string;
+  to: string;
+  summary: WeekSummary;
+  title: string;
+  body: string;
+}
+
+const DAY_MS = 86_400_000;
+
+/** Whole days from `from` to `to` (YYYY-MM-DD); negative when `to` is earlier. */
+export function daysFrom(from: string, to: string): number {
+  return Math.round((Date.parse(to.slice(0, 10)) - Date.parse(from.slice(0, 10))) / DAY_MS);
+}
+
+/**
+ * AU-02: late filing, worked out from the date it was FILED — never from the
+ * day someone recorded it in the portal. Indicative amounts for staff to check:
+ *   · GST returns: ₹50 a day (₹20 for a nil return); interest 18% p.a. on the tax.
+ *   · TDS / TCS statements: section 234E, ₹200 a day, at most the tax deducted.
+ *   · Anything else: the days late only — staff enter the amounts.
+ * Null when filed on or before the due date. Pure — tested.
+ */
+export function lateFiling(input: {
+  stream: string | null;
+  dueDate: string;
+  filedOn: string;
+  isNil?: boolean;
+  taxPayable?: number | null;
+  taxDeducted?: number | null;
+}): { daysLate: number; lateFee: number | null; interest: number | null; basis: string } | null {
+  const daysLate = daysFrom(input.dueDate, input.filedOn);
+  if (!Number.isFinite(daysLate) || daysLate <= 0) return null;
+  if (input.stream === 'gst') {
+    const tax = input.taxPayable ?? null;
+    return {
+      daysLate,
+      lateFee: daysLate * (input.isNil ? 20 : 50),
+      interest:
+        tax !== null && tax > 0 ? Math.round(((tax * 0.18 * daysLate) / 365) * 100) / 100 : null,
+      basis: 'GST late fee ₹50/day (₹20 nil) and 18% interest',
+    };
+  }
+  if (input.stream === 'tds' || input.stream === 'tcs') {
+    const fee = daysLate * 200;
+    const cap = input.taxDeducted ?? null;
+    return {
+      daysLate,
+      lateFee: cap !== null && cap >= 0 ? Math.min(fee, cap) : fee,
+      interest: null,
+      basis: 'Section 234E: ₹200/day, at most the tax deducted',
+    };
+  }
+  return { daysLate, lateFee: null, interest: null, basis: 'Days late only — enter the amounts' };
+}
+
+/** AU-01: "recorded 5 days after filing", or null when recorded within a day. */
+export function recordingDelay(
+  filedOn: string,
+  recordedAt: string,
+  istRecordedDay?: string,
+): number | null {
+  const recordedDay =
+    istRecordedDay ?? new Date(Date.parse(recordedAt) + 5.5 * 3_600_000).toISOString().slice(0, 10);
+  const d = daysFrom(filedOn, recordedDay);
+  return d > 1 ? d : null;
+}
+
+/** A filing recorded more than this many days after it was filed counts as recorded late. */
+export const RECORDED_LATE_DAYS = 3;
