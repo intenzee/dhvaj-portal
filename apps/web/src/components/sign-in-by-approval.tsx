@@ -19,8 +19,8 @@ const ENDED: Partial<Record<SignInRequestStatus, string>> = {
 };
 
 /**
- * Sign-in without a password: ask, read the code to an administrator, and this
- * screen signs in when they approve. The answer is the same for an email that
+ * Sign-in without a password: ask, and this screen signs in when an
+ * administrator approves. The answer is the same for an email that
  * may not use it, so the screen never says who can.
  */
 export function SignInByApproval({
@@ -112,11 +112,10 @@ export function SignInByApproval({
         role="status"
         aria-label="Waiting for approval"
       >
-        <p className="text-sm text-ink">Give this code to an administrator:</p>
-        <p className="font-mono text-3xl font-semibold tracking-[0.3em] text-ink">{request.code}</p>
+        <p className="text-sm font-medium text-ink">Waiting for an administrator to approve…</p>
         <p className="text-xs text-ink-muted">
           If this account can sign in by approval, the administrators have been told. This page
-          signs in by itself once one of them approves. The code lasts 10 minutes.
+          signs in by itself once one of them approves. The request lasts 10 minutes.
         </p>
         <button
           type="button"

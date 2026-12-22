@@ -1,6 +1,5 @@
 'use client';
 
-import { useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { KeyRound } from 'lucide-react';
 import { PERMISSION, type PendingSignInRequest } from '@hsdg/contracts';
@@ -9,14 +8,19 @@ import { useAuth } from '@/lib/auth';
 import { can } from '@/lib/principal';
 import { useToast } from '@/lib/toast';
 import { Button } from '@/components/ui';
-import { Input } from '@/components/form';
+
+const timeOf = (iso: string): string =>
+  new Date(iso).toLocaleTimeString('en-IN', {
+    hour: '2-digit',
+    minute: '2-digit',
+    timeZone: 'Asia/Kolkata',
+  });
 
 export const SIGN_IN_REQUESTS_KEY = ['sign-in-requests'];
 
 /**
  * Someone is asking to sign in without a password. Every administrator sees
- * this card on whatever page they are on; typing the code from that person's
- * screen lets them in. The code is never shown here: it has to come from them.
+ * this prompt on whatever page they are on; one click lets them in or refuses.
  */
 export function SignInRequests(): JSX.Element | null {
   const { principal } = useAuth();
@@ -42,60 +46,41 @@ export function SignInRequests(): JSX.Element | null {
 function RequestCard({ request: r }: { request: PendingSignInRequest }): JSX.Element {
   const qc = useQueryClient();
   const toast = useToast();
-  const [code, setCode] = useState('');
   const refresh = (): void => void qc.invalidateQueries({ queryKey: SIGN_IN_REQUESTS_KEY });
   const answer = useMutation({
     mutationFn: (what: 'approve' | 'deny') =>
-      apiFetch(`/auth/sign-in-requests/${r.id}/${what}`, {
-        method: 'POST',
-        ...(what === 'approve' ? { body: { code } } : {}),
-      }),
+      apiFetch(`/auth/sign-in-requests/${r.id}/${what}`, { method: 'POST' }),
     onSuccess: (_res, what) =>
       toast(what === 'approve' ? `${r.displayName} is signed in.` : 'Sign-in refused.'),
-    onError: (err) => {
-      setCode('');
-      toast(err instanceof ApiError ? err.message : 'Could not answer the request.', 'error');
-    },
+    onError: (err) =>
+      toast(err instanceof ApiError ? err.message : 'Could not answer the request.', 'error'),
     onSettled: refresh,
   });
   return (
-    <form
+    <div
+      role="alertdialog"
       aria-label={`Sign-in request from ${r.displayName}`}
       className="space-y-3 rounded-xl border border-line-strong bg-surface p-4 shadow-pop"
-      onSubmit={(e) => {
-        e.preventDefault();
-        answer.mutate('approve');
-      }}
     >
       <div className="flex gap-2">
         <KeyRound className="mt-0.5 h-4 w-4 shrink-0 text-primary-700" aria-hidden />
         <div className="text-sm">
           <p className="font-medium text-ink">{r.displayName} wants to sign in</p>
           <p className="text-xs text-ink-muted">
-            {[r.email, r.device, r.ip].filter(Boolean).join(' · ')}
+            {[r.email, r.device, r.ip, `asked ${timeOf(r.requestedAt)}`]
+              .filter(Boolean)
+              .join(' · ')}
           </p>
         </div>
       </div>
-      <label className="block text-xs text-ink-muted">
-        Code on their screen
-        <Input
-          inputMode="numeric"
-          autoComplete="off"
-          maxLength={6}
-          value={code}
-          onChange={(e) => setCode(e.target.value.replace(/\D/g, ''))}
-          placeholder="6 digits"
-        />
-      </label>
       <p className="text-xs text-ink-muted">
-        Approve only if you know who is asking and they gave you the code.
+        Approve only if you are expecting this. They get everything this account can do.
       </p>
       <div className="flex gap-2">
-        <Button type="submit" size="sm" disabled={code.length !== 6 || answer.isPending}>
+        <Button size="sm" disabled={answer.isPending} onClick={() => answer.mutate('approve')}>
           Approve
         </Button>
         <Button
-          type="button"
           size="sm"
           variant="secondary"
           disabled={answer.isPending}
@@ -104,6 +89,6 @@ function RequestCard({ request: r }: { request: PendingSignInRequest }): JSX.Ele
           Refuse
         </Button>
       </div>
-    </form>
+    </div>
   );
 }

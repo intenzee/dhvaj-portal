@@ -33,7 +33,6 @@ const NOW = new Date('2026-12-22T10:00:00Z');
 const started = {
   id: 'r1',
   secret: 's3cret',
-  code: '482913',
   expiresAt: '2026-12-22T10:10:00Z',
 };
 
@@ -63,7 +62,7 @@ describe('asking to be signed in', () => {
       await jest.advanceTimersByTimeAsync(COLLECT_EVERY_MS);
     });
 
-  it('shows the code, waits, and signs in once approved', async () => {
+  it('waits, and signs in once approved', async () => {
     let answer: unknown = { status: 'pending', session: null };
     apiFetch.mockImplementation((path: string) =>
       Promise.resolve(path === '/auth/sign-in-requests' ? started : answer),
@@ -74,7 +73,7 @@ describe('asking to be signed in', () => {
       body: { email: 'tester@dhvaj.in' },
       anonymous: true,
     });
-    expect(screen.getByText('482913')).toBeInTheDocument();
+    expect(screen.getByRole('status', { name: 'Waiting for approval' })).toBeInTheDocument();
     await tick();
     expect(apiFetch).toHaveBeenLastCalledWith('/auth/sign-in-requests/r1/collect', {
       method: 'POST',
@@ -99,15 +98,15 @@ describe('asking to be signed in', () => {
     );
     await ask();
     await tick();
-    expect(screen.getByText('482913')).toBeInTheDocument();
+    expect(screen.getByRole('status', { name: 'Waiting for approval' })).toBeInTheDocument();
     answer = () => Promise.resolve({ status: 'denied', session: null });
     await tick();
     expect(screen.getByRole('alert')).toHaveTextContent('did not approve');
-    expect(screen.queryByText('482913')).toBeNull();
+    expect(screen.queryByRole('status')).toBeNull();
     expect(loginWithApproval).not.toHaveBeenCalled();
   });
 
-  it('stops after ten minutes, and needs an email first', async () => {
+  it('stops after ten minutes', async () => {
     apiFetch.mockImplementation((path: string) =>
       Promise.resolve(
         path === '/auth/sign-in-requests' ? started : { status: 'pending', session: null },
@@ -148,41 +147,35 @@ describe('an administrator answering', () => {
     );
   };
 
-  it('approves with the code from the person’s screen', async () => {
+  it('approves with one click', async () => {
     apiFetch.mockImplementation((path: string) =>
       Promise.resolve(path === '/auth/sign-in-requests' ? [pending()] : undefined),
     );
     show();
     expect(await screen.findByText('tester wants to sign in')).toBeInTheDocument();
-    const approve = screen.getByRole('button', { name: 'Approve' });
-    expect(approve).toBeDisabled();
-    fireEvent.change(screen.getByLabelText('Code on their screen'), {
-      target: { value: '482 913' },
-    });
-    fireEvent.click(approve);
+    expect(screen.getByText(/tester@dhvaj.in · Chrome on Mac · 10.0.0.1/)).toBeInTheDocument();
+    expect(screen.queryByRole('textbox')).toBeNull();
+    fireEvent.click(screen.getByRole('button', { name: 'Approve' }));
     await waitFor(() =>
       expect(apiFetch).toHaveBeenCalledWith('/auth/sign-in-requests/r1/approve', {
         method: 'POST',
-        body: { code: '482913' },
       }),
     );
     await waitFor(() => expect(toast).toHaveBeenCalledWith('tester is signed in.'));
   });
 
-  it('refuses without a code, and shows why a code was not taken', async () => {
+  it('refuses, and shows why an approval did not count', async () => {
     apiFetch.mockImplementation((path: string) =>
       path === '/auth/sign-in-requests'
         ? Promise.resolve([pending()])
         : path.endsWith('/approve')
-          ? Promise.reject(new ApiError(400, 'That code is not right.'))
+          ? Promise.reject(new ApiError(409, 'This request has expired.'))
           : Promise.resolve(undefined),
     );
     show();
-    fireEvent.change(await screen.findByLabelText('Code on their screen'), {
-      target: { value: '000000' },
-    });
+    await screen.findByText('tester wants to sign in');
     fireEvent.click(screen.getByRole('button', { name: 'Approve' }));
-    await waitFor(() => expect(toast).toHaveBeenCalledWith('That code is not right.', 'error'));
+    await waitFor(() => expect(toast).toHaveBeenCalledWith('This request has expired.', 'error'));
     fireEvent.click(screen.getByRole('button', { name: 'Refuse' }));
     await waitFor(() =>
       expect(apiFetch).toHaveBeenCalledWith('/auth/sign-in-requests/r1/deny', { method: 'POST' }),

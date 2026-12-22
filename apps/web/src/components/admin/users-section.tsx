@@ -497,8 +497,8 @@ function UserFormModal({
               <Badge tone={byApproval ? 'success' : 'neutral'}>{byApproval ? 'On' : 'Off'}</Badge>
             </div>
             <p className="text-xs text-ink-muted">
-              No password: they ask on the sign-in page, every administrator is told, and one of you
-              approves with the code on their screen.
+              No password: they ask on the sign-in page, every administrator gets a prompt, and one
+              click lets them in.
             </p>
             <Button
               size="sm"

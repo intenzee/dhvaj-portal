@@ -1,18 +1,14 @@
 /**
  * Sign-in by approval: no password. The person asks to sign in with their
- * email; their screen shows a code; an administrator is notified, types that
- * code to approve, and the person's own screen signs in.
+ * email; every administrator gets a prompt saying who is asking and from what
+ * device; one click approves it, and the person's own screen signs in.
  *
- * Only for people an administrator has switched on for it. The code proves the
- * administrator is approving the screen in front of that person and not
- * someone else's request made at the same moment, so it is shown to the person
- * only and never sent to administrators.
+ * Only for people an administrator has switched on for it. An approval is for
+ * the one request on the prompt, never for a newer one that replaced it.
  */
 
 /** A request can be approved, and then used, for this long. */
 export const SIGN_IN_REQUEST_MINUTES = 10;
-/** Wrong codes before the request is refused. */
-export const SIGN_IN_REQUEST_MAX_WRONG_CODES = 3;
 /** However long it stays in use, an approved sign-in ends after this. */
 export const APPROVED_SIGN_IN_MAX_DAYS = 7;
 
@@ -31,8 +27,6 @@ export interface SignInRequestStarted {
   id: string;
   /** Known to the asking browser only; needed to collect the session. */
   secret: string;
-  /** Six digits, shown on the asking screen. */
-  code: string;
   expiresAt: string;
 }
 
@@ -43,7 +37,7 @@ export interface SignInRequestCollected {
   session: { accessToken: string; tokenType: 'Bearer'; expiresIn: number } | null;
 }
 
-/** GET /auth/sign-in-requests — waiting ones, for administrators (user.manage). Never the code. */
+/** GET /auth/sign-in-requests — waiting ones, for administrators (user.manage). Never the secret. */
 export interface PendingSignInRequest {
   id: string;
   userId: string;
