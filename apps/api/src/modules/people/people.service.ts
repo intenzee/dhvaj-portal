@@ -33,6 +33,7 @@ import {
 import { DatabaseService } from '../../database/database.service';
 import type { RlsContext } from '../../database/rls-context';
 import { AuditService } from '../audit/audit.service';
+import { switchOffApprovalSignIn } from '../auth/sign-in-requests.service';
 import { IdentityService } from '../identity/identity.service';
 import { withVia, type OnboardCeiling } from '../identity/onboard-ceiling';
 import { NotificationsService } from '../notifications/notifications.service';
@@ -419,6 +420,7 @@ export class PeopleService {
         await client.query(`DELETE FROM hsdg.user_passwords WHERE user_id = ANY ($1::uuid[])`, [
           userIds,
         ]);
+        await switchOffApprovalSignIn(client, userIds, null);
       }
       for (const e of due.rows) {
         await this.audit.recordWith(client, ctx, {
@@ -465,9 +467,10 @@ export class PeopleService {
       throw err;
     }
     const system: RlsContext = { userId: '', role: SYSTEM_ROLE, officeId: '' };
-    await this.db.withRlsContext(system, (client) =>
-      client.query(`DELETE FROM hsdg.user_passwords WHERE user_id = $1`, [userId]),
-    );
+    await this.db.withRlsContext(system, async (client) => {
+      await client.query(`DELETE FROM hsdg.user_passwords WHERE user_id = $1`, [userId]);
+      await switchOffApprovalSignIn(client, [userId], ctx.userId || null);
+    });
     await this.audit.record(ctx, {
       action: 'user.deactivated_on_exit',
       objectType: 'user',

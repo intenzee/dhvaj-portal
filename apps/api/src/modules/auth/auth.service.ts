@@ -8,10 +8,12 @@ import {
   type AuthenticationProvider,
   type VerifiedToken,
 } from './authentication-provider';
+import { ApprovalAuthProvider } from './approval-auth.provider';
 import { DevAuthProvider } from './dev-auth.provider';
 import { PasswordAuthProvider } from './password-auth.provider';
 import { PasswordLoginService } from './password-login.service';
 import type { Principal } from './principal';
+import { SignInRequestsService } from './sign-in-requests.service';
 
 /**
  * Resolves a verified token into a full {@link Principal}.
@@ -34,6 +36,8 @@ export class AuthService {
     private readonly identity: IdentityService,
     private readonly passwordSessions: PasswordAuthProvider,
     private readonly passwords: PasswordLoginService,
+    private readonly approvalSessions: ApprovalAuthProvider,
+    private readonly signInRequests: SignInRequestsService,
   ) {}
 
   async resolvePrincipal(token: string): Promise<Principal> {
@@ -42,6 +46,8 @@ export class AuthService {
     let data: PrincipalData | null = null;
     if (verified.method === 'password') {
       data = await this.loadPasswordUser(verified);
+    } else if (verified.method === 'approval') {
+      data = await this.loadApprovedUser(verified);
     } else if (verified.entraObjectId) {
       data = await this.identity.loadPrincipalByEntraId(verified.entraObjectId);
     }
@@ -69,6 +75,7 @@ export class AuthService {
       mfaRequired: data.mfaRequired,
       mfaSatisfied: verified.mfaSatisfied,
       authMethod: verified.method ?? (verified.entraObjectId ? 'microsoft' : 'dev'),
+      ...(verified.approvedAt ? { approvedAt: verified.approvedAt } : {}),
     };
   }
 
@@ -89,12 +96,29 @@ export class AuthService {
   }
 
   /**
+   * An approved session is good only for the user it was issued to and only
+   * while sign-in by approval stays switched on for them.
+   */
+  private async loadApprovedUser(verified: VerifiedToken): Promise<PrincipalData> {
+    const data = verified.email ? await this.identity.loadPrincipalByEmail(verified.email) : null;
+    if (!data || data.userId !== verified.userId) {
+      throw new UnauthorizedException('Authenticated identity is not a known user.');
+    }
+    const version = await this.signInRequests.currentVersion(data.userId);
+    if (version === null || version !== verified.approvalVersion) {
+      throw new UnauthorizedException('This sign-in was ended by an administrator.');
+    }
+    return data;
+  }
+
+  /**
    * Verify with the active provider; if it rejects and the non-production dev
    * fallback is on, try the dev provider too. When the active provider already
    * IS dev, there is nothing to fall back to.
    */
   private async verifyToken(token: string): Promise<VerifiedToken> {
     if (this.passwordSessions.claims(token)) return this.passwordSessions.verify(token);
+    if (this.approvalSessions.claims(token)) return this.approvalSessions.verify(token);
     try {
       return await this.provider.verify(token);
     } catch (err) {

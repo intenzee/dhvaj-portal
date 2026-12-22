@@ -128,6 +128,8 @@ export const NOTIFICATION_TYPE = {
   kycExpiring: 'kyc_expiring',
   letterExpiring: 'engagement_letter_expiring',
   leaveHandover: 'leave_handover',
+  /** Someone asks to sign in by approval (every administrator but themselves). */
+  signInRequest: 'sign_in_request',
 } as const;
 export type NotificationType = (typeof NOTIFICATION_TYPE)[keyof typeof NOTIFICATION_TYPE];
 export const NOTIFICATION_TYPES: NotificationType[] = Object.values(NOTIFICATION_TYPE);
@@ -236,6 +238,7 @@ export const NOTIFICATION_TYPE_KIND: Record<NotificationType, NotificationKind> 
   kyc_expiring: A,
   engagement_letter_expiring: A,
   leave_handover: A,
+  sign_in_request: A,
 };
 
 export function notificationKind(type: NotificationType): NotificationKind {
@@ -311,6 +314,7 @@ export const NOTIFICATION_TYPE_LABEL: Record<NotificationType, string> = {
   kyc_expiring: 'KYC expiring',
   engagement_letter_expiring: 'Engagement letter expiring',
   leave_handover: 'Work to move for leave',
+  sign_in_request: 'Sign-in to approve',
 };
 
 /** Where a type reaches the user. Actionable types always reach the bell. */

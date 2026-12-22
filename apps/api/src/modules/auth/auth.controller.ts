@@ -15,6 +15,7 @@ import {
   type PasswordLoginResult,
   type PasswordSession,
 } from './password-login.service';
+import { SignInRequestsService } from './sign-in-requests.service';
 
 @ApiTags('auth')
 @Controller('auth')
@@ -25,6 +26,7 @@ export class AuthController {
     private readonly devProvider: DevAuthProvider,
     private readonly audit: AuditService,
     private readonly passwords: PasswordLoginService,
+    private readonly signInRequests: SignInRequestsService,
   ) {}
 
   @Post('login')
@@ -95,9 +97,9 @@ export class AuthController {
   @Post('renew')
   @RequirePermissions()
   @ApiOperation({
-    summary: 'Renew a password session or a development token',
+    summary: 'Renew a password session, an approved sign-in or a development token',
     description:
-      'Swaps a still-valid password session (or, outside production, a dev token) for a fresh one with a full lifetime, so a signed-in session does not lapse while it is in use. 404 for Microsoft sign-in, which renews itself.',
+      'Swaps a still-valid password session (or, outside production, a dev token) for a fresh one with a full lifetime, so a signed-in session does not lapse while it is in use. An approved sign-in still ends a fixed time after its approval. 404 for Microsoft sign-in, which renews itself.',
   })
   async renew(
     @CurrentPrincipal() principal: Principal,
@@ -107,6 +109,7 @@ export class AuthController {
       if (version === null) throw new NotFoundException();
       return this.passwords.renew(principal, version);
     }
+    if (principal.authMethod === 'approval') return this.signInRequests.renew(principal);
     const devEnabled = this.config.get('AUTH_PROVIDER') === 'dev' || this.config.devFallbackEnabled;
     if (this.config.isProduction || !devEnabled) throw new NotFoundException();
     const { token, expiresIn } = await this.devProvider.issue(

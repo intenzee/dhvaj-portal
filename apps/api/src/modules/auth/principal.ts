@@ -24,8 +24,10 @@ export interface Principal {
   permissions: string[];
   mfaRequired: boolean;
   mfaSatisfied: boolean;
-  /** How this session was signed in (Microsoft, portal password, or dev token). */
-  authMethod?: 'microsoft' | 'password' | 'dev';
+  /** How this session was signed in (Microsoft, portal password, an administrator's approval, or dev token). */
+  authMethod?: 'microsoft' | 'password' | 'approval' | 'dev';
+  /** Approved sessions: when it was approved (epoch seconds); renewing cannot pass its limit. */
+  approvedAt?: number;
 }
 
 /** Derive the transaction-local database security context from a principal. */
