@@ -10,6 +10,7 @@ import {
   hoursLabel,
   percent,
   sortTeamWork,
+  splitOpenTasks,
 } from '@/lib/team-work';
 import { TeamWorkScreen } from '../team-work-screen';
 import { PersonScreen } from '../person-screen';
@@ -148,6 +149,20 @@ describe('team work helpers (change list 13)', () => {
   });
 });
 
+describe('what they are doing and what is left', () => {
+  it('splits open tasks into started and not started', () => {
+    const s = splitOpenTasks([
+      task({ id: '1', status: 'todo' }),
+      task({ id: '2', status: 'in_progress' }),
+      task({ id: '3', status: 'paused' }),
+      task({ id: '4', status: 'blocked' }),
+      task({ id: '5', status: 'in_review' }),
+    ]);
+    expect(s.left.map((t) => t.id)).toEqual(['1']);
+    expect(s.doing.map((t) => t.id)).toEqual(['2', '3', '4', '5']);
+  });
+});
+
 describe('Team work list', () => {
   it('shows each person with their counts, links and the Excel download', async () => {
     apiFetch.mockResolvedValue({
@@ -200,7 +215,9 @@ describe('Team work list', () => {
   it('is not for an article', () => {
     roles = ['article'];
     render(wrap(<TeamWorkScreen />));
-    expect(screen.getByText(/for the Managing Partner, partners and managers/)).toBeInTheDocument();
+    expect(
+      screen.getByText(/for the Managing Partner, administrators, partners and managers/),
+    ).toBeInTheDocument();
     expect(apiFetch).not.toHaveBeenCalled();
   });
 });
@@ -322,7 +339,7 @@ describe('Team work person page', () => {
     expect(await screen.findByRole('heading', { name: 'Asha Article' })).toBeInTheDocument();
     expect(apiFetch).toHaveBeenCalledWith('/team-work/people/a?period=month');
     for (const s of [
-      'Right now',
+      'Doing now',
       'Left to do',
       'Done',
       'Quality',
@@ -359,6 +376,51 @@ describe('Team work person page', () => {
 
     fireEvent.click(screen.getByRole('tab', { name: 'This year (FY)' }));
     await waitFor(() => expect(apiFetch).toHaveBeenCalledWith('/team-work/people/a?period=fy'));
+  });
+
+  it('for an administrator: doing, left and done across the firm, no fees', async () => {
+    roles = ['admin'];
+    apiFetch.mockResolvedValue(
+      personPage({
+        scope: 'all',
+        other: null,
+        unbilled: null,
+        tasks: { open: 5, overdue: 2, dueWeek: 1, doneInPeriod: 7 },
+        openTasks: [
+          task({
+            id: 'w1',
+            title: 'Started late',
+            status: 'in_progress',
+            dueDate: '2026-12-01',
+          }),
+          task({ id: 'w2', title: 'With the client', status: 'blocked' }),
+          task({ id: 'o1', title: 'Not begun', dueDate: '2026-12-01' }),
+        ],
+      }),
+    );
+    render(wrap(<PersonScreen employeeId="a" embedded />));
+    const glance = await screen.findByRole('group', { name: 'At a glance' });
+    expect(within(glance).getByText('Doing now').nextSibling).toHaveTextContent('2');
+    // 5 open, 2 of them started: 3 left, though only the first rows are listed.
+    expect(within(glance).getByText('Left to do').nextSibling).toHaveTextContent('3');
+    expect(within(glance).getByText('Overdue').nextSibling).toHaveTextContent('2');
+    expect(within(glance).getByText('Done this month').nextSibling).toHaveTextContent('7');
+
+    const doing = screen.getByLabelText('Doing now');
+    expect(within(doing).getByRole('link', { name: 'Started late' })).toBeInTheDocument();
+    expect(within(doing).getByText('In progress')).toBeInTheDocument();
+    expect(within(doing).getByText('Overdue')).toBeInTheDocument();
+    expect(within(doing).getByText('Waiting on client')).toBeInTheDocument();
+    const left = screen.getByLabelText('Left to do');
+    expect(within(left).getByRole('link', { name: 'Not begun' })).toBeInTheDocument();
+    expect(within(left).queryByRole('link', { name: 'Started late' })).toBeNull();
+    expect(within(left).getByText(/first 3 of 5 open tasks/)).toBeInTheDocument();
+
+    expect(screen.queryByLabelText('Unbilled time on your clients')).toBeNull();
+    expect(screen.queryByText(/other partners/)).toBeNull();
+    // Inside the employee page: no second heading, no second Move work.
+    expect(screen.queryByRole('heading', { name: 'Asha Article' })).toBeNull();
+    expect(screen.queryByRole('button', { name: /Move work/ })).toBeNull();
   });
 
   it('says so when the person is not theirs', async () => {

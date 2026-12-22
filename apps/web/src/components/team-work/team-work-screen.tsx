@@ -299,7 +299,7 @@ export function TeamWorkScreen(): JSX.Element {
                         ]
                           .filter(Boolean)
                           .join(' · ')}
-                        {!r.reportee && ' · on your clients'}
+                        {q.data?.scope === 'lead' && !r.reportee && ' · on your clients'}
                       </span>
                     </td>
                     <td className="px-3 py-2">
