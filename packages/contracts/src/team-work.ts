@@ -1,9 +1,9 @@
 /**
- * Change list 13 — Team work: the Managing Partner, partners and managers
- * look up their people's work.
+ * Change list 13 — Team work: the Managing Partner, administrators, partners
+ * and managers look up their people's work.
  *
  * Work on engagements the caller leads (every engagement, for the Managing
- * Partner) comes in full, with client and engagement names. A person's other
+ * Partner and administrators) comes in full, with client and engagement names. A person's other
  * work comes only as counts and hours ("other"), never a client name. Salary,
  * bank details and IDs are never part of it.
  */
@@ -52,7 +52,7 @@ export interface TeamWorkRow {
 
 export interface TeamWorkList {
   today: string;
-  /** 'all' for the Managing Partner; 'lead' for partners and managers. */
+  /** 'all' for the Managing Partner and administrators; 'lead' for partners and managers. */
   scope: 'all' | 'lead';
   rows: TeamWorkRow[];
 }
@@ -147,7 +147,7 @@ export interface TeamWorkPerson {
     onLeaveToday: boolean;
   };
   tasks: { open: number; overdue: number; dueWeek: number; doneInPeriod: number };
-  /** Work outside the caller's engagements: counts and hours only. Null for the MP. */
+  /** Work outside the caller's engagements: counts and hours only. Null when scope is 'all'. */
   other: {
     open: number;
     overdue: number;
@@ -155,6 +155,7 @@ export interface TeamWorkPerson {
     engagements: number;
     minutes: number;
   } | null;
+  /** Started ones (in progress, paused, waiting, in review) first, then by due date. */
   openTasks: TeamWorkTask[];
   filings: TeamWorkFiling[];
   followUps: TeamWorkFollowUp[];
@@ -198,5 +199,6 @@ export interface TeamWorkPerson {
     leaveAllowed: number | null;
     leaveUsed: number;
   } | null;
-  unbilled: { minutes: number; value: number };
+  /** Fees, so null for an administrator who is not also a partner or manager. */
+  unbilled: { minutes: number; value: number } | null;
 }

@@ -2,8 +2,15 @@ import { ROLE, type RoleSlug, type TeamWorkRow, type TeamWorkTask } from '@hsdg/
 
 /** Change list 13 — Team work: the list's filters, sorting and the person page's groups. Pure. */
 
-/** Who has Team work: the Managing Partner, partners and managers. */
-export const TEAM_WORK_ROLES: RoleSlug[] = [ROLE.managingPartner, ROLE.partner, ROLE.manager];
+/** Who has Team work: the Managing Partner, administrators, partners and managers. */
+export const TEAM_WORK_ROLES: RoleSlug[] = [
+  ROLE.managingPartner,
+  ROLE.admin,
+  ROLE.partner,
+  ROLE.manager,
+];
+export const TEAM_WORK_REFUSED =
+  'Team work is for the Managing Partner, administrators, partners and managers.';
 
 export interface TeamWorkFilters {
   search: string;
@@ -110,6 +117,25 @@ function weekEnd(today: string): string {
   const dow = (d.getUTCDay() + 6) % 7;
   d.setUTCDate(d.getUTCDate() - dow + 6);
   return d.toISOString().slice(0, 10);
+}
+
+/** What each started status means, on the person's page. */
+export const DOING_LABEL: Record<string, { label: string; tone: string }> = {
+  in_progress: { label: 'In progress', tone: 'info' },
+  paused: { label: 'Paused', tone: 'neutral' },
+  blocked: { label: 'Waiting on client', tone: 'warn' },
+  in_review: { label: 'In review', tone: 'info' },
+};
+
+/** Open tasks they have started, and those they have not. */
+export function splitOpenTasks(tasks: TeamWorkTask[]): {
+  doing: TeamWorkTask[];
+  left: TeamWorkTask[];
+} {
+  return {
+    doing: tasks.filter((t) => t.status !== 'todo'),
+    left: tasks.filter((t) => t.status === 'todo'),
+  };
 }
 
 /** Open tasks as overdue, due this week, and later (or undated). */

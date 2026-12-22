@@ -19,6 +19,8 @@ import { PeopleSubnav } from '@/components/people/people-subnav';
 import { SalaryTab } from '@/components/payroll/salary-tab';
 import { BankIdsTab } from '@/components/payroll/bank-ids-tab';
 import { Badge, EmptyState, PageHeader, Spinner } from '@/components/ui';
+import { PersonScreen } from '@/components/team-work/person-screen';
+import { TEAM_WORK_ROLES } from '@/lib/team-work';
 import { MoveWorkTab, useMoveWorkOptions } from '@/components/people/move-work';
 
 interface PersonTab {
@@ -34,6 +36,14 @@ interface PersonTab {
  */
 const TABS: PersonTab[] = [
   { id: 'profile', label: 'Profile', show: () => true, render: (e) => <ProfileTab employee={e} /> },
+  {
+    // What they are doing, have left and have done. Your own is My Work.
+    id: 'activity',
+    label: 'Work',
+    show: (p, e) =>
+      hasRole(p, ...TEAM_WORK_ROLES) && e.id !== p?.employeeId && e.employmentStatus !== 'exited',
+    render: (e) => <PersonScreen employeeId={e.id} embedded />,
+  },
   {
     id: 'articleship',
     label: 'Articleship',
@@ -114,7 +124,7 @@ export default function PersonPage(): JSX.Element {
   if (moveOptions?.canMove) {
     tabs.push({
       id: 'work',
-      label: 'Open work',
+      label: 'Move work',
       show: () => true,
       render: () => <MoveWorkTab options={moveOptions} />,
     });

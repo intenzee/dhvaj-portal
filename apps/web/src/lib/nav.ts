@@ -169,7 +169,7 @@ export const NAV_SECTIONS: NavSection[] = [
         icon: UserCheck,
         hint: 'What each of your people is on, has left to do and has done — overdue first.',
         permission: PERMISSION.engagementRead,
-        onlyFor: [ROLE.managingPartner, ROLE.partner, ROLE.manager],
+        onlyFor: [ROLE.managingPartner, ROLE.admin, ROLE.partner, ROLE.manager],
         ready: true,
       },
       {

@@ -17,6 +17,7 @@ import {
   ROLE_LABEL,
   TIMESHEET_LABEL,
   filterOptions,
+  TEAM_WORK_REFUSED,
   filterTeamWork,
   hoursLabel,
   sortTeamWork,
@@ -111,7 +112,7 @@ export function TeamWorkScreen(): JSX.Element {
     return (
       <div>
         <PageHeader title="Team work" />
-        <EmptyState>Team work is for the Managing Partner, partners and managers.</EmptyState>
+        <EmptyState>{TEAM_WORK_REFUSED}</EmptyState>
       </div>
     );
   }

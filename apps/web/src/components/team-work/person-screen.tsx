@@ -15,13 +15,16 @@ import { useAuth } from '@/lib/auth';
 import { hasRole } from '@/lib/principal';
 import { formatDate, formatMoney } from '@/lib/format';
 import {
+  DOING_LABEL,
   LEAVE_LABEL,
   ROLE_LABEL,
+  TEAM_WORK_REFUSED,
   TEAM_WORK_ROLES,
   TIMESHEET_LABEL,
   groupOpenTasks,
   hoursLabel,
   percent,
+  splitOpenTasks,
 } from '@/lib/team-work';
 import { chatAboutHref, clientHref } from '@/components/work/task-links';
 import { MoveWorkTab, useMoveWorkOptions } from '@/components/people/move-work';
@@ -172,11 +175,19 @@ function TaskGroup({
 }
 
 /**
- * Change list 13 — one person's work. Everything on your own clients (every
- * client, for the Managing Partner) is listed and links to its engagement,
- * client and filing; work on other partners' clients comes only as counts.
+ * Change list 13 — one person's work: what they are doing, have left and have
+ * done. Everything on your own clients (every client, for the Managing Partner
+ * and administrators) is listed and links to its engagement, client and filing;
+ * work on other partners' clients comes only as counts. `embedded` is the
+ * employee page's Work tab: that page has its own heading and Move work tab.
  */
-export function PersonScreen({ employeeId }: { employeeId: string }): JSX.Element {
+export function PersonScreen({
+  employeeId,
+  embedded = false,
+}: {
+  employeeId: string;
+  embedded?: boolean;
+}): JSX.Element {
   const { principal } = useAuth();
   const allowed = hasRole(principal, ...TEAM_WORK_ROLES);
   const [period, setPeriod] = useState<TeamWorkPeriod>('month');
@@ -192,8 +203,8 @@ export function PersonScreen({ employeeId }: { employeeId: string }): JSX.Elemen
   if (!allowed) {
     return (
       <div>
-        <PageHeader title="Team work" back={back} />
-        <EmptyState>Team work is for the Managing Partner, partners and managers.</EmptyState>
+        {!embedded && <PageHeader title="Team work" back={back} />}
+        <EmptyState>{TEAM_WORK_REFUSED}</EmptyState>
       </div>
     );
   }
@@ -201,7 +212,7 @@ export function PersonScreen({ employeeId }: { employeeId: string }): JSX.Elemen
   if (q.isError || !q.data) {
     return (
       <div>
-        <PageHeader title="Team work" back={back} />
+        {!embedded && <PageHeader title="Team work" back={back} />}
         <EmptyState>
           {q.error instanceof ApiError ? q.error.message : 'Could not load their work.'}
         </EmptyState>
@@ -212,48 +223,55 @@ export function PersonScreen({ employeeId }: { employeeId: string }): JSX.Elemen
   const d = q.data;
   const p = d.person;
   const who = { id: p.employeeId, name: p.fullName };
-  const groups = groupOpenTasks(d.openTasks, d.today);
+  const all = d.scope === 'all';
+  const { doing, left } = splitOpenTasks(d.openTasks);
+  const groups = groupOpenTasks(left, d.today);
+  // Not started, on the work listed here (the rest is in `other`, as counts).
+  const listed = d.tasks.open - (d.other?.open ?? 0);
+  const leftCount = Math.max(0, listed - doing.length);
   const util = percent(d.time.chargeableMinutes, d.time.expectedMinutes);
   const firstTime = percent(d.quality.passedFirstTime, d.quality.approved);
   const ts = p.timesheetStatus ? TIMESHEET_LABEL[p.timesheetStatus] : null;
 
   return (
     <div>
-      <PageHeader
-        title={p.fullName}
-        subtitle={[
-          p.roles.map((r) => ROLE_LABEL[r] ?? r).join(', ') || p.gradeName,
-          p.employeeCode,
-          p.officeName,
-          p.reportsToName ? `reports to ${p.reportsToName}` : null,
-          p.teamNames.length ? p.teamNames.join(', ') : null,
-        ]
-          .filter(Boolean)
-          .join(' · ')}
-        back={back}
-        actions={
-          <div className="flex flex-wrap gap-2">
-            <Link href={`/chat?to=${encodeURIComponent(p.employeeId)}`}>
-              <Button variant="secondary" size="sm">
-                <MessageCircle className="h-4 w-4" aria-hidden /> Chat
+      {!embedded && (
+        <PageHeader
+          title={p.fullName}
+          subtitle={[
+            p.roles.map((r) => ROLE_LABEL[r] ?? r).join(', ') || p.gradeName,
+            p.employeeCode,
+            p.officeName,
+            p.reportsToName ? `reports to ${p.reportsToName}` : null,
+            p.teamNames.length ? p.teamNames.join(', ') : null,
+          ]
+            .filter(Boolean)
+            .join(' · ')}
+          back={back}
+          actions={
+            <div className="flex flex-wrap gap-2">
+              <Link href={`/chat?to=${encodeURIComponent(p.employeeId)}`}>
+                <Button variant="secondary" size="sm">
+                  <MessageCircle className="h-4 w-4" aria-hidden /> Chat
+                </Button>
+              </Link>
+              <Link href="/attendance/team?tab=timesheet">
+                <Button variant="secondary" size="sm">
+                  <Clock className="h-4 w-4" aria-hidden /> Timesheet
+                </Button>
+              </Link>
+              <Button
+                variant="secondary"
+                size="sm"
+                onClick={() => setMoving((m) => !m)}
+                aria-expanded={moving}
+              >
+                <MoveRight className="h-4 w-4" aria-hidden /> Move work
               </Button>
-            </Link>
-            <Link href="/attendance/team?tab=timesheet">
-              <Button variant="secondary" size="sm">
-                <Clock className="h-4 w-4" aria-hidden /> Timesheet
-              </Button>
-            </Link>
-            <Button
-              variant="secondary"
-              size="sm"
-              onClick={() => setMoving((m) => !m)}
-              aria-expanded={moving}
-            >
-              <MoveRight className="h-4 w-4" aria-hidden /> Move work
-            </Button>
-          </div>
-        }
-      />
+            </div>
+          }
+        />
+      )}
 
       {moving && (
         <Card className="mb-4">
@@ -290,7 +308,31 @@ export function PersonScreen({ employeeId }: { employeeId: string }): JSX.Elemen
         </span>
       </div>
 
-      <Section n={1} title="Right now">
+      <div
+        className="mb-4 grid grid-cols-2 gap-3 sm:grid-cols-4"
+        aria-label="At a glance"
+        role="group"
+      >
+        {[
+          { label: 'Doing now', value: doing.length },
+          { label: 'Left to do', value: leftCount },
+          {
+            label: 'Overdue',
+            value: d.tasks.overdue,
+            tone: d.tasks.overdue ? ('danger' as const) : undefined,
+          },
+          {
+            label: `Done ${PERIOD_LABEL[d.period].toLowerCase().replace('(fy)', '(FY)')}`,
+            value: d.tasks.doneInPeriod,
+          },
+        ].map((s) => (
+          <Card key={s.label} className="p-4">
+            <Stat {...s} />
+          </Card>
+        ))}
+      </div>
+
+      <Section n={1} title="Doing now">
         <div className="flex flex-wrap gap-6">
           <Stat
             label="Timer"
@@ -326,11 +368,34 @@ export function PersonScreen({ employeeId }: { employeeId: string }): JSX.Elemen
             value={ts ? <Badge tone={ts.tone}>{ts.label}</Badge> : '—'}
           />
         </div>
+        {doing.length === 0 ? (
+          <p className="mt-4 text-sm text-ink-muted">
+            {all ? 'No task started.' : 'No task started on your clients.'}
+          </p>
+        ) : (
+          <ul className="mt-4">
+            {doing.map((t) => (
+              <TaskRow
+                key={t.id}
+                task={t}
+                person={who}
+                extra={
+                  <span className="ml-2 space-x-1">
+                    <Badge tone={DOING_LABEL[t.status]?.tone ?? 'neutral'}>
+                      {DOING_LABEL[t.status]?.label ?? t.status}
+                    </Badge>
+                    {t.dueDate && t.dueDate < d.today && <Badge tone="danger">Overdue</Badge>}
+                  </span>
+                }
+              />
+            ))}
+          </ul>
+        )}
       </Section>
 
       <Section n={2} title="Left to do">
         <div className="mb-4 flex flex-wrap gap-6">
-          <Stat label="Open tasks" value={d.tasks.open} />
+          <Stat label="All open tasks" value={d.tasks.open} />
           <Stat
             label="Overdue"
             value={d.tasks.overdue}
@@ -348,8 +413,16 @@ export function PersonScreen({ employeeId }: { employeeId: string }): JSX.Elemen
         <TaskGroup title="Overdue" tasks={groups.overdue} person={who} tone="danger" />
         <TaskGroup title="Due this week" tasks={groups.thisWeek} person={who} tone="warn" />
         <TaskGroup title="Later" tasks={groups.later} person={who} />
-        {d.openTasks.length === 0 && (
-          <p className="text-sm text-ink-muted">No open tasks on your clients.</p>
+        {left.length === 0 && (
+          <p className="text-sm text-ink-muted">
+            {all ? 'Nothing left to start.' : 'Nothing left to start on your clients.'}
+          </p>
+        )}
+        {d.openTasks.length < listed && (
+          <p className="text-sm text-ink-muted">
+            Showing the first {d.openTasks.length} of {listed} open tasks. The counts above cover
+            all of them.
+          </p>
         )}
 
         <h4 className="mb-1 mt-4 text-sm font-semibold text-ink">Filings not yet lodged</h4>
@@ -490,7 +563,11 @@ export function PersonScreen({ employeeId }: { employeeId: string }): JSX.Elemen
             ))}
           </ul>
         ) : (
-          <p className="text-sm text-ink-muted">No tasks done on your clients in this period.</p>
+          <p className="text-sm text-ink-muted">
+            {all
+              ? 'No tasks done in this period.'
+              : 'No tasks done on your clients in this period.'}
+          </p>
         )}
         {d.other && d.other.doneInPeriod > 0 && (
           <p className="mt-2 text-sm text-ink-muted">
@@ -515,7 +592,9 @@ export function PersonScreen({ employeeId }: { employeeId: string }): JSX.Elemen
 
       <Section n={5} title="Engagements">
         {d.engagements.length === 0 ? (
-          <p className="text-sm text-ink-muted">Not on any of your engagements.</p>
+          <p className="text-sm text-ink-muted">
+            {all ? 'Not on any engagement.' : 'Not on any of your engagements.'}
+          </p>
         ) : (
           <table className="w-full text-sm">
             <thead className="text-xs text-ink-muted">
@@ -625,7 +704,9 @@ export function PersonScreen({ employeeId }: { employeeId: string }): JSX.Elemen
 
       <Section n={7} title="Next 30 days">
         {d.next30.length === 0 ? (
-          <p className="text-sm text-ink-muted">Nothing due on your clients.</p>
+          <p className="text-sm text-ink-muted">
+            {all ? 'Nothing due.' : 'Nothing due on your clients.'}
+          </p>
         ) : (
           <ul>
             {d.next30.map((x, i) => (
@@ -717,12 +798,14 @@ export function PersonScreen({ employeeId }: { employeeId: string }): JSX.Elemen
         </Section>
       )}
 
-      <Section n={10} title="Unbilled time on your clients">
-        <div className="flex flex-wrap gap-6">
-          <Stat label="Hours" value={hoursLabel(d.unbilled.minutes)} />
-          <Stat label="Value at charge-out rate" value={formatMoney(d.unbilled.value)} />
-        </div>
-      </Section>
+      {d.unbilled && (
+        <Section n={10} title="Unbilled time on your clients">
+          <div className="flex flex-wrap gap-6">
+            <Stat label="Hours" value={hoursLabel(d.unbilled.minutes)} />
+            <Stat label="Value at charge-out rate" value={formatMoney(d.unbilled.value)} />
+          </div>
+        </Section>
+      )}
     </div>
   );
 }

@@ -79,7 +79,7 @@ interface PersonFigures {
   running: { taskId: string | null; engagementId: string | null; startedAt: string } | null;
 }
 
-/** The engagements whose work the caller reads in full: every one for the MP. */
+/** The engagements whose work the caller reads in full: every one for the MP and administrators. */
 const LEAD_SQL = (alias: string) =>
   `(hsdg.team_work_kind() = 'all'
      OR ${alias}.engagement_partner_id = hsdg.ctx_employee_id()
@@ -88,8 +88,8 @@ const LEAD_SQL = (alias: string) =>
 const FILING_DUE_SQL = `COALESCE(ci.statutory_deadline_override, ge.revised_due_date, ci.statutory_deadline)`;
 
 /**
- * Change list 13 — Team work. The Managing Partner sees everyone; a partner or
- * a manager sees the people below them and anyone on the engagements they
+ * Change list 13 — Team work. The Managing Partner and administrators see
+ * everyone; a partner or a manager sees the people below them and anyone on the engagements they
  * lead. Who may be looked up is decided in the database (hsdg.team_work_*),
  * which refuses anyone else. Full detail (client and engagement names) is
  * only ever read through the caller's own RLS and only on engagements they
@@ -148,7 +148,7 @@ export class TeamWorkService {
         client,
         `t.assigned_to_employee_id = $1 AND t.status NOT IN ('done', 'cancelled')`,
         [employeeId],
-        'due',
+        'started',
       );
       const reviewsWaiting = await this.tasks(
         client,
@@ -216,10 +216,12 @@ export class TeamWorkService {
               leaveUsed: Number(figures.articleship.leaveUsed),
             }
           : null,
-        unbilled: {
-          minutes: Number(figures.unbilled.minutes),
-          value: Number(figures.unbilled.value),
-        },
+        unbilled: readsFees(ctx)
+          ? {
+              minutes: Number(figures.unbilled.minutes),
+              value: Number(figures.unbilled.value),
+            }
+          : null,
       };
     });
   }
@@ -320,17 +322,21 @@ export class TeamWorkService {
     client: PoolClient,
     where: string,
     params: unknown[],
-    order: 'due' | 'completed',
+    order: 'due' | 'started' | 'completed',
   ): Promise<TeamWorkTask[]> {
-    const by = order === 'due' ? 'due_date NULLS LAST, X.id' : 'completed_at DESC, X.id';
+    const by = {
+      due: 'X.due_date NULLS LAST, X.id',
+      started: `(X.status = 'todo'), X.due_date NULLS LAST, X.id`,
+      completed: 'X.completed_at DESC, X.id',
+    }[order];
     const { rows } = await client.query<MyTaskRow>(
       withWorkLinks(
         `${myTaskSelect()}
           WHERE ${where} AND ${LEAD_SQL('eng')}
-          ORDER BY t.${by.replace('X.', 't.')}
+          ORDER BY ${by.replaceAll('X.', 't.')}
           LIMIT ${TEAM_WORK_LIST_MAX}`,
         'source_compliance_instance_id',
-        `p.${by.replace('X.', 'p.')}`,
+        by.replaceAll('X.', 'p.'),
       ),
       params,
     );
@@ -562,8 +568,15 @@ function leaveByType(
   });
 }
 
+const holds = (ctx: RlsContext, ...roles: string[]): boolean =>
+  roles.some((r) => ctx.role === r || !!ctx.roles?.includes(r));
+
 const scopeOf = (ctx: RlsContext): 'all' | 'lead' =>
-  ctx.roles?.includes('managing_partner') || ctx.role === 'managing_partner' ? 'all' : 'lead';
+  holds(ctx, 'managing_partner', 'admin') ? 'all' : 'lead';
+
+/** The unbilled value is a fee figure: not for someone who is only an administrator. */
+const readsFees = (ctx: RlsContext): boolean =>
+  holds(ctx, 'managing_partner', 'partner', 'manager');
 
 /** The functions refuse with 42501 (not allowed), P0002 (not theirs) or 22023 (bad range). */
 async function guard<T>(run: () => Promise<T>): Promise<T> {
@@ -571,7 +584,11 @@ async function guard<T>(run: () => Promise<T>): Promise<T> {
     return await run();
   } catch (err) {
     const { code, message } = err as { code?: string; message?: string };
-    if (code === '42501') throw new ForbiddenException(message);
+    if (code === '42501') {
+      throw new ForbiddenException(
+        'Team work is for the Managing Partner, administrators, partners and managers.',
+      );
+    }
     if (code === 'P0002') throw new NotFoundException(message);
     if (code === '22023') throw new BadRequestException(message);
     throw err;

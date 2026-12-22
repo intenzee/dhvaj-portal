@@ -7,8 +7,8 @@ import { TeamWorkPersonQueryDto } from './dto/team-work.dto';
 import { TeamWorkService } from './team-work.service';
 
 /**
- * Change list 13 — Team work, for the Managing Partner, partners and managers.
- * The database decides who each caller may look up (403 for anyone else) and
+ * Change list 13 — Team work, for the Managing Partner, administrators,
+ * partners and managers. The database decides who each caller may look up (403 for anyone else) and
  * gives work outside the caller's own engagements only as counts and hours.
  */
 @ApiTags('team-work')

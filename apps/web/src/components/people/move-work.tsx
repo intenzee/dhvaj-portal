@@ -109,7 +109,7 @@ export function useMoveWorkOptions(employeeId: string, enabled: boolean) {
 }
 
 /**
- * The person's page, "Open work" tab: shown only to someone who may move it —
+ * The person's page, "Move work" tab: shown only to someone who may move it —
  * the Managing Partner, an administrator, or someone above them in the
  * reporting line (to someone in their own tree).
  */
