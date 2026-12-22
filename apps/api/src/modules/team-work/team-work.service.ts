@@ -31,6 +31,8 @@ import { byMostOverdue, next30, periodRange, teamWorkWorkbook } from './team-wor
 /** At most this many rows per list on a person's page. */
 export const TEAM_WORK_LIST_MAX = 300;
 
+const NONE_FILED = { onLed: 0, onOther: 0 };
+
 interface ListRow {
   employee_id: string;
   full_name: string;
@@ -143,6 +145,7 @@ export class TeamWorkService {
         );
         return rows[0]!.f;
       });
+      const filed = (await this.filingsDone(client, from, to)).get(employeeId) ?? NONE_FILED;
 
       const openTasks = await this.tasks(
         client,
@@ -182,7 +185,11 @@ export class TeamWorkService {
           onLeaveToday: figures.leave.onLeaveToday,
         },
         tasks: figures.tasks,
-        other: figures.other,
+        doneInPeriod: figures.tasks.doneInPeriod + filed.onLed + filed.onOther,
+        other: figures.other && {
+          ...figures.other,
+          doneInPeriod: figures.other.doneInPeriod + filed.onOther,
+        },
         openTasks,
         filings,
         followUps,
@@ -241,6 +248,8 @@ export class TeamWorkService {
       );
       return res.rows;
     });
+    const month = periodRange('month', today);
+    const filed = await this.filingsDone(client, month.from, month.to);
     // The running task's names, read through the caller's own RLS — only
     // ever on an engagement they lead (the function blanks the rest).
     const running = rows.filter((r) => r.running_engagement_id);
@@ -280,6 +289,7 @@ export class TeamWorkService {
     }
     return rows.map((r) => {
       const on = names.get(r.employee_id);
+      const f = filed.get(r.employee_id) ?? NONE_FILED;
       return {
         employeeId: r.employee_id,
         fullName: r.full_name,
@@ -296,7 +306,7 @@ export class TeamWorkService {
         openTasks: r.open_tasks,
         overdueTasks: r.overdue_tasks,
         dueThisWeek: r.due_week,
-        doneThisMonth: r.done_month,
+        doneThisMonth: r.done_month + f.onLed + f.onOther,
         weekMinutes: r.week_minutes,
         expectedWeekMinutes: r.expected_week_minutes,
         workingOn: on
@@ -315,6 +325,24 @@ export class TeamWorkService {
         activeEngagements: r.active_engagements,
       };
     });
+  }
+
+  /** Filings each person lodged in the period, less those already counted as a finished task. */
+  private async filingsDone(
+    client: PoolClient,
+    from: string,
+    to: string,
+  ): Promise<Map<string, { onLed: number; onOther: number }>> {
+    const { rows } = await guard(() =>
+      client.query<{ employee_id: string; on_led: number; on_other: number }>(
+        `SELECT employee_id, on_led, on_other
+           FROM hsdg.team_work_filings_done($1::date, $2::date)`,
+        [from, to],
+      ),
+    );
+    return new Map(
+      rows.map((r) => [r.employee_id, { onLed: r.on_led, onOther: r.on_other }] as const),
+    );
   }
 
   /** Tasks on the caller's engagements, as linked rows. */

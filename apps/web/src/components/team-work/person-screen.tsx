@@ -73,9 +73,11 @@ function Stat({
   label,
   value,
   tone,
+  hint,
 }: {
   label: string;
   value: ReactNode;
+  hint?: string;
   tone?: 'danger' | 'warn';
 }): JSX.Element {
   return (
@@ -86,6 +88,7 @@ function Stat({
       >
         {value}
       </div>
+      {hint && <div className="text-xs text-ink-subtle">{hint}</div>}
     </div>
   );
 }
@@ -323,7 +326,8 @@ export function PersonScreen({
           },
           {
             label: `Done ${PERIOD_LABEL[d.period].toLowerCase().replace('(fy)', '(FY)')}`,
-            value: d.tasks.doneInPeriod,
+            value: d.doneInPeriod,
+            hint: 'Tasks and filings',
           },
         ].map((s) => (
           <Card key={s.label} className="p-4">

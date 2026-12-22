@@ -31,6 +31,7 @@ export interface TeamWorkRow {
   openTasks: number;
   overdueTasks: number;
   dueThisWeek: number;
+  /** Tasks finished and filings lodged this month, each piece of work once. */
   doneThisMonth: number;
   weekMinutes: number;
   expectedWeekMinutes: number;
@@ -147,10 +148,13 @@ export interface TeamWorkPerson {
     onLeaveToday: boolean;
   };
   tasks: { open: number; overdue: number; dueWeek: number; doneInPeriod: number };
+  /** Tasks finished and filings lodged in the period, each piece of work once (`other` included). */
+  doneInPeriod: number;
   /** Work outside the caller's engagements: counts and hours only. Null when scope is 'all'. */
   other: {
     open: number;
     overdue: number;
+    /** Tasks finished and filings lodged, each piece of work once. */
     doneInPeriod: number;
     engagements: number;
     minutes: number;

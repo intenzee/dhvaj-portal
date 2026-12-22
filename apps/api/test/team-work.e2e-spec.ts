@@ -288,6 +288,93 @@ describe('Team work (e2e, change list 13)', () => {
     expect((res.body as Buffer).subarray(0, 2).toString()).toBe('PK');
   });
 
+  it('"done" counts the filings a person lodged, each piece of work once', async () => {
+    const F = await person(`TW Filer ${tag}`, 'article', M.employeeId);
+    const figures = async (who: { email: string }) => {
+      const body = (await page(who, F)).body as {
+        tasks: { doneInPeriod: number };
+        doneInPeriod: number;
+        other: { doneInPeriod: number } | null;
+        lodged: unknown[];
+      };
+      return {
+        tasks: body.tasks.doneInPeriod,
+        done: body.doneInPeriod,
+        other: body.other?.doneInPeriod ?? null,
+        listed: body.lodged.length,
+        month: (
+          (await list(who)).find((r) => r.employeeId === F.employeeId) as Row & {
+            doneThisMonth: number;
+          }
+        ).doneThisMonth,
+      };
+    };
+    expect(await figures(MP)).toEqual({ tasks: 0, done: 0, other: null, listed: 0, month: 0 });
+
+    // F lodges one filing on E1 (P1's) and one on E2 (P2's); neither task is theirs.
+    const lodge = async (eng: string, arn: string): Promise<string> => {
+      const { rows } = await su.query<{ instance: string }>(
+        `WITH ci AS (
+           INSERT INTO hsdg.compliance_instances
+             (engagement_id, compliance_rule_id, compliance_rule_version_id, reference_date,
+              statutory_deadline, internal_sla_date)
+           SELECT $1, cr.id, v.id, '2026-11-01', '2026-12-20', '2026-12-15'
+             FROM hsdg.compliance_rules cr
+             JOIN hsdg.compliance_rule_versions v ON v.compliance_rule_id = cr.id
+            WHERE cr.code = 'GSTR3B_MONTHLY' AND v.stream IS NULL LIMIT 1
+           RETURNING id, engagement_id, compliance_rule_id)
+         INSERT INTO hsdg.filing_records
+           (compliance_instance_id, engagement_id, compliance_rule_id, reference_kind,
+            reference_no, filed_on, filed_by_employee_id)
+         SELECT ci.id, ci.engagement_id, ci.compliance_rule_id, 'arn', $3,
+                (now() AT TIME ZONE 'Asia/Kolkata')::date, $2 FROM ci
+         RETURNING compliance_instance_id AS instance`,
+        [eng, F.employeeId, arn],
+      );
+      return rows[0]!.instance;
+    };
+    // The firm's checks (an acknowledgement on every lodging) are off for these inserts only.
+    await su.query('BEGIN');
+    const { rows: firm } = await su.query<{ strict_checks: object }>(
+      `SELECT strict_checks FROM hsdg.firm_settings`,
+    );
+    await su.query(`UPDATE hsdg.firm_settings SET strict_checks = '{}'::jsonb`);
+    const onE1 = await lodge(e1, 'AA0711261234567');
+    await lodge(e2, 'AA0711261234568');
+    await su.query(`UPDATE hsdg.firm_settings SET strict_checks = $1::jsonb`, [
+      JSON.stringify(firm[0]!.strict_checks),
+    ]);
+    await su.query('COMMIT');
+    expect(await figures(MP)).toEqual({ tasks: 0, done: 2, other: null, listed: 2, month: 2 });
+    // P1 leads E1 only: E2's filing reaches them as a count.
+    expect(await figures(P1)).toEqual({ tasks: 0, done: 2, other: 1, listed: 1, month: 2 });
+
+    // The E1 filing's own task, finished by F: still one piece of work.
+    await su.query(
+      `INSERT INTO hsdg.engagement_team (engagement_id, employee_id, role_on_engagement)
+       VALUES ($1, $2, 'member')`,
+      [e1, F.employeeId],
+    );
+    const { body: own } = await http()
+      .post(`/api/v1/engagements/${e1}/tasks`)
+      .set(await as(P1))
+      .send({ title: `F's filing ${tag}`, assignedToEmployeeId: F.employeeId })
+      .expect(201);
+    await su.query(
+      `UPDATE hsdg.tasks SET source_compliance_instance_id = $2, status = 'done', completed_at = now()
+        WHERE id = $1`,
+      [own.id, onE1],
+    );
+    expect(await figures(MP)).toEqual({ tasks: 1, done: 2, other: null, listed: 2, month: 2 });
+
+    // A filing taken back no longer counts; the finished task still does.
+    await su.query(
+      `UPDATE hsdg.filing_records SET undone_at = now(), undone_by_employee_id = $1, undo_reason = 'Wrong month' WHERE filed_by_employee_id = $1`,
+      [F.employeeId],
+    );
+    expect(await figures(MP)).toEqual({ tasks: 1, done: 1, other: null, listed: 0, month: 1 });
+  });
+
   describe('administrators read it firm-wide', () => {
     let admin: Person, adminHr: Person, adminPartner: Person;
     const startedLate = `Started, due later ${tag}`;

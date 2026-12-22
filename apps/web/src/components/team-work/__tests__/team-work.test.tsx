@@ -231,6 +231,7 @@ const personPage = (over: Partial<TeamWorkPerson> = {}): TeamWorkPerson => ({
   scope: 'lead',
   now: { running: null, todayMinutes: 90, onLeaveToday: false },
   tasks: { open: 3, overdue: 1, dueWeek: 1, doneInPeriod: 2 },
+  doneInPeriod: 3,
   other: { open: 1, overdue: 0, doneInPeriod: 0, engagements: 1, minutes: 120 },
   openTasks: [
     task({ id: 'o1', title: 'Overdue one', dueDate: '2026-12-01' }),
@@ -385,7 +386,8 @@ describe('Team work person page', () => {
         scope: 'all',
         other: null,
         unbilled: null,
-        tasks: { open: 5, overdue: 2, dueWeek: 1, doneInPeriod: 7 },
+        tasks: { open: 5, overdue: 2, dueWeek: 1, doneInPeriod: 0 },
+        doneInPeriod: 11,
         openTasks: [
           task({
             id: 'w1',
@@ -404,7 +406,9 @@ describe('Team work person page', () => {
     // 5 open, 2 of them started: 3 left, though only the first rows are listed.
     expect(within(glance).getByText('Left to do').nextSibling).toHaveTextContent('3');
     expect(within(glance).getByText('Overdue').nextSibling).toHaveTextContent('2');
-    expect(within(glance).getByText('Done this month').nextSibling).toHaveTextContent('7');
+    // Filings lodged count, though no task was finished.
+    expect(within(glance).getByText('Done this month').nextSibling).toHaveTextContent('11');
+    expect(within(glance).getByText('Tasks and filings')).toBeInTheDocument();
 
     const doing = screen.getByLabelText('Doing now');
     expect(within(doing).getByRole('link', { name: 'Started late' })).toBeInTheDocument();
