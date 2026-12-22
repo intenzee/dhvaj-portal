@@ -1,4 +1,4 @@
-import { gateView, unblockSteps } from '../notification-gate';
+import { gateView, remindLaterChosen, setRemindLater, unblockSteps } from '../notification-gate';
 
 describe('gateView', () => {
   it('stays out of the way once alerts are on', () => {
@@ -39,5 +39,27 @@ describe('unblockSteps', () => {
     expect(unblockSteps(CHROME).join(' ')).toMatch(/Site settings/);
     expect(unblockSteps(SAFARI).join(' ')).toMatch(/Safari → Settings → Websites/);
     expect(unblockSteps(FIREFOX).join(' ')).toMatch(/Blocked/);
+  });
+});
+
+describe('Remind me later', () => {
+  beforeEach(() => window.localStorage.clear());
+
+  it('is remembered until it is cleared', () => {
+    expect(remindLaterChosen()).toBe(false);
+    setRemindLater(true);
+    expect(remindLaterChosen()).toBe(true);
+    setRemindLater(false);
+    expect(remindLaterChosen()).toBe(false);
+  });
+
+  it('survives a browser that refuses storage', () => {
+    const refuse = (): never => {
+      throw new Error('blocked');
+    };
+    const store = { getItem: refuse, setItem: refuse, removeItem: refuse };
+    expect(() => setRemindLater(true, store)).not.toThrow();
+    expect(remindLaterChosen(store)).toBe(false);
+    expect(remindLaterChosen(null)).toBe(false);
   });
 });

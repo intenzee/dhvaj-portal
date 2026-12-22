@@ -1,30 +1,40 @@
 'use client';
 
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { BellRing } from 'lucide-react';
 import { needsHomeScreen, pushState, syncPush, type PushState } from '@/lib/push';
-import { gateView, unblockSteps, type GateView } from '@/lib/notification-gate';
+import {
+  gateView,
+  remindLaterChosen,
+  setRemindLater,
+  unblockSteps,
+  type GateView,
+} from '@/lib/notification-gate';
 import { Button } from './ui';
 
 const permissionNow = (): NotificationPermission | null =>
   typeof window !== 'undefined' && 'Notification' in window ? Notification.permission : null;
 
 /**
- * Notifications are required: until this browser has them on, every load of
- * the portal opens with this prompt — there is no "don't show again". It looks
- * again whenever the window comes back into focus, so allowing them in the
- * browser's settings clears it. Automated browsers (tests) are left alone.
+ * Notifications matter: until this browser has them on, the portal opens with
+ * this prompt. "Remind me later" hides it until the next sign-in — there is no
+ * "don't show again". It looks again whenever the window comes back into
+ * focus, so allowing them in the browser's settings clears it. Automated
+ * browsers (tests) are left alone.
  */
 export function NotificationGate(): JSX.Element | null {
   const [state, setState] = useState<PushState | null>(null);
   const [view, setView] = useState<GateView>('none');
   const [busy, setBusy] = useState(false);
+  // Also kept here, for a browser that refuses storage.
+  const later = useRef(false);
 
   const check = useCallback(async (): Promise<void> => {
     if (typeof navigator !== 'undefined' && navigator.webdriver) return;
     const s = await pushState().catch((): PushState => 'off-server');
     setState(s);
-    setView(gateView(s, permissionNow(), needsHomeScreen()));
+    const hidden = later.current || remindLaterChosen();
+    setView(hidden ? 'none' : gateView(s, permissionNow(), needsHomeScreen()));
   }, []);
 
   useEffect(() => {
@@ -56,6 +66,12 @@ export function NotificationGate(): JSX.Element | null {
     }
   };
 
+  const remindLater = (): void => {
+    later.current = true;
+    setRemindLater(true);
+    setView('none');
+  };
+
   if (view === 'none') return null;
 
   return (
@@ -70,11 +86,11 @@ export function NotificationGate(): JSX.Element | null {
           <BellRing className="h-6 w-6" aria-hidden />
         </div>
         <h2 id="notification-gate-title" className="text-lg font-semibold text-ink">
-          Turn on notifications to use the portal
+          Turn on notifications
         </h2>
         <p className="mt-1.5 text-sm text-ink-muted">
           Tasks, reminders and replies reach you as notifications — even when the portal is in
-          another tab or closed. They are important, so they must be on before you continue.
+          another tab or closed. Without them you can miss work given to you.
         </p>
 
         {view === 'ask' && (
@@ -117,6 +133,18 @@ export function NotificationGate(): JSX.Element | null {
             </ol>
           </div>
         )}
+
+        <Button
+          variant="ghost"
+          className="mt-3 w-full justify-center"
+          disabled={busy}
+          onClick={remindLater}
+        >
+          Remind me later
+        </Button>
+        <p className="mt-1 text-center text-xs text-ink-faint">
+          Hidden until the next time you sign in.
+        </p>
       </div>
     </div>
   );

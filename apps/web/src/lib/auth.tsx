@@ -15,6 +15,7 @@ import { isSignedOut, reconnectDelay, renewalDue } from './session';
 import { entraSignIn, entraSignOut, isEntraConfigured } from './entra';
 import { newTelemetrySession } from './telemetry';
 import { stopPush } from './push';
+import { setRemindLater } from './notification-gate';
 import {
   activeWithin,
   markActive,
@@ -58,10 +59,14 @@ const AuthContext = createContext<AuthState | null>(null);
 /** Email + password sign-in is on unless the deployment turns it off. */
 const passwordEnabled = process.env.NEXT_PUBLIC_PASSWORD_LOGIN !== 'false';
 
-/** A sign-in is activity, and the "signed out after 15 minutes" note is done with. */
+/**
+ * A sign-in is activity, the "signed out after 15 minutes" note is done with,
+ * and "Remind me later" on the notifications prompt has run out.
+ */
 function freshSession(): void {
   markActive();
   writeSignOutNotice(null);
+  setRemindLater(false);
 }
 
 async function loadMe(): Promise<Principal> {

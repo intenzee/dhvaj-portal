@@ -1,3 +1,4 @@
+import { browserStore, type KeyValueStore } from './idle';
 import type { PushState } from './push';
 
 /**
@@ -31,6 +32,27 @@ export function gateView(
       // No push keys on the server: the in-page alerts still need the browser's permission.
       if (permission === null || permission === 'granted') return 'none';
       return permission === 'denied' ? 'blocked' : 'ask';
+  }
+}
+
+export const REMIND_LATER_KEY = 'hsdg.notificationsLater';
+
+/** "Remind me later" was chosen since the last sign-in, in any tab of this browser. */
+export function remindLaterChosen(store: KeyValueStore | null = browserStore()): boolean {
+  try {
+    return store?.getItem(REMIND_LATER_KEY) === '1';
+  } catch {
+    return false;
+  }
+}
+
+/** Hide the prompt until the next sign-in (true), or bring it back (false: every sign-in). */
+export function setRemindLater(later: boolean, store: KeyValueStore | null = browserStore()): void {
+  try {
+    if (later) store?.setItem(REMIND_LATER_KEY, '1');
+    else store?.removeItem(REMIND_LATER_KEY);
+  } catch {
+    // Storage blocked: the prompt still stays away until the page is loaded again.
   }
 }
 
