@@ -45,6 +45,8 @@ import { mayOpenEngagements } from '@/lib/client-access';
 import { useFirmChecks } from '@/lib/firm-checks';
 import { NotificationGate } from './notification-gate';
 import { IdleSignOut } from './idle-sign-out';
+import { SignInRequests } from './sign-in-requests';
+import { IDLE_SIGN_OUT_ON } from '@/lib/idle';
 
 /** "New …" quick-create actions, shown only to users who may create that thing. */
 const CREATE_ACTIONS: {
@@ -276,8 +278,10 @@ export function AppShell({ children }: { children: ReactNode }): JSX.Element {
       <HelpPanel open={helpOpen} onClose={closeHelp} />
       {/* Notifications are required: every load asks until they are on. */}
       <NotificationGate />
-      {/* 15 minutes without activity signs out; push alerts keep coming. */}
-      <IdleSignOut />
+      {/* 15 minutes without activity signs out — switched off for now (lib/idle.ts). */}
+      {IDLE_SIGN_OUT_ON && <IdleSignOut />}
+      {/* Someone asking to be let in: administrators only. */}
+      <SignInRequests />
     </div>
   );
 }

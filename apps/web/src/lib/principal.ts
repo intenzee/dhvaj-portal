@@ -13,8 +13,8 @@ export interface Principal {
   permissions: PermissionSlug[];
   mfaRequired: boolean;
   mfaSatisfied: boolean;
-  /** How this session signed in: a portal password, Microsoft, or dev token. */
-  authMethod?: 'microsoft' | 'password' | 'dev';
+  /** How this session signed in: a portal password, an approval, Microsoft, or dev token. */
+  authMethod?: 'microsoft' | 'password' | 'approval' | 'dev';
 }
 
 /** Does the principal hold the given permission? */

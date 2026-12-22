@@ -1,10 +1,12 @@
 import {
   IDLE_NOTICE,
+  IDLE_SIGN_OUT_ON,
   IdleTracker,
   LAST_ACTIVE_KEY,
   activeWithin,
   idlePhase,
   markActive,
+  mayRenew,
   parseStamp,
   readLastActive,
   secondsUntilSignOut,
@@ -39,6 +41,15 @@ describe('idle sign-out', () => {
     expect(activeWithin(null, 1000)).toBe(false);
     expect(activeWithin(0, 14 * MIN)).toBe(true);
     expect(activeWithin(0, 15 * MIN)).toBe(false);
+  });
+
+  it('is switched off for now: an open portal renews however long it was idle', () => {
+    expect(IDLE_SIGN_OUT_ON).toBe(false);
+    expect(mayRenew(0, 500 * MIN)).toBe(true);
+    expect(mayRenew(null, 1000)).toBe(true);
+    // Switched back on, only after recent activity.
+    expect(mayRenew(0, 14 * MIN, true)).toBe(true);
+    expect(mayRenew(0, 15 * MIN, true)).toBe(false);
   });
 
   it('reads only a real stamp', () => {

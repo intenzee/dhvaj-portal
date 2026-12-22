@@ -13,6 +13,22 @@
  * like lib/session.ts.
  */
 
+/**
+ * Off for now, at the firm's request: nobody is signed out for being idle, and
+ * an open portal keeps its session. Build the web app with
+ * NEXT_PUBLIC_IDLE_SIGN_OUT=true to bring the 15 minutes back.
+ */
+export const IDLE_SIGN_OUT_ON = process.env.NEXT_PUBLIC_IDLE_SIGN_OUT === 'true';
+
+/** Whether an open portal may renew its session now: always, or after recent activity. */
+export function mayRenew(
+  lastActive: number | null,
+  now: number,
+  idleSignOut: boolean = IDLE_SIGN_OUT_ON,
+): boolean {
+  return !idleSignOut || activeWithin(lastActive, now);
+}
+
 export const IDLE_WARN_MS = 14 * 60_000;
 export const IDLE_SIGN_OUT_MS = 15 * 60_000;
 /** Activity is written to storage (and told to the other tabs) at most once a second. */

@@ -17,8 +17,8 @@ import { newTelemetrySession } from './telemetry';
 import { stopPush } from './push';
 import { setRemindLater } from './notification-gate';
 import {
-  activeWithin,
   markActive,
+  mayRenew,
   readLastActive,
   signOutPlan,
   writeSignOutNotice,
@@ -49,6 +49,8 @@ interface AuthState {
   /** Replace the current (or temporary) password; signs the person in. */
   changePassword: (email: string, currentPassword: string, newPassword: string) => Promise<void>;
   passwordEnabled: boolean;
+  /** The session an administrator's approval gave this browser (sign-in by approval). */
+  loginWithApproval: (accessToken: string) => Promise<void>;
   /** The Sign out button (no options), or an idle sign-out. */
   logout: (options?: LogoutOptions) => void;
   refresh: () => Promise<void>;
@@ -124,9 +126,9 @@ export function AuthProvider({ children }: { children: ReactNode }): JSX.Element
 
   // Swap the token for a fresh one while the portal is in use, so a working
   // session does not lapse. Dev and password sign-in renew this way; for
-  // Microsoft the API answers 404 and the portal stops asking. Only after
-  // activity in the last 15 minutes (in any tab): a portal left alone lets its
-  // token run out (30 minutes in production) even if the idle sign-out missed.
+  // Microsoft the API answers 404 and the portal stops asking. While
+  // the idle sign-out is on (lib/idle.ts), only after activity in the last 15
+  // minutes in any tab, so a portal left alone lets its token run out.
   const signedIn = principal !== null;
   useEffect(() => {
     if (!signedIn) return;
@@ -135,7 +137,7 @@ export function AuthProvider({ children }: { children: ReactNode }): JSX.Element
     const renew = async (): Promise<void> => {
       const token = getToken();
       if (stopped || busy || !token || !renewalDue(token)) return;
-      if (!activeWithin(readLastActive(), Date.now())) return;
+      if (!mayRenew(readLastActive(), Date.now())) return;
       busy = true;
       try {
         const res = await apiFetch<{ accessToken: string }>('/auth/renew', { method: 'POST' });
@@ -227,7 +229,7 @@ export function AuthProvider({ children }: { children: ReactNode }): JSX.Element
     (options?: LogoutOptions) => {
       const plan = signOutPlan(
         options?.reason ?? 'manual',
-        principal?.authMethod !== 'password',
+        principal?.authMethod !== 'password' && principal?.authMethod !== 'approval',
         isEntraConfigured,
       );
       // Change 3: signing out closes the automatic clock (signed_out) — an idle
@@ -265,6 +267,7 @@ export function AuthProvider({ children }: { children: ReactNode }): JSX.Element
         loginWithPassword,
         changePassword,
         passwordEnabled,
+        loginWithApproval: startSession,
         logout,
         refresh,
       }}

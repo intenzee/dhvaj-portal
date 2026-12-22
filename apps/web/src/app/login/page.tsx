@@ -8,6 +8,7 @@ import { ApiError } from '@/lib/api';
 import { readSignOutNotice } from '@/lib/idle';
 import { Button, Card, CardBody } from '@/components/ui';
 import { Field, Input } from '@/components/form';
+import { SignInByApproval } from '@/components/sign-in-by-approval';
 
 /**
  * Sign-in. Staff type the email and portal password an administrator gave
@@ -198,6 +199,12 @@ export default function LoginPage(): JSX.Element {
                 Forgot your password? Ask an administrator to reset it.
               </p>
             </form>
+          )}
+
+          {!mustChange && passwordEnabled && (
+            <div className="mt-3">
+              <SignInByApproval email={email} onSignedIn={() => router.replace(AFTER_SIGN_IN)} />
+            </div>
           )}
 
           {passwordEnabled && entraEnabled && !mustChange && (

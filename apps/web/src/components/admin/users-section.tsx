@@ -3,7 +3,13 @@
 import { useMemo, useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Copy, KeyRound, Pencil, Plus } from 'lucide-react';
-import { ASSIGNABLE_ROLES, PERMISSION, type Paginated, type RoleSlug } from '@hsdg/contracts';
+import {
+  ASSIGNABLE_ROLES,
+  PERMISSION,
+  type ApprovalSignInUsers,
+  type Paginated,
+  type RoleSlug,
+} from '@hsdg/contracts';
 import { apiFetch, ApiError } from '@/lib/api';
 import { useToast } from '@/lib/toast';
 import { useAuth } from '@/lib/auth';
@@ -21,6 +27,8 @@ const PAGE_SIZE = 25;
 /** GET /user-passwords: users with a portal password (absent = Microsoft only). */
 export type PasswordStatuses = Record<string, { mustChange: boolean; locked: boolean }>;
 export const PASSWORDS_KEY = ['admin', 'user-passwords'];
+/** GET /user-approval-sign-in: who may sign in by an administrator's approval. */
+export const APPROVAL_KEY = ['admin', 'user-approval-sign-in'];
 
 export function SignInBadge({ status }: { status?: PasswordStatuses[string] }): JSX.Element {
   if (!status) return <Badge>Microsoft only</Badge>;
@@ -50,6 +58,13 @@ export function UsersSection(): JSX.Element {
     enabled: mayManage,
   });
   const statuses = passwords.data;
+  const approval = useQuery({
+    queryKey: APPROVAL_KEY,
+    queryFn: () => apiFetch<ApprovalSignInUsers>('/user-approval-sign-in'),
+    enabled: mayManage,
+    retry: false,
+  });
+  const approvals = approval.data;
 
   const columns = useMemo<ColumnDef<AdminUserRow, unknown>[]>(
     () => [
@@ -93,7 +108,12 @@ export function UsersSection(): JSX.Element {
               header: 'Sign-in',
               id: 'sign-in',
               cell: ({ row }: { row: { original: AdminUserRow } }) => (
-                <SignInBadge status={statuses?.[row.original.id]} />
+                <div className="flex flex-wrap gap-1">
+                  {(statuses?.[row.original.id] || !approvals?.[row.original.id]) && (
+                    <SignInBadge status={statuses?.[row.original.id]} />
+                  )}
+                  {approvals?.[row.original.id] && <Badge tone="info">Approval</Badge>}
+                </div>
               ),
             } as ColumnDef<AdminUserRow, unknown>,
             {
@@ -108,7 +128,7 @@ export function UsersSection(): JSX.Element {
           ]
         : []),
     ],
-    [mayManage, statuses],
+    [mayManage, statuses, approvals],
   );
 
   if (users.isLoading || offices.isLoading) return <Spinner label="Loading users…" />;
@@ -141,6 +161,7 @@ export function UsersSection(): JSX.Element {
           offices={offices.data ?? []}
           user={editing}
           passwordStatus={statuses?.[editing.id]}
+          byApproval={approvals ? !!approvals[editing.id] : undefined}
           onClose={() => setEditing(null)}
         />
       )}
@@ -198,16 +219,20 @@ function UserFormModal({
   offices,
   user,
   passwordStatus,
+  byApproval,
   onClose,
 }: {
   offices: OfficeRow[];
   user?: AdminUserRow;
   passwordStatus?: PasswordStatuses[string];
+  /** May they sign in by approval; undefined while unknown. */
+  byApproval?: boolean;
   onClose: () => void;
 }): JSX.Element {
   const qc = useQueryClient();
   const toast = useToast();
   const isEdit = !!user;
+  const { principal } = useAuth();
 
   const [email, setEmail] = useState(user?.email ?? '');
   const [displayName, setDisplayName] = useState(user?.displayName ?? '');
@@ -284,6 +309,22 @@ function UserFormModal({
     },
     onError: (err) =>
       toast(err instanceof ApiError ? err.message : 'Could not turn off password sign-in.', 'error'),
+  });
+
+  const setApproval = useMutation({
+    mutationFn: (enabled: boolean) =>
+      apiFetch(`/users/${user!.id}/approval-sign-in`, { method: 'PUT', body: { enabled } }),
+    onSuccess: (_res, enabled) => {
+      toast(
+        enabled
+          ? 'They can now ask an administrator to sign them in.'
+          : 'Sign-in by approval turned off. Their approved sessions have ended.',
+      );
+      qc.invalidateQueries({ queryKey: APPROVAL_KEY });
+      onClose();
+    },
+    onError: (err) =>
+      toast(err instanceof ApiError ? err.message : 'Could not change it.', 'error'),
   });
 
   const save = useMutation({
@@ -446,6 +487,27 @@ function UserFormModal({
                 </Button>
               )}
             </div>
+          </div>
+        )}
+
+        {isEdit && byApproval !== undefined && user!.id !== principal?.userId && (
+          <div className="space-y-2 rounded-lg border border-line-strong p-3">
+            <div className="flex items-center justify-between gap-2">
+              <span className="text-sm font-medium text-ink">Sign in by approval</span>
+              <Badge tone={byApproval ? 'success' : 'neutral'}>{byApproval ? 'On' : 'Off'}</Badge>
+            </div>
+            <p className="text-xs text-ink-muted">
+              No password: they ask on the sign-in page, every administrator is told, and one of you
+              approves with the code on their screen.
+            </p>
+            <Button
+              size="sm"
+              variant={byApproval ? 'ghost' : 'secondary'}
+              disabled={setApproval.isPending}
+              onClick={() => setApproval.mutate(!byApproval)}
+            >
+              {byApproval ? 'Turn off sign-in by approval' : 'Allow sign-in by approval'}
+            </Button>
           </div>
         )}
       </div>
