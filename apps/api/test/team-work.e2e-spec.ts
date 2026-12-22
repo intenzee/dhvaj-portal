@@ -17,7 +17,9 @@ import { freshClient } from './fresh-client.helper';
  * P1 sees M and A (reportees) and X (works on P1's client), not O. On A's page
  * P1 sees A's E1 work in full and A's E2 work only as counts — never E2's
  * client or task names. M sees A the same way. The MP sees everyone and
- * everything. An article is refused.
+ * everything, and so does an administrator (less the unbilled value, a fee
+ * figure, when that is their only role). An article, HR and the Accountant
+ * are refused.
  */
 describe('Team work (e2e, change list 13)', () => {
   let app: INestApplication;
@@ -47,8 +49,9 @@ describe('Team work (e2e, change list 13)', () => {
 
   async function person(
     name: string,
-    role: 'partner' | 'manager' | 'article',
+    grade: 'partner' | 'manager' | 'article' | 'staff',
     reportsTo: string | null,
+    roles: string[] = [grade],
   ): Promise<Person> {
     const email = `${name.toLowerCase().replace(/\W+/g, '.')}.${tag}@dhvaj.in`;
     const u = await su.query<{ id: string }>(
@@ -58,15 +61,16 @@ describe('Team work (e2e, change list 13)', () => {
     );
     const userId = u.rows[0]!.id;
     await su.query(
-      `INSERT INTO hsdg.user_roles (user_id, role_id) SELECT $1, id FROM hsdg.roles WHERE slug = $2`,
-      [userId, role],
+      `INSERT INTO hsdg.user_roles (user_id, role_id)
+       SELECT $1, id FROM hsdg.roles WHERE slug = ANY ($2::text[])`,
+      [userId, roles],
     );
     const e = await su.query<{ id: string }>(
       `INSERT INTO hsdg.employees
          (employee_code, full_name, grade_id, primary_office_id, date_of_joining, user_id, reports_to_id)
        SELECT $1, $2, (SELECT id FROM hsdg.grades WHERE slug = $3), o.id, '2024-01-01', $4, $5
          FROM hsdg.offices o WHERE o.code = 'NORTH' RETURNING id`,
-      [`TW${tag}${++seq}`, name, role, userId, reportsTo],
+      [`TW${tag}${++seq}`, name, grade, userId, reportsTo],
     );
     return { employeeId: e.rows[0]!.id, email, name };
   }
@@ -83,8 +87,15 @@ describe('Team work (e2e, change list 13)', () => {
     scope: 'all' | 'lead';
     tasks: { open: number; overdue: number };
     other: { open: number; overdue: number; engagements: number } | null;
-    openTasks: Array<{ title: string; entityName: string; engagementId: string; href: string }>;
-    engagements: Array<{ engagementId: string; role: string }>;
+    openTasks: Array<{
+      title: string;
+      status: string;
+      entityName: string;
+      engagementId: string;
+      href: string;
+    }>;
+    engagements: Array<{ engagementId: string; entityName: string; role: string }>;
+    unbilled: { minutes: number; value: number } | null;
     next30: unknown[];
     from: string;
     to: string;
@@ -207,12 +218,14 @@ describe('Team work (e2e, change list 13)', () => {
     expect(text).not.toContain(e2Task);
     expect(text).not.toContain(e2);
     const e2Name = (
-      await su.query<{ n: string }>(
-        `SELECT COALESCE(display_name, legal_name) AS n FROM hsdg.entities WHERE id = $1`,
+      await su.query<{ legal: string; shown: string }>(
+        `SELECT legal_name AS legal, COALESCE(display_name, legal_name) AS shown
+           FROM hsdg.entities WHERE id = $1`,
         [e2Client],
       )
-    ).rows[0]!.n;
-    expect(text).not.toContain(e2Name);
+    ).rows[0]!;
+    expect(text).not.toContain(e2Name.legal);
+    expect(text).not.toContain(e2Name.shown);
   });
 
   it('someone else’s person is not found; a bad period is refused', async () => {
@@ -273,5 +286,121 @@ describe('Team work (e2e, change list 13)', () => {
     expect(res.headers['content-type']).toContain('spreadsheetml');
     expect(res.headers['content-disposition']).toContain('team-work-');
     expect((res.body as Buffer).subarray(0, 2).toString()).toBe('PK');
+  });
+
+  describe('administrators read it firm-wide', () => {
+    let admin: Person, adminHr: Person, adminPartner: Person;
+    const startedLate = `Started, due later ${tag}`;
+    const startedNoDate = `Paused, no due date ${tag}`;
+
+    /** Everything on A's page by name: both partners' clients, tasks and engagements. */
+    const expectInFull = async (body: Page) => {
+      expect(body.scope).toBe('all');
+      expect(body.other).toBeNull();
+      expect(body.openTasks.map((t) => t.title)).toEqual(expect.arrayContaining([e1Task, e2Task]));
+      expect(body.engagements.map((g) => g.engagementId).sort()).toEqual([e1, e2].sort());
+      // Engagement rows show the client's display name, task rows its legal name (as My Work does).
+      const { rows } = await su.query<{ id: string; shown: string; legal: string }>(
+        `SELECT g.id, COALESCE(en.display_name, en.legal_name) AS shown, en.legal_name AS legal
+           FROM hsdg.engagements g JOIN hsdg.entities en ON en.id = g.entity_id
+          WHERE g.id = ANY ($1::uuid[])`,
+        [[e1, e2]],
+      );
+      expect(rows).toHaveLength(2);
+      for (const { id, shown, legal } of rows) {
+        expect(body.engagements.find((g) => g.engagementId === id)?.entityName).toBe(shown);
+        expect(body.openTasks.find((t) => t.engagementId === id)?.entityName).toBe(legal);
+      }
+    };
+
+    beforeAll(async () => {
+      admin = await person(`TW Admin ${tag}`, 'staff', null, ['admin']);
+      adminHr = await person(`TW Admin HR ${tag}`, 'staff', null, ['admin', 'hr']);
+      adminPartner = await person(`TW Admin Partner ${tag}`, 'partner', null, ['admin', 'partner']);
+
+      // Two started tasks that a plain due-date order would put last.
+      for (const [title, dueDate, status] of [
+        [startedLate, '2027-03-31', 'in_progress'],
+        [startedNoDate, undefined, 'paused'],
+      ] as const) {
+        const { body } = await http()
+          .post(`/api/v1/engagements/${e1}/tasks`)
+          .set(await as(P1))
+          .send({ title, assignedToEmployeeId: A.employeeId, dueDate })
+          .expect(201);
+        await su.query(`UPDATE hsdg.tasks SET status = $2 WHERE id = $1`, [body.id, status]);
+      }
+
+      // A's unbilled time at 1,000 an hour: 2 h on E1, 3 h on E2.
+      await su.query(
+        `INSERT INTO hsdg.employee_rates
+           (employee_id, cost_rate_per_hour, charge_out_rate_per_hour, effective_from)
+         VALUES ($1, 400, 1000, '2024-01-01')`,
+        [A.employeeId],
+      );
+      await su.query(
+        `INSERT INTO hsdg.engagement_time_entries
+           (engagement_id, employee_id, started_at, ended_at, duration_seconds, stopped_reason)
+         SELECT x.eng, $1, x.s, x.s + make_interval(hours => x.h), x.h * 3600, 'manual'
+           FROM (VALUES ($2::uuid, now() - interval '30 hours', 2),
+                        ($3::uuid, now() - interval '26 hours', 3)) AS x(eng, s, h)`,
+        [A.employeeId, e1, e2],
+      );
+    });
+
+    it('an administrator lists everyone and opens anyone in full, without the unbilled value', async () => {
+      const ids = new Set((await list(admin)).map((r) => r.employeeId));
+      for (const p of [P1, P2, M, A, X, O]) expect(ids.has(p.employeeId)).toBe(true);
+      const res = await page(admin, A);
+      expect(res.status).toBe(200);
+      await expectInFull(res.body as Page);
+      expect((res.body as Page).unbilled).toBeNull();
+      // Anyone, not only people with work: O has none.
+      const o = await page(admin, O);
+      expect(o.status).toBe(200);
+      expect((o.body as Page).openTasks).toEqual([]);
+      await http()
+        .get('/api/v1/team-work/people/export')
+        .set(await as(admin))
+        .expect(200);
+    });
+
+    it('an administrator who is also HR loses nothing to the desk-role policies', async () => {
+      const plain = (await page(admin, A)).body as Page;
+      const both = (await page(adminHr, A)).body as Page;
+      await expectInFull(both);
+      expect(both.unbilled).toBeNull();
+      expect(both.openTasks).toEqual(plain.openTasks);
+      expect(both.engagements).toEqual(plain.engagements);
+      const ids = new Set((await list(adminHr)).map((r) => r.employeeId));
+      for (const p of [P1, P2, M, A, X, O]) expect(ids.has(p.employeeId)).toBe(true);
+    });
+
+    it('the unbilled value: the Managing Partner and an administrator who is a partner read all of it, a partner only their own engagements’', async () => {
+      const all = { minutes: 300, value: 5000 };
+      expect(((await page(MP, A)).body as Page).unbilled).toEqual(all);
+      const body = (await page(adminPartner, A)).body as Page;
+      await expectInFull(body);
+      expect(body.unbilled).toEqual(all);
+      expect(((await page(P1, A)).body as Page).unbilled).toEqual({ minutes: 120, value: 2000 });
+    });
+
+    it('started tasks come before the not-started ones, each by due date', async () => {
+      const titles = ((await page(admin, A)).body as Page).openTasks.map((t) => t.title);
+      expect(titles.slice(0, 2)).toEqual([startedLate, startedNoDate]);
+      expect(titles.slice(2).sort()).toEqual([e1Task, e2Task].sort());
+    });
+
+    it('HR and the Accountant, without another role, are refused', async () => {
+      for (const email of ['hr@dhvaj.in', 'accounts@dhvaj.in']) {
+        await http()
+          .get('/api/v1/team-work/people')
+          .set(await as({ email }))
+          .expect(403);
+        const res = await page({ email }, A);
+        expect(res.status).toBe(403);
+        expect(JSON.stringify(res.body)).not.toContain(A.name);
+      }
+    });
   });
 });
