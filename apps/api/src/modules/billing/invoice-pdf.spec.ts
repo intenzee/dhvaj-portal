@@ -63,6 +63,48 @@ export const sampleInvoice = (over: Partial<InvoicePdfData> = {}): InvoicePdfDat
 };
 
 describe('renderInvoicePdf', () => {
+  it('puts the logo inside the firm’s box, with the name and address beside it', () => {
+    const plain = sampleInvoice();
+    const at = (pdf: string, text: string): [number, number] => {
+      const m = new RegExp(`([\\d.]+) ([\\d.]+) Td \\(${text}\\) Tj`).exec(pdf)!;
+      return [Number(m[1]), Number(m[2])];
+    };
+    const draw = (width: number, height: number): string =>
+      renderInvoicePdf({
+        ...plain,
+        firm: {
+          ...plain.firm,
+          logo: {
+            width,
+            height,
+            colorSpace: 'DeviceRGB',
+            filter: 'FlateDecode',
+            data: Buffer.alloc(8),
+          },
+        },
+      }).toString('latin1');
+    const [plainX] = at(renderInvoicePdf(plain).toString('latin1'), 'DHVAJ & Associates');
+    for (const [w, h] of [
+      [230, 172],
+      [600, 100],
+      [100, 600],
+    ] as const) {
+      const pdf = draw(w, h);
+      const m = /q ([\d.]+) 0 0 ([\d.]+) ([\d.]+) ([\d.]+) cm \/Im1 Do Q/.exec(pdf)!;
+      const [iw, ih, ix, iy] = m.slice(1).map(Number) as [number, number, number, number];
+      const [, titleY] = at(pdf, 'TAX INVOICE');
+      const [nameX, nameY] = at(pdf, 'DHVAJ & Associates');
+      const [, consigneeY] = at(pdf, 'Consignee \\\\\\(Ship to\\\\\\)');
+      expect(iy + ih).toBeLessThan(titleY - 12);
+      expect(iy).toBeGreaterThan(consigneeY + 10);
+      expect(ix).toBeGreaterThan(36);
+      expect(nameX).toBeGreaterThan(ix + iw);
+      expect(nameX).toBeGreaterThan(plainX);
+      expect(nameY).toBeLessThan(titleY - 12);
+      expect(at(pdf, 'Kalkaji,')[0]).toBe(nameX);
+    }
+  });
+
   it('writes a well-formed PDF whose cross-reference points at each object', () => {
     const pdf = renderInvoicePdf(sampleInvoice()).toString('latin1');
     expect(pdf.startsWith('%PDF-1.4')).toBe(true);

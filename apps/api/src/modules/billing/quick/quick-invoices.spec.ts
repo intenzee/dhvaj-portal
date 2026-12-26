@@ -1,4 +1,5 @@
-import { deflateSync } from 'node:zlib';
+import { deflateSync, inflateSync } from 'node:zlib';
+import { encode as encodeJpeg } from 'jpeg-js';
 import {
   addMonth,
   firstRunOn,
@@ -8,7 +9,7 @@ import {
   quickInvoiceTotals,
 } from '@hsdg/contracts';
 import { bankLines, firmBlockLines, renderInvoicePdf, type InvoicePdfData } from '../invoice-pdf';
-import { ImageError, fitInto, pdfImage } from '../pdf-image';
+import { ImageError, fitInto, pdfImage, trimBlank } from '../pdf-image';
 import { normaliseFirmField } from './firm-profile.service';
 import { nextAfter } from './recurring-invoices.service';
 
@@ -79,8 +80,44 @@ describe('the logo on an invoice PDF', () => {
     expect(opaque).toMatchObject({ width: 3, height: 2, filter: 'FlateDecode' });
     // Half-transparent black on white is mid-grey.
     const glass = pdfImage(png(1, 1, 6, [0, 0, 0, 128]), 'image/png');
-    const { inflateSync } = jest.requireActual<typeof import('node:zlib')>('node:zlib');
     expect([...inflateSync(glass.data)]).toEqual([127, 127, 127]);
+  });
+
+  /** A blue block, x 16..31 and y 8..23, on a white 64 × 32 picture. */
+  const blockOnWhite = (ch: 3 | 4): Buffer => {
+    const px = Buffer.alloc(64 * 32 * ch, 255);
+    for (let y = 8; y < 24; y++) {
+      for (let x = 16; x < 32; x++) px.set([20, 90, 140], (y * 64 + x) * ch);
+    }
+    return px;
+  };
+
+  it('the blank margin around a logo is cut off, from a PNG or a JPEG', () => {
+    const fromPng = trimBlank({
+      width: 64,
+      height: 32,
+      colorSpace: 'DeviceRGB',
+      filter: 'FlateDecode',
+      data: deflateSync(blockOnWhite(3)),
+    });
+    expect(fromPng).toMatchObject({ width: 16, height: 16, filter: 'FlateDecode' });
+    const px = inflateSync(fromPng.data);
+    expect(px).toHaveLength(16 * 16 * 3);
+    expect([...px.subarray(0, 3)]).toEqual([20, 90, 140]);
+    expect([...px.subarray(-3)]).toEqual([20, 90, 140]);
+
+    const file = encodeJpeg({ width: 64, height: 32, data: blockOnWhite(4) }, 90).data;
+    const fromJpeg = trimBlank(pdfImage(file, 'image/jpeg'));
+    expect(fromJpeg).toMatchObject({ width: 16, height: 16, filter: 'FlateDecode' });
+  });
+
+  it('a logo with no margin, a blank one, or one that will not decode is left as it is', () => {
+    const full = pdfImage(png(3, 2, 2, [10, 20, 30]), 'image/png');
+    expect(trimBlank(full)).toBe(full);
+    const blank = pdfImage(png(3, 2, 2, [255, 255, 255]), 'image/png');
+    expect(trimBlank(blank)).toBe(blank);
+    const headerOnly = pdfImage(jpeg(300, 120, 3), 'image/jpeg');
+    expect(trimBlank(headerOnly)).toBe(headerOnly);
   });
 
   it('fits a box keeping its shape', () => {

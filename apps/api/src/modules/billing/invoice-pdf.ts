@@ -286,6 +286,8 @@ const GRID = 430;
 const ROW = 26;
 /** Where a page that runs on stops its lines. */
 const RUN_ON_BOTTOM = 72;
+/** The most room the logo takes in the firm's box; its name and address sit beside it. */
+const LOGO = { w: 72, h: 54 };
 /** The bottom of the last page's box; "Computer Generated" sits under it. */
 const BOX_BOTTOM = 56;
 const SIGN_H = 46;
@@ -307,27 +309,32 @@ export function renderInvoicePdf(d: InvoicePdfData): Buffer {
   const clientState = d.client.gstin?.slice(0, 2) || d.placeOfSupplyState || d.firm.stateCode;
   const supplyState = d.placeOfSupplyState ?? clientState;
 
-  // The title, and the logo (if any) to its left.
   const titleY = A4.h - 40;
-  if (d.firm.logo) {
-    const box = fitInto(d.firm.logo, 96, 28);
-    page.image(L, titleY - 8, box.w, box.h);
-  }
   page.center(A4.w / 2, titleY, title, 12, true);
   const top = titleY - 12;
   const leftW = COL.desc - L - 8;
 
-  // Left: the firm, then the consignee and the buyer (the client, both).
+  // Left: the firm (its logo, then its name and address), then the consignee
+  // and the buyer (the client, both).
+  let firmX = L + 4;
+  let logoBottom = top;
+  if (d.firm.logo) {
+    const box = fitInto(d.firm.logo, LOGO.w, LOGO.h);
+    logoBottom = top - 6 - box.h;
+    page.image(firmX + 2, logoBottom, box.w, box.h);
+    firmX += box.w + 12;
+  }
+  const firmW = COL.desc - 4 - firmX;
   let y = top - 12;
-  for (const n of wrapToWidth(d.firm.name, leftW, 10, true)) {
-    page.text(L + 4, y, n, 10, true);
+  for (const n of wrapToWidth(d.firm.name, firmW, 10, true)) {
+    page.text(firmX, y, n, 10, true);
     y -= 11;
   }
-  for (const l of firmBlockLines(d.firm).flatMap((l) => wrapToWidth(l, leftW, 8.5))) {
-    page.text(L + 4, y, l, 8.5);
+  for (const l of firmBlockLines(d.firm).flatMap((l) => wrapToWidth(l, firmW, 8.5))) {
+    page.text(firmX, y, l, 8.5);
     y -= 10;
   }
-  const firmBottom = Math.min(y + 5, top - 3 * ROW);
+  const firmBottom = Math.min(y + 5, logoBottom - 6, top - 3 * ROW);
   page.rule(L, firmBottom, COL.desc, firmBottom);
 
   const party = (yTop: number, label: string): number => {

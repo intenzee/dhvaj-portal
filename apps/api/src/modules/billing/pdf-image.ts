@@ -1,4 +1,5 @@
 import { deflateSync, inflateSync } from 'node:zlib';
+import { decode as decodeJpeg } from 'jpeg-js';
 
 /**
  * An image ready for a PDF 1.4 XObject: JPEG passes through (DCTDecode); PNG
@@ -170,6 +171,64 @@ function png(b: Buffer): PdfImage {
     rgb[p * 3 + 2] = over(bl, alpha);
   }
   return { width, height, colorSpace: 'DeviceRGB', filter: 'FlateDecode', data: deflateSync(rgb) };
+}
+
+/** Lighter than this in every channel is background (a JPEG's white is never quite white). */
+const NEAR_WHITE = 245;
+
+/**
+ * The image without the blank margin around it, so that a logo saved in the
+ * middle of a wide white picture prints at the size of the logo, not of the
+ * picture. One with no margin, all blank, or that will not decode is returned
+ * as it came. Pure — tested.
+ */
+export function trimBlank(img: PdfImage): PdfImage {
+  if (img.colorSpace !== 'DeviceRGB') return img;
+  let rgb: Uint8Array;
+  try {
+    rgb =
+      img.filter === 'FlateDecode'
+        ? inflateSync(img.data)
+        : decodeJpeg(img.data, {
+            useTArray: true,
+            formatAsRGBA: false,
+            maxResolutionInMP: 4,
+            maxMemoryUsageInMB: 128,
+          }).data;
+  } catch {
+    return img;
+  }
+  const { width, height } = img;
+  if (rgb.length < width * height * 3) return img;
+  let left = width;
+  let right = -1;
+  let top = height;
+  let bottom = -1;
+  for (let y = 0; y < height; y++) {
+    for (let x = 0; x < width; x++) {
+      const p = (y * width + x) * 3;
+      if (rgb[p]! >= NEAR_WHITE && rgb[p + 1]! >= NEAR_WHITE && rgb[p + 2]! >= NEAR_WHITE) continue;
+      if (x < left) left = x;
+      if (x > right) right = x;
+      if (y < top) top = y;
+      bottom = y;
+    }
+  }
+  const w = right - left + 1;
+  const h = bottom - top + 1;
+  if (right < 0 || (w === width && h === height)) return img;
+  const out = Buffer.alloc(w * h * 3);
+  for (let y = 0; y < h; y++) {
+    const from = ((top + y) * width + left) * 3;
+    out.set(rgb.subarray(from, from + w * 3), y * w * 3);
+  }
+  return {
+    width: w,
+    height: h,
+    colorSpace: 'DeviceRGB',
+    filter: 'FlateDecode',
+    data: deflateSync(out),
+  };
 }
 
 /** The box an image fits into, keeping its shape. */

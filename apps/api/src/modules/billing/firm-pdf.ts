@@ -1,6 +1,6 @@
 import { Logger } from '@nestjs/common';
 import type { InvoicePdfData } from './invoice-pdf';
-import { pdfImage } from './pdf-image';
+import { pdfImage, trimBlank } from './pdf-image';
 
 /** The firm_settings columns the invoice PDF prints. */
 export interface FirmPdfRow {
@@ -33,7 +33,7 @@ export function firmForPdf(f: FirmPdfRow | undefined): InvoicePdfData['firm'] {
   let logo: InvoicePdfData['firm']['logo'] = null;
   if (f?.logo && f.logo_content_type) {
     try {
-      logo = pdfImage(f.logo, f.logo_content_type);
+      logo = trimBlank(pdfImage(f.logo, f.logo_content_type));
     } catch (err) {
       logger.warn(`The firm logo was left off an invoice: ${(err as Error).message}`);
     }
