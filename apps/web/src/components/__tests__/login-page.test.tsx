@@ -12,6 +12,7 @@ jest.mock('next/navigation', () => ({
 const loginWithPassword = jest.fn();
 const changePassword = jest.fn();
 let entraEnabled = true;
+let passwordEnabled = true;
 jest.mock('@/lib/auth', () => ({
   useAuth: () => ({
     principal: null,
@@ -21,7 +22,7 @@ jest.mock('@/lib/auth', () => ({
     entraEnabled,
     loginWithPassword,
     changePassword,
-    passwordEnabled: true,
+    passwordEnabled,
   }),
 }));
 
@@ -30,6 +31,7 @@ beforeEach(() => {
   loginWithPassword.mockReset();
   changePassword.mockReset();
   entraEnabled = true;
+  passwordEnabled = true;
 });
 
 const signIn = async (email: string, password: string): Promise<void> => {
@@ -38,12 +40,30 @@ const signIn = async (email: string, password: string): Promise<void> => {
   await userEvent.click(screen.getByRole('button', { name: 'Sign in' }));
 };
 
-it('offers email + password and Microsoft', () => {
+it('offers email + password, with the Microsoft button hidden for now', () => {
   render(<LoginPage />);
   expect(screen.getByLabelText('Email')).toBeInTheDocument();
   expect(screen.getByLabelText('Password')).toBeInTheDocument();
+  expect(screen.queryByRole('button', { name: 'Sign in with Microsoft' })).toBeNull();
+  expect(screen.queryByText('or')).toBeNull();
+});
+
+it('keeps the Microsoft button where passwords are off, so there is a way in', () => {
+  passwordEnabled = false;
+  render(<LoginPage />);
   expect(screen.getByRole('button', { name: 'Sign in with Microsoft' })).toBeInTheDocument();
-  expect(screen.getByText('or')).toBeInTheDocument();
+});
+
+it('still shows no developer sign-in on a production build', () => {
+  const env = process.env as Record<string, string | undefined>;
+  const before = env.NODE_ENV;
+  env.NODE_ENV = 'production';
+  try {
+    render(<LoginPage />);
+    expect(screen.queryByText(/Developer sign-in/)).toBeNull();
+  } finally {
+    env.NODE_ENV = before;
+  }
 });
 
 it('signs in with email and password', async () => {

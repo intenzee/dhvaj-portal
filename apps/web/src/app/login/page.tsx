@@ -3,6 +3,7 @@
 import { useEffect, useState, type FormEvent } from 'react';
 import { useRouter } from 'next/navigation';
 import { useAuth } from '@/lib/auth';
+import { MICROSOFT_BUTTON_SHOWN } from '@/lib/entra';
 import { AFTER_SIGN_IN } from '@/components/landing-redirect';
 import { ApiError } from '@/lib/api';
 import { readSignOutNotice } from '@/lib/idle';
@@ -39,6 +40,8 @@ export default function LoginPage(): JSX.Element {
     changePassword,
     passwordEnabled,
   } = useAuth();
+  // Where passwords are off, Microsoft is the only way in, so it stays.
+  const showMicrosoft = entraEnabled && (MICROSOFT_BUTTON_SHOWN || !passwordEnabled);
   const router = useRouter();
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
@@ -207,7 +210,7 @@ export default function LoginPage(): JSX.Element {
             </div>
           )}
 
-          {passwordEnabled && entraEnabled && !mustChange && (
+          {passwordEnabled && showMicrosoft && !mustChange && (
             <div className="my-4 flex items-center gap-2 text-xs uppercase tracking-wide text-ink-faint">
               <span className="h-px flex-1 bg-line-strong" />
               <span>or</span>
@@ -215,7 +218,7 @@ export default function LoginPage(): JSX.Element {
             </div>
           )}
 
-          {entraEnabled && !mustChange && (
+          {showMicrosoft && !mustChange && (
             <Button
               onClick={() => void run(loginWithEntra, 'Microsoft sign-in failed.')}
               disabled={busy}

@@ -18,6 +18,12 @@ const API_SCOPE = process.env.NEXT_PUBLIC_ENTRA_API_SCOPE;
 
 export const isEntraConfigured = Boolean(TENANT && CLIENT_ID && API_SCOPE);
 
+/**
+ * The Microsoft button is off the sign-in page for now (user, 2026-12-26).
+ * Set to true to bring it back; Microsoft sign-in itself stays set up.
+ */
+export const MICROSOFT_BUTTON_SHOWN: boolean = false;
+
 let msal: IPublicClientApplication | null = null;
 
 async function getMsal(): Promise<IPublicClientApplication> {

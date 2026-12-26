@@ -13,6 +13,7 @@ import {
 import { apiFetch, ApiError } from '@/lib/api';
 import { useToast } from '@/lib/toast';
 import { useAuth } from '@/lib/auth';
+import { MICROSOFT_BUTTON_SHOWN } from '@/lib/entra';
 import { can, roleLabel } from '@/lib/principal';
 import type { AdminUserRow, OfficeRow } from '@/lib/types';
 import { Button, Badge, Spinner } from '@/components/ui';
@@ -303,7 +304,11 @@ function UserFormModal({
   const removePassword = useMutation({
     mutationFn: () => apiFetch(`/users/${user!.id}/password`, { method: 'DELETE' }),
     onSuccess: () => {
-      toast('Password sign-in turned off. They can still sign in with Microsoft.');
+      toast(
+        MICROSOFT_BUTTON_SHOWN
+          ? 'Password sign-in turned off. They can still sign in with Microsoft.'
+          : 'Password sign-in turned off. They now need sign-in by approval.',
+      );
       invalidate();
       onClose();
     },
@@ -447,7 +452,8 @@ function UserFormModal({
             </label>
             <label className="flex items-center gap-2 text-sm text-ink">
               <input type="checkbox" checked={mfaRequired} onChange={(e) => setMfaRequired(e.target.checked)} />
-              Require multi-factor authentication (Microsoft sign-in only)
+              Require multi-factor authentication (Microsoft sign-in only
+              {MICROSOFT_BUTTON_SHOWN ? '' : ', which is off the sign-in page for now'})
             </label>
           </>
         )}
@@ -465,7 +471,9 @@ function UserFormModal({
                 ? 'Locked after 5 wrong passwords (lifts by itself after 15 minutes). A reset unlocks it now.'
                 : passwordStatus
                   ? 'A reset makes a new temporary password and signs them out everywhere.'
-                  : 'They have no portal password yet, so they can only sign in with Microsoft.'}
+                  : MICROSOFT_BUTTON_SHOWN
+                    ? 'They have no portal password yet, so they can only sign in with Microsoft.'
+                    : 'They have no portal password yet, so they need one, or sign-in by approval, to get in.'}
             </p>
             <div className="flex flex-wrap gap-2">
               <Button
