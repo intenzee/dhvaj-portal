@@ -1,5 +1,16 @@
 import { PERMISSION, type BillingSettings } from '@hsdg/contracts';
-import { invoiceActions, invoiceNumberLabel, lineRateLabel, stateLabel, taxRows } from '../invoice-gst';
+import {
+  STATE_NOT_PICKED,
+  commonRate,
+  gstTypeHint,
+  gstTypeLabel,
+  gstTypeOf,
+  invoiceActions,
+  invoiceNumberLabel,
+  lineRateLabel,
+  stateLabel,
+  taxRows,
+} from '../invoice-gst';
 import { isMonthEnd, settingsChanges } from '../billing-settings';
 
 const zero = { cgst: '0.00', sgst: '0.00', igst: '0.00', isReverseCharge: false };
@@ -50,6 +61,38 @@ describe('taxRows', () => {
   });
 });
 
+describe('GST type', () => {
+  it('is CGST + SGST in our own state, IGST anywhere else, unknown without a state', () => {
+    expect(gstTypeOf('07', '07')).toBe('intra');
+    expect(gstTypeOf('07', '27')).toBe('inter');
+    expect(gstTypeOf('07', STATE_NOT_PICKED)).toBe('inter');
+    expect(gstTypeOf('07', null)).toBeNull();
+    expect(gstTypeOf(null, '07')).toBeNull();
+  });
+
+  it('halves the rate between CGST and SGST; IGST carries it whole', () => {
+    expect(gstTypeLabel('intra', 18)).toBe('CGST 9% + SGST 9%');
+    expect(gstTypeLabel('intra', 5)).toBe('CGST 2.5% + SGST 2.5%');
+    expect(gstTypeLabel('inter', 18)).toBe('IGST 18%');
+    expect(gstTypeLabel('intra', null)).toBe('CGST + SGST');
+    expect(gstTypeLabel('inter', null)).toBe('IGST');
+  });
+
+  it('names one rate only when every line has it', () => {
+    expect(commonRate(['18.00', 18])).toBe(18);
+    expect(commonRate(['18', '5'])).toBeNull();
+    expect(commonRate([])).toBeNull();
+  });
+
+  it('says what decided the type', () => {
+    expect(gstTypeHint('', '27', 'gstin')).toContain('Maharashtra (27), from the GSTIN');
+    expect(gstTypeHint('', '07', 'address')).toContain('Delhi (07), from the address');
+    expect(gstTypeHint('', '07', 'firm')).toContain('our own state');
+    expect(gstTypeHint('', null, null)).toContain('pick one');
+    expect(gstTypeHint('07', '27', 'gstin')).toContain('Changed by you');
+  });
+});
+
 describe('invoiceActions', () => {
   const manage = [PERMISSION.billingManage];
   const approve = [PERMISSION.billingManage, PERMISSION.billingApprove];
@@ -89,6 +132,13 @@ describe('invoiceActions', () => {
     const blocked = { status: 'issued' as const, editBlockedReason: 'In a filed GSTR-1.' };
     expect(invoiceActions(blocked, approve)).toMatchObject({ edit: false, remove: false });
     expect(invoiceActions({ status: 'void' }, approve)).toMatchObject({ edit: false, remove: false });
+  });
+
+  it('lets a biller delete a discarded draft, never a void invoice that had a number', () => {
+    const draft = { status: 'void' as const, invoiceNumber: null, editBlockedReason: 'Void.' };
+    expect(invoiceActions(draft, manage)).toMatchObject({ edit: false, remove: true });
+    expect(invoiceActions(draft, []).remove).toBe(false);
+    expect(invoiceActions({ ...draft, invoiceNumber: '202627/12/01' }, approve).remove).toBe(false);
   });
 
   it('records a receipt instead of marking paid once receipts are on (PS-202)', () => {

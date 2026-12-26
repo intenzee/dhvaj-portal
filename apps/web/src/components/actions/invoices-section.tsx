@@ -21,7 +21,6 @@ import {
   BILLING_FREQUENCIES,
   FEATURE_FLAG,
   GST_RATES,
-  GST_STATES,
   INVOICE_STATUS,
   PERMISSION,
   gstSplit,
@@ -41,13 +40,18 @@ import { Card, EmptyState, Button, Spinner } from '@/components/ui';
 import { StatusBadge } from '@/components/status-badge';
 import { Modal } from '@/components/modal';
 import { Field, Input, Select, Textarea } from '@/components/form';
+import { GstTypePicker } from '@/components/billing/gst-type-picker';
 import {
+  STATE_NOT_PICKED,
+  commonRate,
+  gstTypeOf,
   invoiceActions,
   invoiceNumberLabel,
   lineRateLabel,
   stateLabel,
   taxRows,
   useBillingSettings,
+  useInvoiceGstDefault,
 } from '@/components/billing/invoice-gst';
 import { InvoiceAdjustments } from '@/components/billing/invoice-adjustments';
 import { InvoiceReminders } from '@/components/billing/invoice-reminders';
@@ -328,6 +332,8 @@ export function CreateInvoiceModal({
 }): JSX.Element {
   const toast = useToast();
   const { settings, gstMode } = useBillingSettings();
+  const firmState = settings?.stateCode ?? null;
+  const { gst, failed } = useInvoiceGstDefault(engagementId, gstMode);
   const [currency, setCurrency] = useState('INR');
   const [dueDate, setDueDate] = useState('');
   const [taxAmount, setTaxAmount] = useState('0');
@@ -374,14 +380,20 @@ export function CreateInvoiceModal({
   });
 
   const subtotal = lines.reduce((s, l) => s + Number(l.quantity || 0) * Number(l.unitAmount || 0), 0);
-  const place = placeOfSupply || (clientGstin.length >= 2 ? clientGstin.slice(0, 2) : null);
+  // A GSTIN typed here decides the state; else the client's own on record.
+  const typed = clientGstin.trim().length >= 2 ? clientGstin.trim().slice(0, 2) : null;
+  const clientState = typed ?? gst?.placeOfSupplyState ?? null;
+  const place = placeOfSupply || clientState;
+  const typeReady =
+    !gstMode ||
+    (gst ? !!gstTypeOf(firmState, place) && place !== STATE_NOT_PICKED : failed);
   const preview = gstMode
     ? gstSplit(
         lines.map((l) => ({
           taxableValue: (Number(l.quantity || 0) * Number(l.unitAmount || 0)).toFixed(2),
           gstRate: l.gstRate,
         })),
-        settings?.stateCode ?? null,
+        firmState,
         place,
       )
     : null;
@@ -398,7 +410,7 @@ export function CreateInvoiceModal({
       footer={
         <>
           <Button variant="ghost" onClick={onClose}>Cancel</Button>
-          <Button onClick={() => create.mutate()} disabled={create.isPending}>Create draft</Button>
+          <Button onClick={() => create.mutate()} disabled={create.isPending || !typeReady}>Create draft</Button>
         </>
       }
     >
@@ -421,18 +433,22 @@ export function CreateInvoiceModal({
             <Field label="Client GSTIN" hint="Blank: the client's only GSTIN, if it has one.">
               <Input value={clientGstin} maxLength={15} onChange={(e) => setClientGstin(e.target.value)} />
             </Field>
-            <Field label="Place of supply">
-              <Select value={placeOfSupply} onChange={(e) => setPlaceOfSupply(e.target.value)}>
-                <option value="">{place ? `From the GSTIN — ${stateLabel(place)}` : `Our state — ${stateLabel(settings?.stateCode)}`}</option>
-                {Object.entries(GST_STATES).map(([code, name]) => (
-                  <option key={code} value={code}>{name} ({code})</option>
-                ))}
-              </Select>
-            </Field>
             <label className="mt-6 flex items-center gap-2 text-sm text-ink">
               <input type="checkbox" checked={reverseCharge} onChange={(e) => setReverseCharge(e.target.checked)} />
               Reverse charge
             </label>
+            {firmState && gst && (
+              <div className="col-span-full">
+                <GstTypePicker
+                  firmState={firmState}
+                  fallback={clientState}
+                  from={typed ? 'gstin' : gst.from}
+                  rate={commonRate(lines.map((l) => l.gstRate))}
+                  value={placeOfSupply}
+                  onChange={setPlaceOfSupply}
+                />
+              </div>
+            )}
           </div>
         )}
 
@@ -521,7 +537,8 @@ export function InvoiceDetailModal({
   const qc = useQueryClient();
   const toast = useToast();
   const { principal } = useAuth();
-  const { gstMode } = useBillingSettings();
+  const { settings, gstMode } = useBillingSettings();
+  const firmState = settings?.stateCode ?? null;
   const router = useRouter();
   // PS-202: with ff_billing_v2, payment comes from receipts, not "Mark paid".
   const receipts = useFeatureFlags().isOn(FEATURE_FLAG.billing);
@@ -544,6 +561,8 @@ export function InvoiceDetailModal({
     dueDate: string;
     clientGstin: string;
     notes: string;
+    /** The place of supply when the GST type is changed here; '' = as it stands. */
+    place: string;
   } | null>(null);
   // Decision 9.3: an ad-hoc line is a partner's to issue; the rest ask.
   const [asking, setAsking] = useState<string | null>(null);
@@ -602,6 +621,10 @@ export function InvoiceDetailModal({
     },
     onError: (e) => toast(e instanceof ApiError ? e.message : 'Could not save the line.', 'error'),
   });
+  const gstinChanged = (d: NonNullable<typeof details>): boolean => {
+    const next = d.clientGstin.trim().toUpperCase();
+    return next !== '' && next !== (invoice.data?.clientGstin ?? '');
+  };
   const saveDetails = useMutation({
     mutationFn: (d: NonNullable<typeof details>) =>
       apiFetch(`/engagements/${engagementId}/invoices/${invoiceId}`, {
@@ -610,7 +633,9 @@ export function InvoiceDetailModal({
           version: invoice.data?.version,
           dueDate: d.dueDate || undefined,
           notes: d.notes.trim() || null,
-          ...(d.clientGstin.trim() ? { clientGstin: d.clientGstin.trim().toUpperCase() } : {}),
+          // Only a changed GSTIN: sending it moves the place of supply to its state.
+          ...(gstinChanged(d) ? { clientGstin: d.clientGstin.trim().toUpperCase() } : {}),
+          ...(d.place ? { placeOfSupplyState: d.place } : {}),
         },
       }),
     onSuccess: () => {
@@ -627,7 +652,8 @@ export function InvoiceDetailModal({
         body: deleteReason.trim() ? { reason: deleteReason.trim() } : {},
       }),
     onSuccess: () => {
-      toast(`Deleted ${invoice.data?.invoiceNumber ?? 'the invoice'}. Its number stays used.`);
+      const number = invoice.data?.invoiceNumber;
+      toast(number ? `Deleted ${number}. Its number stays used.` : 'Draft deleted.');
       onChanged();
       onClose();
     },
@@ -788,6 +814,7 @@ export function InvoiceDetailModal({
                     dueDate: inv.dueDate ?? '',
                     clientGstin: inv.clientGstin ?? '',
                     notes: inv.notes ?? '',
+                    place: '',
                   })
                 }
               >
@@ -813,6 +840,20 @@ export function InvoiceDetailModal({
                   />
                 </Field>
               </div>
+              {firmState && (
+                <GstTypePicker
+                  firmState={firmState}
+                  fallback={
+                    gstinChanged(details)
+                      ? details.clientGstin.trim().slice(0, 2)
+                      : inv.placeOfSupplyState
+                  }
+                  from={gstinChanged(details) ? 'gstin' : 'invoice'}
+                  rate={commonRate(inv.lines.map((l) => l.gstRate ?? 0))}
+                  value={details.place}
+                  onChange={(place) => setDetails({ ...details, place })}
+                />
+              )}
               <Field label="Remarks">
                 <Textarea
                   rows={2}
@@ -828,7 +869,11 @@ export function InvoiceDetailModal({
               )}
               <div className="flex justify-end gap-2">
                 <Button variant="ghost" size="sm" onClick={() => setDetails(null)}>Cancel</Button>
-                <Button size="sm" onClick={() => saveDetails.mutate(details)} disabled={saveDetails.isPending}>
+                <Button
+                  size="sm"
+                  onClick={() => saveDetails.mutate(details)}
+                  disabled={saveDetails.isPending || details.place === STATE_NOT_PICKED}
+                >
                   Save
                 </Button>
               </div>
@@ -839,7 +884,11 @@ export function InvoiceDetailModal({
               <div className="flex-1">
                 <Field
                   label={`Delete ${inv.invoiceNumber ?? 'this invoice'}?`}
-                  hint="It leaves the lists and the client’s balance. Its number stays used (GST numbers are never reused); the record is kept for the audit trail."
+                  hint={
+                    inv.invoiceNumber
+                      ? 'It leaves the lists and the client’s balance. Its number stays used (GST numbers are never reused); the record is kept for the audit trail.'
+                      : 'It leaves the lists. It never had a number; the record is kept for the audit trail.'
+                  }
                 >
                   <Input
                     autoFocus

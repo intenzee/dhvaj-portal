@@ -68,6 +68,22 @@ export interface QuickInvoiceInput {
   description?: string | null;
   /** Default true: issue at once (numbered, PDF kept). False keeps a draft. */
   issue?: boolean;
+  /**
+   * The GST state supplied to: the firm's own → CGST + SGST, any other → IGST.
+   * Left out, the client decides it (see InvoiceGstDefault).
+   */
+  placeOfSupplyState?: string;
+}
+
+/**
+ * GET /engagements/:id/invoice-gst — CGST + SGST or IGST by default: the state
+ * a new invoice is supplied to, and what named it. Null when the client has
+ * GSTINs in several states and no address: the biller picks.
+ */
+export interface InvoiceGstDefault {
+  firmState: string | null;
+  placeOfSupplyState: string | null;
+  from: 'gstin' | 'address' | 'firm' | null;
 }
 
 export interface QuickInvoiceResult {

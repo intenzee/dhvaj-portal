@@ -12,6 +12,7 @@ import {
   type QuickInvoiceInput,
   type QuickInvoiceResult,
   type SetRecurringInvoiceInput,
+  gstSplit,
   quickInvoiceTotals,
 } from '@hsdg/contracts';
 import { ApiError, apiFetch } from '@/lib/api';
@@ -20,7 +21,14 @@ import { useToast } from '@/lib/toast';
 import { Button } from '@/components/ui';
 import { Input, Select } from '@/components/form';
 import { InvoiceSend } from './invoice-send';
-import { useBillingSettings } from './invoice-gst';
+import { GstTypePicker } from './gst-type-picker';
+import {
+  STATE_NOT_PICKED,
+  gstTypeOf,
+  useBillingSettings,
+  useInvoiceGstDefault,
+  type GstType,
+} from './invoice-gst';
 
 const inr = (n: number): string =>
   n.toLocaleString('en-IN', { style: 'currency', currency: 'INR', maximumFractionDigits: 2 });
@@ -32,13 +40,30 @@ export function serviceLabel(s: InvoiceService): string {
     .join(' · ');
 }
 
-/** "₹15,000 + 18% GST ₹2,700 = ₹17,700"; null until the amount is a number above 0. Pure — tested. */
-export function quickPreview(amount: string, rate: number): string | null {
+/**
+ * "₹15,000 + CGST 9% ₹1,350 + SGST 9% ₹1,350 = ₹17,700", or one IGST; plain
+ * "18% GST" until the type is known. Null until the amount is a number above
+ * 0. Pure — tested.
+ */
+export function quickPreview(
+  amount: string,
+  rate: number,
+  type: GstType | null = null,
+): string | null {
   const t = quickInvoiceTotals(amount, rate);
   if (!t) return null;
-  return rate === 0
-    ? `${inr(t.taxable)}, no GST`
-    : `${inr(t.taxable)} + ${rate}% GST ${inr(t.tax)} = ${inr(t.total)}`;
+  if (rate === 0) return `${inr(t.taxable)}, no GST`;
+  if (!type) return `${inr(t.taxable)} + ${rate}% GST ${inr(t.tax)} = ${inr(t.total)}`;
+  const split = gstSplit(
+    [{ taxableValue: t.taxable.toFixed(2), gstRate: rate }],
+    'ours',
+    type === 'intra' ? 'ours' : 'theirs',
+  );
+  const tax =
+    type === 'intra'
+      ? `CGST ${rate / 2}% ${inr(Number(split.cgst))} + SGST ${rate / 2}% ${inr(Number(split.sgst))}`
+      : `IGST ${rate}% ${inr(Number(split.igst))}`;
+  return `${inr(t.taxable)} + ${tax} = ${inr(Number(split.total))}`;
 }
 
 /** The day a "repeat monthly" schedule takes: today's, up to the 28th. Pure — tested. */
@@ -73,15 +98,24 @@ export function QuickInvoiceRow({
         engagementServiceId: string;
         amount: string;
         rate: QuickInvoiceGstRate;
+        typeChanged: boolean;
       })
     | null
   >(null);
 
   // No GST is charged until the firm's GST state (GSTIN) is set.
-  const { gstMode } = useBillingSettings();
+  const { settings, gstMode } = useBillingSettings();
+  const firmState = settings?.stateCode ?? null;
+  const { gst, failed } = useInvoiceGstDefault(engagementId, gstMode);
+  // The place of supply when the biller changes the GST type; '' = the client's.
+  const [place, setPlace] = useState('');
+  const charged = gstMode && rate > 0;
+  const gstType = gstTypeOf(firmState, place || (gst?.placeOfSupplyState ?? null));
+  const typeReady =
+    !charged || (gst ? !!gstType && place !== STATE_NOT_PICKED : failed);
   const list = services.data ?? [];
   const chosen = serviceId || (list.length === 1 ? list[0]!.engagementServiceId : '');
-  const preview = quickPreview(amount, gstMode ? rate : 0);
+  const preview = quickPreview(amount, gstMode ? rate : 0, gstType);
 
   const pick = (id: string): void => {
     setServiceId(id);
@@ -104,8 +138,10 @@ export function QuickInvoiceRow({
         engagementServiceId: input.engagementServiceId,
         amount: input.amount,
         rate: input.gstRate,
+        typeChanged: !!input.placeOfSupplyState,
       });
       setAmount('');
+      setPlace('');
       onCreated();
       toast(
         r.issued
@@ -141,9 +177,14 @@ export function QuickInvoiceRow({
 
   const submit = (e: React.FormEvent): void => {
     e.preventDefault();
-    if (!chosen || !preview || create.isPending) return;
+    if (!chosen || !preview || !typeReady || create.isPending) return;
     // With no firm GSTIN no GST is charged, so none is stored on the line either.
-    create.mutate({ engagementServiceId: chosen, amount: amount.trim(), gstRate: gstMode ? rate : 0 });
+    create.mutate({
+      engagementServiceId: chosen,
+      amount: amount.trim(),
+      gstRate: gstMode ? rate : 0,
+      ...(charged && place ? { placeOfSupplyState: place } : {}),
+    });
   };
 
   const lastScheduled = last
@@ -192,10 +233,26 @@ export function QuickInvoiceRow({
             ))}
           </Select>
         )}
-        <Button type="submit" size="sm" disabled={!chosen || !preview || create.isPending}>
+        <Button
+          type="submit"
+          size="sm"
+          disabled={!chosen || !preview || !typeReady || create.isPending}
+        >
           Make invoice ↵
         </Button>
       </form>
+      {charged && firmState && gst && (
+        <div className="mt-2">
+          <GstTypePicker
+            firmState={firmState}
+            fallback={gst.placeOfSupplyState}
+            from={gst.from}
+            rate={rate}
+            value={place}
+            onChange={setPlace}
+          />
+        </div>
+      )}
       <p className="mt-1.5 text-xs text-ink-muted">
         {preview ?? 'Pick the service, type the amount before GST and press Enter.'}
         {!gstMode && ' No GST is charged until the firm’s GSTIN is set on the Billing page.'}
@@ -242,6 +299,12 @@ export function QuickInvoiceRow({
             >
               <Repeat className="h-4 w-4" /> Repeat this every month
             </Button>
+          )}
+          {!lastScheduled && last.typeChanged && (
+            <p className="text-xs text-ink-faint">
+              Repeated invoices take CGST + SGST or IGST from the client’s own state, not the one you
+              picked here.
+            </p>
           )}
         </div>
       )}

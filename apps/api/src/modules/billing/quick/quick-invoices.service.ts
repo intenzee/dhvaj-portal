@@ -163,6 +163,7 @@ export class QuickInvoicesService {
     if (!service) throw new NotFoundException('That service is not on this engagement.');
     const description = input.description?.trim() || quickInvoiceDescription(service.name, today);
     const draft = await this.commercial.createInvoice(ctx, engagementId, {
+      ...(input.placeOfSupplyState ? { placeOfSupplyState: input.placeOfSupplyState } : {}),
       lines: [
         {
           description,

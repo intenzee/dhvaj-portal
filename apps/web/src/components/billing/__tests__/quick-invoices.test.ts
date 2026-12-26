@@ -69,6 +69,13 @@ describe('the one-row invoice', () => {
 
   it('previews GST and the total, or nothing until there is an amount', () => {
     expect(quickPreview('15000', 18)).toBe('₹15,000.00 + 18% GST ₹2,700.00 = ₹17,700.00');
+    expect(quickPreview('15000', 18, 'intra')).toBe(
+      '₹15,000.00 + CGST 9% ₹1,350.00 + SGST 9% ₹1,350.00 = ₹17,700.00',
+    );
+    expect(quickPreview('15000', 18, 'inter')).toBe(
+      '₹15,000.00 + IGST 18% ₹2,700.00 = ₹17,700.00',
+    );
+    expect(quickPreview('15000', 0, 'inter')).toBe('₹15,000.00, no GST');
     expect(quickPreview('15000', 0)).toBe('₹15,000.00, no GST');
     expect(quickPreview('', 18)).toBeNull();
     expect(quickPreview('-5', 18)).toBeNull();
@@ -105,6 +112,7 @@ describe('monthly invoices', () => {
   it('says how much, on which day and when next', () => {
     expect(scheduleSummary(s)).toMatch(/^₹15,000\.00 \+ 18% GST \(₹17,700\.00\) on the 5th · next /);
     expect(scheduleSummary({ ...s, mode: 'paused' })).toMatch(/paused$/);
+    expect(scheduleSummary(s, true, 'inter')).toContain('+ IGST 18% (₹17,700.00)');
     // No GSTIN on the firm: no GST is charged, so none is shown.
     expect(scheduleSummary(s, false)).toMatch(/^₹15,000\.00, no GST on the 5th/);
   });

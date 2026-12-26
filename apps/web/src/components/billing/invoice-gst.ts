@@ -3,6 +3,7 @@ import {
   GST_STATES,
   PERMISSION,
   type BillingSettings,
+  type InvoiceGstDefault,
   type InvoiceRecord,
 } from '@hsdg/contracts';
 import { useQuery } from '@tanstack/react-query';
@@ -18,6 +19,58 @@ export function invoiceNumberLabel(inv: Pick<InvoiceRecord, 'invoiceNumber'>): s
 export function stateLabel(code: string | null | undefined): string {
   if (!code) return '—';
   return GST_STATES[code] ? `${GST_STATES[code]} (${code})` : code;
+}
+
+export type GstType = 'intra' | 'inter';
+/** What named the state: the client's GSTIN or address, our own, or the invoice as it stands. */
+export type GstTypeSource = InvoiceGstDefault['from'] | 'invoice';
+/** IGST was chosen, but not yet for which state. */
+export const STATE_NOT_PICKED = 'other';
+
+/** Supplied within our state → CGST + SGST; to any other → IGST. Pure — tested. */
+export function gstTypeOf(firmState: string | null, place: string | null): GstType | null {
+  if (!firmState || !place) return null;
+  return place === firmState ? 'intra' : 'inter';
+}
+
+/** 'CGST 9% + SGST 9%' or 'IGST 18%'; no rates when the lines differ. Pure — tested. */
+export function gstTypeLabel(type: GstType, rate: number | null): string {
+  if (rate === null) return type === 'intra' ? 'CGST + SGST' : 'IGST';
+  return type === 'intra' ? `CGST ${rate / 2}% + SGST ${rate / 2}%` : `IGST ${rate}%`;
+}
+
+/** The one rate every line carries, or null when they differ. Pure — tested. */
+export function commonRate(rates: (string | number)[]): number | null {
+  const all = new Set(rates.map(Number));
+  return all.size === 1 ? [...all][0]! : null;
+}
+
+/** Why this type is selected, under the picker. Pure — tested. */
+export function gstTypeHint(value: string, fallback: string | null, from: GstTypeSource): string {
+  if (value) {
+    return fallback ? `Changed by you; it was set for ${stateLabel(fallback)}.` : 'Picked by you.';
+  }
+  if (!fallback) return 'The client has GSTINs in several states, so pick one.';
+  if (from === 'gstin') return `Client in ${stateLabel(fallback)}, from the GSTIN.`;
+  if (from === 'address') return `Client in ${stateLabel(fallback)}, from the address.`;
+  if (from === 'invoice') return `Supplied to ${stateLabel(fallback)}, as on the invoice.`;
+  return 'No GSTIN or state on the client, so taken as our own state.';
+}
+
+/**
+ * The client's default GST type for a new invoice. `failed`: it could not be
+ * read, so no picker is shown and the server decides, as it always has.
+ */
+export function useInvoiceGstDefault(
+  engagementId: string,
+  enabled: boolean,
+): { gst: InvoiceGstDefault | undefined; failed: boolean } {
+  const q = useQuery({
+    queryKey: ['engagement', engagementId, 'invoice-gst'],
+    queryFn: () => apiFetch<InvoiceGstDefault>(`/engagements/${engagementId}/invoice-gst`),
+    enabled,
+  });
+  return { gst: q.data, failed: q.isError };
 }
 
 /**
@@ -52,7 +105,8 @@ export function lineRateLabel(gstRate: string | number | null | undefined): stri
  * against it (editBlockedReason). Pure — tested.
  */
 export function invoiceActions(
-  inv: Pick<InvoiceRecord, 'status'> & { editBlockedReason?: string | null },
+  inv: Pick<InvoiceRecord, 'status'> &
+    Partial<Pick<InvoiceRecord, 'invoiceNumber'>> & { editBlockedReason?: string | null },
   permissions: readonly string[],
   receipts = false,
 ): {
@@ -70,7 +124,11 @@ export function invoiceActions(
   const changeable = inv.status === 'draft' || (inv.status === 'issued' && !inv.editBlockedReason);
   return {
     edit: bills && changeable,
-    remove: bills && inv.status === 'issued' && !inv.editBlockedReason,
+    // A discarded draft never had a number, so it can go from the lists too.
+    remove:
+      bills &&
+      ((inv.status === 'issued' && !inv.editBlockedReason) ||
+        (inv.status === 'void' && inv.invoiceNumber === null)),
     issue: inv.status === 'draft' && has(PERMISSION.billingManage),
     voidDraft: inv.status === 'draft',
     voidIssued: inv.status === 'issued' && has(PERMISSION.billingApprove),

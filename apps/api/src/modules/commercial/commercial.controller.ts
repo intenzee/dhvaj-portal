@@ -17,6 +17,7 @@ import {
   PERMISSION,
   type EngagementCommercial,
   type InvoiceDetail,
+  type InvoiceGstDefault,
   type InvoiceRecord,
   type Paginated,
 } from '@hsdg/contracts';
@@ -145,6 +146,16 @@ export class CommercialController {
       // ff_billing_v2 makes the reason for voiding an issued invoice required.
       reasonRequired: this.flags.isOnFor(FEATURE_FLAG.billing, principal.officeCode),
     });
+  }
+
+  @Get(':id/invoice-gst')
+  @RequireAnyPermission(PERMISSION.engagementRead, PERMISSION.engagementReadCommercial)
+  @ApiOperation({ summary: 'CGST + SGST or IGST by default: the state the client is billed in.' })
+  gstDefault(
+    @CurrentPrincipal() principal: Principal,
+    @Param('id', new ParseUUIDPipe()) id: string,
+  ): Promise<InvoiceGstDefault> {
+    return this.commercial.gstDefault(rlsContextFromPrincipal(principal), id);
   }
 
   @Get(':id/invoices/:invoiceId/pdf')

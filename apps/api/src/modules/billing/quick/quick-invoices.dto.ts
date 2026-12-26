@@ -14,6 +14,7 @@ import {
   ValidateIf,
 } from 'class-validator';
 import {
+  GST_STATES,
   INVOICE_SEND_CHANNEL,
   QUICK_INVOICE_GST_RATES,
   RECURRING_INVOICE_MODE,
@@ -41,6 +42,15 @@ export class QuickInvoiceDto {
   @ApiPropertyOptional() @IsOptional() @IsString() @MaxLength(300) description?: string | null;
 
   @ApiPropertyOptional({ default: true }) @IsOptional() @IsBoolean() issue?: boolean;
+
+  @ApiPropertyOptional({
+    example: '07',
+    description:
+      'GST state supplied to: the firm’s own → CGST + SGST, any other → IGST. Default: the client’s.',
+  })
+  @IsOptional()
+  @IsIn(Object.keys(GST_STATES), { message: 'placeOfSupplyState must be a GST state code.' })
+  placeOfSupplyState?: string;
 }
 
 export class SetRecurringInvoiceDto {

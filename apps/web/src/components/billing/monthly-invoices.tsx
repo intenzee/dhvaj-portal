@@ -24,7 +24,13 @@ import { Badge, Button, Card } from '@/components/ui';
 import { Field, Input, Select } from '@/components/form';
 import { ExpandToggle } from '@/components/inline-panel';
 import { ordinal, serviceLabel } from './quick-invoice-row';
-import { useBillingSettings } from './invoice-gst';
+import {
+  gstTypeLabel,
+  gstTypeOf,
+  useBillingSettings,
+  useInvoiceGstDefault,
+  type GstType,
+} from './invoice-gst';
 
 export const MODE_LABEL: Record<RecurringInvoiceMode, string> = {
   active: 'Issued automatically',
@@ -39,13 +45,17 @@ const inr = (n: number): string =>
  * "₹15,000 + 18% GST (₹17,700) on the 5th · next 5 Dec 2026" — or "Paused".
  * Pure — tested.
  */
-export function scheduleSummary(s: RecurringInvoiceSchedule, gstMode = true): string {
+export function scheduleSummary(
+  s: RecurringInvoiceSchedule,
+  gstMode = true,
+  type: GstType | null = null,
+): string {
   const rate = gstMode ? s.gstRate : 0;
   const t = quickInvoiceTotals(s.amount, rate);
   const money = t
     ? rate === 0
       ? `${inr(t.taxable)}, no GST`
-      : `${inr(t.taxable)} + ${rate}% GST (${inr(t.total)})`
+      : `${inr(t.taxable)} + ${type ? gstTypeLabel(type, rate) : `${rate}% GST`} (${inr(t.total)})`
     : s.amount;
   const when =
     s.mode === RECURRING_INVOICE_MODE.paused
@@ -133,7 +143,10 @@ function ScheduleRow({
   const qc = useQueryClient();
   const toast = useToast();
   const s = service.schedule;
-  const { gstMode } = useBillingSettings();
+  const { settings, gstMode } = useBillingSettings();
+  const { gst } = useInvoiceGstDefault(engagementId, gstMode);
+  // Each month's invoice takes the type from the client's state.
+  const gstType = gstTypeOf(settings?.stateCode ?? null, gst?.placeOfSupplyState ?? null);
   const [open, setOpen] = useState(false);
   const [form, setForm] = useState(() => scheduleForm(s));
   const day = validDay(form.dayOfMonth);
@@ -212,7 +225,7 @@ function ScheduleRow({
             >
               {MODE_LABEL[s.mode]}
             </Badge>
-            <span className="text-xs text-ink-muted">{scheduleSummary(s, gstMode)}</span>
+            <span className="text-xs text-ink-muted">{scheduleSummary(s, gstMode, gstType)}</span>
             {mayEdit && s.mode !== RECURRING_INVOICE_MODE.paused && (
               <Button
                 size="sm"
@@ -263,7 +276,7 @@ function ScheduleRow({
               >
                 {QUICK_INVOICE_GST_RATES.map((r) => (
                   <option key={r} value={String(r)}>
-                    {r}%
+                    {r === 0 || !gstType ? `${r}%` : gstTypeLabel(gstType, r)}
                   </option>
                 ))}
               </Select>

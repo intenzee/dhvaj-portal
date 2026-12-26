@@ -4,6 +4,8 @@ import { Client } from 'pg';
 import { deflateSync } from 'node:zlib';
 import type {
   FirmInvoiceProfile,
+  InvoiceDetail,
+  InvoiceGstDefault,
   InvoiceService,
   QuickInvoiceResult,
   SendInvoiceResult,
@@ -221,6 +223,80 @@ describe('Quick invoices (e2e)', () => {
       amount: '1',
       gstRate: 18,
     }).expect(403);
+  });
+
+  it('CGST + SGST or IGST follows the client’s state, and the biller may pick the other', async () => {
+    const gstDefault = async () =>
+      (await http().get(`/api/v1/engagements/${eng}/invoice-gst`).set(pa).expect(200))
+        .body as InvoiceGstDefault;
+    const draft = async (body: Record<string, unknown> = {}) =>
+      (
+        await quick(pa, {
+          engagementServiceId: gst.engagementServiceId,
+          amount: '2000',
+          gstRate: 18,
+          issue: false,
+          ...body,
+        }).expect(201)
+      ).body.invoice as InvoiceDetail;
+    const intra = { cgst: '180.00', sgst: '180.00', igst: '0.00', total: '2360.00' };
+    const inter = { cgst: '0.00', sgst: '0.00', igst: '360.00', total: '2360.00' };
+
+    // What the form opens on is what the server charges.
+    const before = await gstDefault();
+    expect(before.firmState).toBe('07');
+    expect((await draft()).placeOfSupplyState).toBe(before.placeOfSupplyState);
+
+    // A client registered in Maharashtra: IGST by default, CGST + SGST if picked.
+    await su.query(
+      `UPDATE hsdg.entity_registrations SET status = 'inactive' WHERE entity_id = $1`,
+      [entity],
+    );
+    const gstin = `27AAACB${String(Date.now()).slice(-4)}C1Z5`;
+    await su.query(
+      `INSERT INTO hsdg.entity_registrations
+         (entity_id, registration_type, registration_number, state_code, status)
+       VALUES ($1, 'gstin', $2, '27', 'active')`,
+      [entity, gstin],
+    );
+    try {
+      expect(await gstDefault()).toEqual({
+        firmState: '07',
+        placeOfSupplyState: '27',
+        from: 'gstin',
+      });
+      expect(await draft()).toMatchObject({ ...inter, placeOfSupplyState: '27' });
+      const picked = await draft({ placeOfSupplyState: '07' });
+      expect(picked).toMatchObject({ ...intra, clientGstin: gstin, placeOfSupplyState: '07' });
+
+      // Editing something else keeps the pick; the type can be changed on a draft.
+      const patch = (id: string, body: Record<string, unknown>) =>
+        http().patch(`/api/v1/engagements/${eng}/invoices/${id}`).set(pa).send(body).expect(200);
+      expect((await patch(picked.id, { notes: 'Checked' })).body).toMatchObject(intra);
+      expect((await patch(picked.id, { placeOfSupplyState: '06' })).body).toMatchObject(inter);
+
+      await quick(pa, {
+        engagementServiceId: gst.engagementServiceId,
+        amount: '1',
+        gstRate: 18,
+        placeOfSupplyState: 'other',
+      }).expect(400);
+
+      // A discarded draft can be deleted from the lists.
+      const url = `/api/v1/engagements/${eng}/invoices/${picked.id}`;
+      await http().post(`${url}/status`).set(pa).send({ status: 'void' }).expect(201);
+      await http().delete(url).set(pa).send({}).expect(204);
+      const list = await http().get(`/api/v1/engagements/${eng}/invoices?limit=100`).set(pa);
+      expect((list.body.items as { id: string }[]).some((i) => i.id === picked.id)).toBe(false);
+    } finally {
+      await su.query(`DELETE FROM hsdg.entity_registrations WHERE registration_number = $1`, [
+        gstin,
+      ]);
+      await su.query(
+        `UPDATE hsdg.entity_registrations SET status = 'active' WHERE entity_id = $1`,
+        [entity],
+      );
+    }
   });
 
   it('sends: options follow the contact; e-mail, WhatsApp and mail app each carry the link and are logged', async () => {

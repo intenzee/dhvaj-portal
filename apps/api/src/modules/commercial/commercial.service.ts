@@ -15,6 +15,7 @@ import {
   amountInWords,
   fromPaise,
   gstSplit,
+  type InvoiceGstDefault,
   stateCodeFromName,
   toPaise,
   type AgingBucket,
@@ -452,6 +453,18 @@ export class CommercialService {
     );
   }
 
+  /** The state a new invoice is supplied to unless the biller picks another. */
+  async gstDefault(ctx: RlsContext, engagementId: string): Promise<InvoiceGstDefault> {
+    return this.db.withRlsContext(ctx, async (client) => {
+      await this.assertEngagementVisible(client, engagementId);
+      const firmState = await this.firmStateCode(client);
+      const gstin = await this.soleClientGstin(client, engagementId);
+      if (gstin) return { firmState, placeOfSupplyState: gstin.slice(0, 2), from: 'gstin' };
+      const { state, from } = await this.placeOfSupplyFallback(client, engagementId);
+      return { firmState, placeOfSupplyState: state, from };
+    });
+  }
+
   /** createInvoice inside the caller's transaction (PS-206 drafts from unbilled fees). */
   async createInvoiceWith(
     client: PoolClient,
@@ -470,7 +483,7 @@ export class CommercialService {
     const placeOfSupply =
       input.placeOfSupplyState ??
       clientGstin?.slice(0, 2) ??
-      (await this.placeOfSupplyFallback(client, engagementId));
+      (await this.placeOfSupplyFallback(client, engagementId)).state;
     let id: string;
     try {
       const { rows } = await client.query<{ id: string }>(
@@ -633,7 +646,7 @@ export class CommercialService {
         if (!current.place_of_supply_state && (await this.firmStateCode(client))) {
           const pos = current.client_gstin
             ? current.client_gstin.slice(0, 2)
-            : await this.placeOfSupplyFallback(client, engagementId);
+            : (await this.placeOfSupplyFallback(client, engagementId)).state;
           if (!pos) {
             throw new BadRequestException(
               "Set the place of supply before issuing: the client's state (from the GSTIN billed, or its address), or the firm's own state if neither is on record. It decides CGST+SGST or IGST.",
@@ -1051,7 +1064,7 @@ export class CommercialService {
   private async placeOfSupplyFallback(
     client: PoolClient,
     engagementId: string,
-  ): Promise<string | null> {
+  ): Promise<{ state: string | null; from: 'address' | 'firm' | null }> {
     const { rows } = await client.query<{ states: string[] | null; gstin_count: number }>(
       `SELECT p.address_states AS states, p.gstin_count
          FROM hsdg.entity_billing_profiles p
@@ -1061,9 +1074,11 @@ export class CommercialService {
     );
     for (const state of rows[0]?.states ?? []) {
       const code = stateCodeFromName(state);
-      if (code) return code;
+      if (code) return { state: code, from: 'address' };
     }
-    return (rows[0]?.gstin_count ?? 0) === 0 ? this.firmStateCode(client) : null;
+    if ((rows[0]?.gstin_count ?? 0) > 0) return { state: null, from: null };
+    const firm = await this.firmStateCode(client);
+    return { state: firm, from: firm ? 'firm' : null };
   }
 
   /**
