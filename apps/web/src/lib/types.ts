@@ -152,6 +152,9 @@ export interface MyClientDependency {
   periodSection?: PeriodSection | null;
   slotCode?: string | null;
   requestedInfo: string;
+  /** Who in the firm is chasing the client for it. */
+  responsibleId?: string | null;
+  responsibleName?: string | null;
   status: ClientDependencyStatus;
   escalationDate: string | null;
   isOverdue: boolean;

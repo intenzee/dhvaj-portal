@@ -8,6 +8,7 @@ import { apiFetch, ApiError } from '@/lib/api';
 import { humanize } from '@/lib/format';
 import { useToast } from '@/lib/toast';
 import { useActiveEmployees } from '@/lib/employees';
+import { engagementPeople } from '@/lib/engagement-people';
 import { leadOptionLabel, leadsFor } from '@/lib/lead-people';
 import type { EngagementDetail, EngagementLeadRow, TeamMember } from '@/lib/types';
 import { Card, CardHeader, CardTitle, CardBody, Badge, Button } from '@/components/ui';
@@ -420,16 +421,7 @@ function HandOverModal({
   const toast = useToast();
   const [to, setTo] = useState('');
   const n = member.openTaskCount ?? 0;
-  const people = new Map<string, string>();
-  if (leads?.engagementPartnerId)
-    people.set(
-      leads.engagementPartnerId,
-      `${leads.engagementPartnerName ?? 'Partner'} — Engagement Partner`,
-    );
-  if (leads?.engagementManagerId)
-    people.set(leads.engagementManagerId, `${leads.engagementManagerName ?? 'Manager'} — Manager`);
-  for (const m of team) if (!people.has(m.employeeId)) people.set(m.employeeId, m.employeeName);
-  people.delete(member.employeeId);
+  const people = engagementPeople(leads, team, member.employeeId);
 
   const save = useMutation({
     mutationFn: () =>
