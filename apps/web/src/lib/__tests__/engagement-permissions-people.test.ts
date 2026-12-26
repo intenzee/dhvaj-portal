@@ -91,3 +91,24 @@ describe('who changes the people', () => {
     });
   });
 });
+
+describe('a manager given every client', () => {
+  const given = {
+    ...person([PERMISSION.engagementManage], 'other'),
+    effectiveRole: 'manager',
+    seesAllClients: true,
+  } as Principal;
+
+  it('runs any open engagement and hands it to another manager, never names the partner', () => {
+    expect(engagementAbilities(given, facts)).toMatchObject({
+      canManage: true,
+      canChangePartner: false,
+      canChangeManager: true,
+      canChangeTeam: true,
+    });
+    expect(engagementAbilities(given, { ...facts, status: 'completed' })).toMatchObject({
+      canChangeManager: false,
+      canChangeTeam: false,
+    });
+  });
+});

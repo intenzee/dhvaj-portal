@@ -229,8 +229,10 @@ export class EngagementsService {
       home_office_id: string;
       client_partner_id: string | null;
       client_manager_id: string | null;
+      sees_all: boolean;
     }>(
-      `SELECT id, home_office_id, client_partner_id, client_manager_id
+      `SELECT id, home_office_id, client_partner_id, client_manager_id,
+              hsdg.ctx_sees_all_clients() AS sees_all
          FROM hsdg.entities WHERE id = $1`,
       [input.entityId],
     );
@@ -238,7 +240,8 @@ export class EngagementsService {
       throw new BadRequestException('Entity not found or not accessible.');
     }
     // RBAC-1 · strict access: engagements are opened by the Managing Partner,
-    // an administrator, or the client's own partner or manager (RLS agrees).
+    // an administrator, the client's own partner or manager, or someone given
+    // every client (RLS agrees).
     const checks = await firmChecks(client);
     if (
       isStrict(checks, FIRM_CHECK.assignedClientsOnly) &&
@@ -246,7 +249,7 @@ export class EngagementsService {
     ) {
       const me = ctx.employeeId;
       const row = entity.rows[0];
-      if (!me || (row.client_partner_id !== me && row.client_manager_id !== me)) {
+      if (!me || (!row.sees_all && row.client_partner_id !== me && row.client_manager_id !== me)) {
         throw new ForbiddenException(
           "Only the client's partner or manager, the Managing Partner or an administrator can open an engagement for this client.",
         );
@@ -1290,7 +1293,10 @@ export class EngagementsService {
 
   /** Classify the caller's grade for accountability defaulting (partner ⇒ EP,
    *  manager ⇒ manager). Reads only the caller's own visible employee row. */
-  /** RBAC-1: whether `me` is this client's partner and/or manager. */
+  /**
+   * RBAC-1: whether `me` is this client's partner and/or manager. Someone given
+   * every client may hand its engagements to another manager, so counts as both.
+   */
   private async clientLeadOn(
     client: PoolClient,
     entityId: string,
@@ -1298,8 +1304,8 @@ export class EngagementsService {
   ): Promise<{ partner: boolean; manager: boolean }> {
     if (!me) return { partner: false, manager: false };
     const { rows } = await client.query<{ partner: boolean; manager: boolean }>(
-      `SELECT COALESCE(client_partner_id = $2, false) AS partner,
-              COALESCE(client_manager_id = $2, false) AS manager
+      `SELECT COALESCE(client_partner_id = $2, false) OR hsdg.ctx_sees_all_clients() AS partner,
+              COALESCE(client_manager_id = $2, false) OR hsdg.ctx_sees_all_clients() AS manager
          FROM hsdg.entities WHERE id = $1`,
       [entityId, me],
     );

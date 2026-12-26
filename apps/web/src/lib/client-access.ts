@@ -5,7 +5,7 @@ import {
   type FirmChecks,
   type RoleSlug,
 } from '@hsdg/contracts';
-import { can, type Principal } from './principal';
+import { actsOnAllClients, can, type Principal } from './principal';
 
 /** Roles that can hold a client as its partner or manager (RBAC-1). */
 const CLIENT_LEAD_ROLES: readonly RoleSlug[] = ['managing_partner', 'partner', 'manager'];
@@ -30,13 +30,13 @@ export function mayOpenEngagements(principal: Principal | null, checks: FirmChec
 
 /**
  * Which clients the new-engagement picker offers: under strict access, only
- * the ones the person is partner or manager of (`mine=any`); otherwise all
- * they can see. Pure — tested.
+ * the ones the person is partner or manager of (`mine=any`); otherwise, and
+ * for someone given every client, all they can see. Pure — tested.
  */
 export function engagementClientScope(
   principal: Principal | null,
   checks: FirmChecks,
 ): 'any' | undefined {
-  if (!principal) return undefined;
+  if (!principal || actsOnAllClients(principal)) return undefined;
   return strictFor(principal, checks) ? 'any' : undefined;
 }

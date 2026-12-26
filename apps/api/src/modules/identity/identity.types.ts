@@ -12,6 +12,8 @@ export interface PrincipalData {
   mfaRequired: boolean;
   roles: RoleSlug[];
   permissions: string[];
+  /** Given every client (hsdg.all_client_people). */
+  seesAllClients: boolean;
 }
 
 /** A user as exposed by the API (RLS decides which are visible). */
@@ -23,6 +25,8 @@ export interface UserListItem {
   officeCode: string;
   isActive: boolean;
   roles: RoleSlug[];
+  /** A Partner or Manager given every client, whoever its own manager is. */
+  seesAllClients: boolean;
 }
 
 export interface OfficeRecord {

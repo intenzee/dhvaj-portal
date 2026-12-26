@@ -111,3 +111,22 @@ it('turns off password sign-in', async () => {
   await userEvent.click(await screen.findByRole('button', { name: 'Turn off password sign-in' }));
   expect(apiFetch).toHaveBeenCalledWith('/users/u1/password', { method: 'DELETE' });
 });
+
+it('lets a manager see every client, and offers it only to partners and managers', async () => {
+  USERS.push({ ...base, id: 'u5', email: 'mira@dhvaj.in', displayName: 'Mira', roles: ['manager'] });
+  try {
+    render(wrap(<UsersSection />));
+    await userEvent.click(within(await rowOf('ravi@dhvaj.in')).getByRole('button', { name: /Edit/ }));
+    expect(screen.queryByText('Sees every client')).not.toBeInTheDocument();
+    await userEvent.click(screen.getByRole('button', { name: 'Cancel' }));
+    await userEvent.click(within(await rowOf('mira@dhvaj.in')).getByRole('button', { name: /Edit/ }));
+    await userEvent.click(screen.getByRole('button', { name: 'Let them see every client' }));
+    expect(apiFetch).toHaveBeenCalledWith('/users/u5/all-clients', {
+      method: 'PUT',
+      body: { seesAllClients: true },
+    });
+    expect(toast).toHaveBeenCalledWith('Mira now sees every client.');
+  } finally {
+    USERS.pop();
+  }
+});

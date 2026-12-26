@@ -22,6 +22,8 @@ export interface Principal {
    */
   effectiveRole: RoleSlug | undefined;
   permissions: string[];
+  /** Given every client: stands on each where its own manager stands (RLS decides). */
+  seesAllClients?: boolean;
   mfaRequired: boolean;
   mfaSatisfied: boolean;
   /** How this session was signed in (Microsoft, portal password, an administrator's approval, or dev token). */

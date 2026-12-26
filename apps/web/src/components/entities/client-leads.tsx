@@ -13,7 +13,7 @@ import {
 } from '@hsdg/contracts';
 import { apiFetch, ApiError } from '@/lib/api';
 import { useAuth } from '@/lib/auth';
-import type { Principal } from '@/lib/principal';
+import { actsOnAllClients, type Principal } from '@/lib/principal';
 import { leadRolesLabel } from '@/lib/lead-people';
 import { useToast } from '@/lib/toast';
 import type { EntityDetail, EntityRow } from '@/lib/types';
@@ -28,7 +28,8 @@ const selectClass =
 
 /**
  * Who may hand clients out (strict access): the Managing Partner and admins set
- * the client partner; they and partners set the client manager. The server
+ * the client partner; they, partners and managers given every client set the
+ * client manager. The server
  * still checks each client. Pure — tested.
  */
 export function leadAbilities(principal: Principal | null): {
@@ -39,7 +40,7 @@ export function leadAbilities(principal: Principal | null): {
   const firmwide = !!principal && isBusinessFirmwide(principal.effectiveRole, roles);
   return {
     canAssignPartner: firmwide,
-    canAssignManager: firmwide || holds(principal, ROLE.partner),
+    canAssignManager: firmwide || holds(principal, ROLE.partner) || actsOnAllClients(principal),
   };
 }
 
@@ -88,7 +89,8 @@ export function useLeadCandidates(role: LeadRole, enabled = true) {
 export function useClientListLeads(onFilterChange: () => void) {
   const { principal } = useAuth();
   const { canAssignPartner, canAssignManager } = leadAbilities(principal);
-  const isLead = holds(principal, ROLE.partner, ROLE.managingPartner, ROLE.admin);
+  const isLead =
+    holds(principal, ROLE.partner, ROLE.managingPartner, ROLE.admin) || actsOnAllClients(principal);
   const partners = useLeadCandidates('partner', isLead);
   const managers = useLeadCandidates('manager', isLead);
   const [value, setValue] = useState('');

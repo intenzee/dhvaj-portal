@@ -11,6 +11,8 @@ export interface Principal {
   roles: RoleSlug[];
   effectiveRole: RoleSlug | undefined;
   permissions: PermissionSlug[];
+  /** A Partner or Manager given every client: acts on each as its manager does. */
+  seesAllClients?: boolean;
   mfaRequired: boolean;
   mfaSatisfied: boolean;
   /** How this session signed in: a portal password, an approval, Microsoft, or dev token. */
@@ -20,6 +22,15 @@ export interface Principal {
 /** Does the principal hold the given permission? */
 export function can(principal: Principal | null, permission: PermissionSlug): boolean {
   return !!principal && principal.permissions.includes(permission);
+}
+
+/** Acts on every client as its own manager does (hsdg.ctx_sees_all_clients). */
+export function actsOnAllClients(principal: Principal | null): boolean {
+  return (
+    !!principal?.seesAllClients &&
+    !!principal.employeeId &&
+    (principal.effectiveRole === 'partner' || principal.effectiveRole === 'manager')
+  );
 }
 
 /** Is the principal any of the given roles (by effective role or held roles)? */

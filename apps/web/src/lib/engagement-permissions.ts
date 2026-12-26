@@ -1,5 +1,5 @@
 import { PERMISSION } from '@hsdg/contracts';
-import { can, type Principal } from './principal';
+import { actsOnAllClients, can, type Principal } from './principal';
 import type { EngagementDetail } from './types';
 
 /** Past doing: only engagement.assign changes its people (mirrors the API). */
@@ -79,9 +79,12 @@ export function engagementAbilities(
   const isMp = principal?.effectiveRole === 'managing_partner';
   const isEp = !!employeeId && e.engagementPartnerId === employeeId;
   const isManager = !!employeeId && e.engagementManagerId === employeeId;
-  const isClientPartner = !!employeeId && client.clientPartnerId === employeeId;
-  const isClientManager = !!employeeId && client.clientManagerId === employeeId;
-  const canManage = can(principal, PERMISSION.engagementManage) && (isMp || isEp || isManager);
+  // Given every client: runs any engagement and may hand it to another manager.
+  const onAll = actsOnAllClients(principal);
+  const isClientPartner = onAll || (!!employeeId && client.clientPartnerId === employeeId);
+  const isClientManager = onAll || (!!employeeId && client.clientManagerId === employeeId);
+  const canManage =
+    can(principal, PERMISSION.engagementManage) && (isMp || isEp || isManager || onAll);
 
   const reviewOpen = canManage && e.status === 'active' && !e.isSignedOff;
   const canAssign = can(principal, PERMISSION.engagementAssign);

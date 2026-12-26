@@ -38,6 +38,15 @@ export function SignInBadge({ status }: { status?: PasswordStatuses[string] }): 
   return <Badge tone="success">Password</Badge>;
 }
 
+/** A Partner or Manager; the Managing Partner and administrators see every client anyway. */
+export function mayHoldAllClients(u: Pick<AdminUserRow, 'roles' | 'seesAllClients'>): boolean {
+  if (u.seesAllClients) return true;
+  return (
+    !u.roles.some((r) => r === 'managing_partner' || r === 'admin') &&
+    u.roles.some((r) => r === 'partner' || r === 'manager')
+  );
+}
+
 export function UsersSection(): JSX.Element {
   const { principal } = useAuth();
   const mayManage = can(principal, PERMISSION.userManage);
@@ -91,6 +100,7 @@ export function UsersSection(): JSX.Element {
                   {roleLabel(r)}
                 </Badge>
               ))}
+              {row.original.seesAllClients && <Badge tone="success">Every client</Badge>}
             </div>
           ),
       },
@@ -332,6 +342,22 @@ function UserFormModal({
       toast(err instanceof ApiError ? err.message : 'Could not change it.', 'error'),
   });
 
+  const setAllClients = useMutation({
+    mutationFn: (seesAllClients: boolean) =>
+      apiFetch(`/users/${user!.id}/all-clients`, { method: 'PUT', body: { seesAllClients } }),
+    onSuccess: (_res, on) => {
+      toast(
+        on
+          ? `${user!.displayName} now sees every client.`
+          : `${user!.displayName} now sees only their own clients.`,
+      );
+      invalidate();
+      onClose();
+    },
+    onError: (err) =>
+      toast(err instanceof ApiError ? err.message : 'Could not change it.', 'error'),
+  });
+
   const save = useMutation({
     mutationFn: async () => {
       // Only send what changed, in two audited calls (profile, then roles).
@@ -495,6 +521,29 @@ function UserFormModal({
                 </Button>
               )}
             </div>
+          </div>
+        )}
+
+        {isEdit && can(principal, PERMISSION.userManage) && mayHoldAllClients(user!) && (
+          <div className="space-y-2 rounded-lg border border-line-strong p-3">
+            <div className="flex items-center justify-between gap-2">
+              <span className="text-sm font-medium text-ink">Sees every client</span>
+              <Badge tone={user!.seesAllClients ? 'success' : 'neutral'}>
+                {user!.seesAllClients ? 'On' : 'Off'}
+              </Badge>
+            </div>
+            <p className="text-xs text-ink-muted">
+              They can open any client, work on it, and hand it or its engagements to someone else, as
+              the client’s own manager can. My Work still shows only what is given to them.
+            </p>
+            <Button
+              size="sm"
+              variant={user!.seesAllClients ? 'ghost' : 'secondary'}
+              disabled={setAllClients.isPending}
+              onClick={() => setAllClients.mutate(!user!.seesAllClients)}
+            >
+              {user!.seesAllClients ? 'Limit to their own clients' : 'Let them see every client'}
+            </Button>
           </div>
         )}
 

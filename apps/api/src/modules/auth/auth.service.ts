@@ -72,6 +72,7 @@ export class AuthService {
       roles: data.roles,
       effectiveRole: pickEffectiveRole(data.roles),
       permissions: data.permissions,
+      seesAllClients: data.seesAllClients,
       mfaRequired: data.mfaRequired,
       mfaSatisfied: verified.mfaSatisfied,
       authMethod: verified.method ?? (verified.entraObjectId ? 'microsoft' : 'dev'),

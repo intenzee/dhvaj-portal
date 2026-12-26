@@ -5,6 +5,8 @@
  *              and signs off. Hands the client to a manager.
  *   Manager  — the client's manager (optional). Sees the client and every
  *              engagement on it, runs them and assigns the articles.
+ *   Every client — a Partner or Manager the Managing Partner gave every client
+ *              (Administration → Users) stands on each where its manager does.
  *   Article / Senior — only the engagements they are on (engagement team,
  *              EP/EM or a task given to them), and those clients read-only.
  *
@@ -83,7 +85,8 @@ export interface ClientLeadFilters {
 // ── Review & sign-off readiness (engagement tab) ────────────────────────────
 
 export const ENGAGEMENT_SIGN_OFF_STATUS = { ok: 'ok', warn: 'warn', block: 'block' } as const;
-export type EngagementSignOffCheckStatus = (typeof ENGAGEMENT_SIGN_OFF_STATUS)[keyof typeof ENGAGEMENT_SIGN_OFF_STATUS];
+export type EngagementSignOffCheckStatus =
+  (typeof ENGAGEMENT_SIGN_OFF_STATUS)[keyof typeof ENGAGEMENT_SIGN_OFF_STATUS];
 
 /** One line of the partner's "is everything filled in?" list. */
 export interface EngagementSignOffCheck {

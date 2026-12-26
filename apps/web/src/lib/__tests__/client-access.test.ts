@@ -5,7 +5,7 @@ import {
   type FirmChecks,
   type RoleSlug,
 } from '@hsdg/contracts';
-import type { Principal } from '../principal';
+import { actsOnAllClients, type Principal } from '../principal';
 import { engagementClientScope, mayOpenEngagements } from '../client-access';
 
 const as = (roles: RoleSlug[], permissions = [PERMISSION.engagementCreate]): Principal => ({
@@ -57,5 +57,21 @@ describe('which clients the new-engagement picker offers', () => {
   it('without strict access, every client I can see', () => {
     expect(engagementClientScope(as(['manager']), open)).toBeUndefined();
     expect(engagementClientScope(null, strict)).toBeUndefined();
+  });
+});
+
+describe('a manager given every client', () => {
+  const given = (roles: RoleSlug[]): Principal => ({ ...as(roles), seesAllClients: true });
+
+  it('picks from every client, under strict access too', () => {
+    expect(engagementClientScope(given(['manager']), strict)).toBeUndefined();
+  });
+
+  it('counts only while they act as a Partner or Manager', () => {
+    expect(actsOnAllClients(given(['manager']))).toBe(true);
+    expect(actsOnAllClients(given(['partner']))).toBe(true);
+    expect(actsOnAllClients(given(['senior']))).toBe(false);
+    expect(actsOnAllClients(as(['manager']))).toBe(false);
+    expect(actsOnAllClients(null)).toBe(false);
   });
 });

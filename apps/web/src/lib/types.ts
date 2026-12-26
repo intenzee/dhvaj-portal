@@ -677,6 +677,8 @@ export interface AdminUserRow {
   officeCode: string;
   isActive: boolean;
   roles: RoleSlug[];
+  /** Given every client (Partner or Manager only). */
+  seesAllClients?: boolean;
 }
 
 /** An employee record as Administration → People edits it. */

@@ -148,7 +148,9 @@ export class DatabaseService implements OnModuleInit, OnModuleDestroy {
               -- The reporting tree, once per request (hsdg.ctx_subtree()).
               -- Firm-wide roles need none.
               set_config($17, CASE WHEN $10 = '' OR $4 IN ('system', 'managing_partner', 'admin')
-                                   THEN '{}' ELSE hsdg.subtree_of($10::uuid)::text END, true)`,
+                                   THEN '{}' ELSE hsdg.subtree_of($10::uuid)::text END, true),
+              set_config($18, CASE WHEN $10 <> '' AND hsdg.given_all_clients($2, $4)
+                                   THEN 'on' ELSE '' END, true)`,
       [
         RLS_SETTINGS.userId,
         context.userId,
@@ -169,6 +171,7 @@ export class DatabaseService implements OnModuleInit, OnModuleDestroy {
         RLS_SETTINGS.roles,
         (context.roles ?? []).join(','),
         RLS_SETTINGS.subtree,
+        RLS_SETTINGS.allClients,
       ],
     );
   }

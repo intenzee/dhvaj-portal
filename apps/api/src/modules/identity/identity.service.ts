@@ -70,13 +70,15 @@ export class IdentityService {
         is_active: boolean;
         mfa_required: boolean;
         roles: RoleSlug[];
+        sees_all_clients: boolean;
       }>(
         `SELECT u.id, u.email, u.display_name, u.primary_office_id,
                 o.code AS office_code, emp.id AS employee_id, u.is_active, u.mfa_required,
                 COALESCE(
                   array_agg(DISTINCT r.slug) FILTER (WHERE r.slug IS NOT NULL),
                   '{}'
-                ) AS roles
+                ) AS roles,
+                ${SEES_ALL_CLIENTS} AS sees_all_clients
          FROM hsdg.users u
          JOIN hsdg.offices o ON o.id = u.primary_office_id
          LEFT JOIN hsdg.employees emp ON emp.user_id = u.id
@@ -110,6 +112,7 @@ export class IdentityService {
         mfaRequired: row.mfa_required,
         roles: row.roles,
         permissions: permResult.rows.map((p) => p.slug),
+        seesAllClients: row.sees_all_clients,
       };
     });
   }
@@ -124,6 +127,7 @@ export class IdentityService {
         office_code: string;
         is_active: boolean;
         roles: RoleSlug[];
+        sees_all_clients: boolean;
         total_count: string;
       }>(
         `SELECT sub.*, count(*) OVER() AS total_count
@@ -133,7 +137,8 @@ export class IdentityService {
                   COALESCE(
                     array_agg(DISTINCT r.slug) FILTER (WHERE r.slug IS NOT NULL),
                     '{}'
-                  ) AS roles
+                  ) AS roles,
+                  ${SEES_ALL_CLIENTS} AS sees_all_clients
            FROM hsdg.users u
            JOIN hsdg.offices o ON o.id = u.primary_office_id
            LEFT JOIN hsdg.user_roles ur ON ur.user_id = u.id
@@ -161,13 +166,15 @@ export class IdentityService {
         office_code: string;
         is_active: boolean;
         roles: RoleSlug[];
+        sees_all_clients: boolean;
       }>(
         `SELECT u.id, u.email, u.display_name, u.primary_office_id,
                 o.code AS office_code, u.is_active,
                 COALESCE(
                   array_agg(DISTINCT r.slug) FILTER (WHERE r.slug IS NOT NULL),
                   '{}'
-                ) AS roles
+                ) AS roles,
+                ${SEES_ALL_CLIENTS} AS sees_all_clients
          FROM hsdg.users u
          JOIN hsdg.offices o ON o.id = u.primary_office_id
          LEFT JOIN hsdg.user_roles ur ON ur.user_id = u.id
@@ -357,6 +364,40 @@ export class IdentityService {
     });
   }
 
+  /**
+   * Give a Partner or Manager every client, or take it back. RLS lets only the
+   * Managing Partner or an administrator write it.
+   */
+  async setSeesAllClients(ctx: RlsContext, id: string, seesAll: boolean): Promise<UserListItem> {
+    return this.db.withRlsContext(ctx, async (client) => {
+      const before = await this.selectUser(client, id);
+      if (!before) throw new NotFoundException('User not found.');
+      if (before.seesAllClients === seesAll) return before;
+      if (seesAll && !before.roles.some((r) => r === 'partner' || r === 'manager')) {
+        throw new BadRequestException(
+          `${before.displayName} is not a Partner or Manager. Give them that role first.`,
+        );
+      }
+      if (seesAll) {
+        await client.query(
+          `INSERT INTO hsdg.all_client_people (user_id, given_by_user_id)
+           VALUES ($1, hsdg.ctx_user_id()) ON CONFLICT DO NOTHING`,
+          [id],
+        );
+      } else {
+        await client.query(`DELETE FROM hsdg.all_client_people WHERE user_id = $1`, [id]);
+      }
+      await this.audit.recordWith(client, ctx, {
+        action: 'user.all_clients_changed',
+        objectType: 'user',
+        objectId: id,
+        before: { seesAllClients: before.seesAllClients },
+        after: { seesAllClients: seesAll },
+      });
+      return (await this.selectUser(client, id))!;
+    });
+  }
+
   async createOffice(ctx: RlsContext, input: CreateOfficeInput): Promise<OfficeRecord> {
     return this.db.withRlsContext(ctx, async (client) => {
       let created: OfficeRecord;
@@ -515,13 +556,15 @@ export class IdentityService {
       office_code: string;
       is_active: boolean;
       roles: RoleSlug[];
+      sees_all_clients: boolean;
     }>(
       `SELECT u.id, u.email, u.display_name, u.primary_office_id,
               o.code AS office_code, u.is_active,
               COALESCE(
                 array_agg(DISTINCT r.slug) FILTER (WHERE r.slug IS NOT NULL),
                 '{}'
-              ) AS roles
+              ) AS roles,
+              ${SEES_ALL_CLIENTS} AS sees_all_clients
        FROM hsdg.users u
        JOIN hsdg.offices o ON o.id = u.primary_office_id
        LEFT JOIN hsdg.user_roles ur ON ur.user_id = u.id
@@ -563,6 +606,9 @@ function translateOfficePgError(err: unknown): Error {
   return err as Error;
 }
 
+/** Whether the login `u` was given every client (hsdg.all_client_people). */
+const SEES_ALL_CLIENTS = `EXISTS (SELECT 1 FROM hsdg.all_client_people ac WHERE ac.user_id = u.id)`;
+
 function toUserListItem(row: {
   id: string;
   email: string;
@@ -571,6 +617,7 @@ function toUserListItem(row: {
   office_code: string;
   is_active: boolean;
   roles: RoleSlug[];
+  sees_all_clients: boolean;
 }): UserListItem {
   return {
     id: row.id,
@@ -580,5 +627,6 @@ function toUserListItem(row: {
     officeCode: row.office_code,
     isActive: row.is_active,
     roles: row.roles,
+    seesAllClients: row.sees_all_clients,
   };
 }

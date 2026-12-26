@@ -50,6 +50,8 @@ interface LeadsRow {
   version: number;
   client_partner_id: string | null;
   client_manager_id: string | null;
+  /** The caller was given every client, so may hand any to another manager. */
+  sees_all: boolean;
 }
 
 /**
@@ -137,7 +139,8 @@ export class ClientLeadsService {
 
   private async row(client: PoolClient, id: string): Promise<LeadsRow | null> {
     const { rows } = await client.query<LeadsRow>(
-      `SELECT id, legal_name, version, client_partner_id, client_manager_id
+      `SELECT id, legal_name, version, client_partner_id, client_manager_id,
+              hsdg.ctx_sees_all_clients() AS sees_all
          FROM hsdg.entities WHERE id = $1 AND merged_into_id IS NULL`,
       [id],
     );
@@ -186,7 +189,7 @@ export class ClientLeadsService {
       return "Only the Managing Partner or an administrator can change a client's partner.";
     }
     const isClientPartner = !!ctx.employeeId && before.client_partner_id === ctx.employeeId;
-    if (managerChanges && !firmwide && !isClientPartner) {
+    if (managerChanges && !firmwide && !isClientPartner && !before.sees_all) {
       return "Only the client's partner, the Managing Partner or an administrator can change its manager.";
     }
     return null;

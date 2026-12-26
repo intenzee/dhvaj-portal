@@ -24,6 +24,7 @@ import { onboardCeiling } from './onboard-ceiling';
 import type { UserListItem } from './identity.types';
 import { CreateUserDto } from './dto/create-user.dto';
 import { UpdateUserDto } from './dto/update-user.dto';
+import { SetAllClientsDto } from './dto/set-all-clients.dto';
 import { SetUserRolesDto } from './dto/set-user-roles.dto';
 
 @ApiTags('users')
@@ -119,6 +120,25 @@ export class UsersController {
       id,
       dto.roles,
       onboardCeiling(principal),
+    );
+  }
+
+  @Put(':id/all-clients')
+  @RequirePermissions(PERMISSION.userManage)
+  @ApiOperation({
+    summary: 'Give a Partner or Manager every client, or take it back (audited)',
+    description:
+      'They stand on every client where its own manager stands. Managing Partner or administrator only (RLS).',
+  })
+  setAllClients(
+    @CurrentPrincipal() principal: Principal,
+    @Param('id', new ParseUUIDPipe()) id: string,
+    @Body() dto: SetAllClientsDto,
+  ): Promise<UserListItem> {
+    return this.identity.setSeesAllClients(
+      rlsContextFromPrincipal(principal),
+      id,
+      dto.seesAllClients,
     );
   }
 }

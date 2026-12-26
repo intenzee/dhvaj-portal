@@ -321,6 +321,140 @@ describe('Strict client access (e2e)', () => {
     });
   });
 
+  describe('a manager given every client', () => {
+    const give = async (by: Person | string, who: Person, seesAllClients: boolean) =>
+      http()
+        .put(`/api/v1/users/${who.userId}/all-clients`)
+        .set(await as(by))
+        .send({ seesAllClients });
+    const all = () => [...clients, qClient];
+
+    it('only the Managing Partner or an administrator gives it, and only to a partner or manager', async () => {
+      expect((await give(M2, M2, true)).status).toBe(403);
+      expect((await give(P, M2, true)).status).toBe(403);
+      expect((await give('mp@dhvaj.in', A2, true)).status).toBe(400);
+      const res = await give('mp@dhvaj.in', M2, true);
+      expect(res.status).toBe(200);
+      expect(res.body.seesAllClients).toBe(true);
+      const { rows } = await su.query(
+        `SELECT count(*)::int AS n FROM hsdg.audit_events
+          WHERE action = 'user.all_clients_changed' AND object_id::text = $1`,
+        [M2.userId],
+      );
+      expect(rows[0].n).toBe(1);
+    });
+
+    it('sees every client and engagement, in another office too, without joining any', async () => {
+      const me = await http()
+        .get('/api/v1/auth/me')
+        .set(await as(M2))
+        .expect(200);
+      expect(me.body.principal.seesAllClients).toBe(true);
+      const { rows } = await su.query<{ home_office_id: string }>(
+        `SELECT home_office_id FROM hsdg.entities WHERE id = $1`,
+        [clients[9]],
+      );
+      await su.query(
+        `UPDATE hsdg.entities SET home_office_id = (SELECT id FROM hsdg.offices WHERE code = 'SOUTH')
+          WHERE id = $1`,
+        [clients[9]],
+      );
+      try {
+        expect(await clientIdsSeen(M2)).toEqual(expect.arrayContaining(all()));
+        const far = await http()
+          .get(`/api/v1/entities/${clients[9]}`)
+          .set(await as(M2))
+          .expect(200);
+        expect(far.body.registrations.length).toBeGreaterThan(0);
+      } finally {
+        await su.query(`UPDATE hsdg.entities SET home_office_id = $2 WHERE id = $1`, [
+          clients[9],
+          rows[0]!.home_office_id,
+        ]);
+      }
+      expect(await engagementIdsSeen(M2)).toEqual(expect.arrayContaining([e0, e5, eQ]));
+      // Not on any team, so “My clients” stays empty.
+      const mine = await http()
+        .get('/api/v1/entities?limit=100&mine=any')
+        .set(await as(M2))
+        .expect(200);
+      expect(mine.body.items).toEqual([]);
+    });
+
+    it('works any client: edits it, opens an engagement, staffs one', async () => {
+      await http()
+        .patch(`/api/v1/entities/${qClient}`)
+        .set(await as(M2))
+        .send({ version: await version(qClient), businessDescription: 'checked by M2' })
+        .expect(200);
+      await http()
+        .post('/api/v1/engagements')
+        .set(await as(M2))
+        .send({
+          entityId: clients[8],
+          serviceId,
+          financialYear: '2026-27',
+          periodLabel: `ALL${tag}`,
+        })
+        .expect(201);
+      const handed = await http()
+        .post('/api/v1/engagements')
+        .set(await as(M2))
+        .send({
+          entityId: clients[9],
+          serviceId,
+          financialYear: '2026-27',
+          periodLabel: `HAND${tag}`,
+          engagementManagerEmployeeId: M1.employeeId,
+        })
+        .expect(201);
+      expect(handed.body.engagementManagerId).toBe(M1.employeeId);
+      await http()
+        .post(`/api/v1/engagements/${eQ}/team`)
+        .set(await as(M2))
+        .send({ employeeId: A2.employeeId, roleOnEngagement: 'member' })
+        .expect(201);
+    });
+
+    it('hands an engagement and a client to another manager, never a client’s partner', async () => {
+      await http()
+        .post(`/api/v1/engagements/${e5}/reassign-manager`)
+        .set(await as(M2))
+        .send({ engagementManagerEmployeeId: M1.employeeId })
+        .expect((r) => expect([200, 201]).toContain(r.status));
+      const c = await http()
+        .get(`/api/v1/entities/${clients[7]}`)
+        .set(await as(M2))
+        .expect(200);
+      expect(c.body).toMatchObject({ canSetManager: true, canSetPartner: false });
+      await http()
+        .patch(`/api/v1/entities/${clients[7]}/leads`)
+        .set(await as(M2))
+        .send({ version: await version(clients[7]!), clientManagerId: M1.employeeId })
+        .expect(200);
+      await http()
+        .patch(`/api/v1/entities/${clients[7]}/leads`)
+        .set(await as(M2))
+        .send({ version: await version(clients[7]!), clientPartnerId: Q.employeeId })
+        .expect(403);
+    });
+
+    it('the other manager still sees only what was handed to them', async () => {
+      const seen = await clientIdsSeen(M1);
+      expect(seen).toContain(clients[7]);
+      expect(seen).not.toContain(clients[6]);
+      expect(seen).not.toContain(qClient);
+    });
+
+    it('taken back, they are where they were', async () => {
+      expect((await give('mp@dhvaj.in', M2, false)).body.seesAllClients).toBe(false);
+      const seen = await clientIdsSeen(M2);
+      expect(seen).not.toContain(qClient);
+      expect(seen).not.toContain(clients[0]);
+      expect(await engagementSeen(M2, e0)).toBe(false);
+    });
+  });
+
   describe('who may change a client', () => {
     it('the article cannot edit the client master', async () => {
       const res = await http()

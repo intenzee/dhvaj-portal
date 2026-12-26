@@ -21,6 +21,8 @@ export const RLS_SETTINGS = {
   roles: 'hsdg.roles',
   /** The acting person and everyone under them (reports_to), as a uuid list — hsdg.ctx_subtree(). */
   subtree: 'hsdg.subtree',
+  /** 'on' for a Partner or Manager given every client — hsdg.ctx_sees_all_clients(). */
+  allClients: 'hsdg.all_clients',
 } as const;
 
 /**

@@ -24,7 +24,7 @@ jest.mock('@/lib/api', () => {
   return { apiFetch: (...args: unknown[]) => apiFetch(...args), ApiError };
 });
 jest.mock('@/lib/auth', () => ({ useAuth: () => ({ principal: {} }) }));
-jest.mock('@/lib/principal', () => ({ can: () => true }));
+jest.mock('@/lib/principal', () => ({ can: () => true, actsOnAllClients: () => false }));
 const toast = jest.fn();
 jest.mock('@/lib/toast', () => ({ useToast: () => toast }));
 const push = jest.fn();

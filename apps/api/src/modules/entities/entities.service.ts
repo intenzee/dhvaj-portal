@@ -131,7 +131,7 @@ const ENTITY_SUMMARY_SELECT = `
          hsdg.employee_ref(e.client_partner_id) AS client_partner,
          hsdg.employee_ref(e.client_manager_id) AS client_manager,
          hsdg.ctx_is_business_firmwide() AS can_set_partner,
-         (hsdg.ctx_is_business_firmwide()
+         (hsdg.ctx_is_business_firmwide() OR hsdg.ctx_sees_all_clients()
            OR COALESCE(e.client_partner_id = hsdg.ctx_employee_id(), false)) AS can_set_manager
   FROM hsdg.entities e
   JOIN hsdg.entity_types et ON et.id = e.entity_type_id

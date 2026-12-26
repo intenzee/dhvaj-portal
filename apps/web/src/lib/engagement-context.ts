@@ -1,5 +1,5 @@
 import { ROLE, type FirmChecks } from '@hsdg/contracts';
-import { hasRole } from './principal';
+import { actsOnAllClients, hasRole } from './principal';
 import type { EngagementDetail, TeamMember } from './types';
 import type { TaskActionContext } from './work-types';
 
@@ -7,7 +7,7 @@ type Principal = Parameters<typeof hasRole>[0];
 
 /**
  * Who may move the engagement's tasks: me, whether I lead it (EP / manager /
- * MP), and the firm's checks that decide how much that matters.
+ * MP, or given every client), and the firm's checks that decide how much that matters.
  */
 export function taskContextFor(
   principal: Principal,
@@ -20,6 +20,7 @@ export function taskContextFor(
     checks,
     isLead:
       hasRole(principal, ROLE.managingPartner, ROLE.admin) ||
+      actsOnAllClients(principal) ||
       (!!me && (me === e.engagementPartnerId || me === e.engagementManagerId)),
   };
 }
