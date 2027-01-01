@@ -20,6 +20,7 @@ import {
   notificationTabs,
   tabFrom,
 } from '@/components/notifications/notifications-model';
+import { ScrollTabs } from '@/components/phone';
 
 const EMPTY: Record<string, string> = {
   action: 'Nothing needs you right now.',
@@ -102,7 +103,7 @@ function NotificationsScreen(): JSX.Element {
         }
       />
 
-      <div className="mb-4 flex gap-1 border-b border-line-strong" role="tablist">
+      <ScrollTabs className="mb-4 flex gap-1 border-b border-line-strong" role="tablist">
         {tabs.map((t) => (
           <button
             key={t.key}
@@ -119,7 +120,7 @@ function NotificationsScreen(): JSX.Element {
             {t.label}
           </button>
         ))}
-      </div>
+      </ScrollTabs>
 
       {tab === 'digest' ? (
         <NotificationDigestView

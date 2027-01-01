@@ -99,7 +99,7 @@ export function GettingStarted(): JSX.Element | null {
           })}
         </ol>
 
-        <p className="mt-3 flex items-center gap-1.5 text-xs text-ink-muted">
+        <p className="mt-3 flex items-center gap-1.5 text-xs text-ink-muted max-md:hidden">
           <Search className="h-3.5 w-3.5" aria-hidden />
           Tip: press <kbd className="rounded border border-line-strong px-1 font-mono">
             Ctrl K

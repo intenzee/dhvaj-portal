@@ -25,6 +25,7 @@ import { useClientListTeams } from '@/components/teams/client-list-teams';
 import { useClientListLeads } from '@/components/entities/client-leads';
 import { OfficesToCombineList, useBranchCandidates } from '@/components/entities/offices-review';
 import { DataCheckView } from '@/components/entities/data-check';
+import { ScrollTabs } from '@/components/phone';
 
 const PAGE_SIZE = 25;
 
@@ -141,7 +142,7 @@ function EntitiesInner(): JSX.Element {
       />
 
       {(canManage || dupeCount > 0 || officeCount > 0 || view !== 'all') && (
-        <div
+        <ScrollTabs
           role="tablist"
           aria-label="Clients view"
           className="mb-3 flex gap-1 border-b border-line"
@@ -169,7 +170,7 @@ function EntitiesInner(): JSX.Element {
               {label}
             </button>
           ))}
-        </div>
+        </ScrollTabs>
       )}
 
       {view === 'duplicates' ? (

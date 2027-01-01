@@ -104,6 +104,7 @@ import { GenerateComplianceButton } from '@/components/actions/generate-complian
 import { RecordEventButton } from '@/components/compliance/record-event-modal';
 import { ObligationExtensionActions } from '@/components/compliance/extension-modals';
 import { DeadlineLayersModal } from '@/components/compliance/deadline-layers-modal';
+import { ScrollTabs } from '@/components/phone';
 
 type TabKey = string;
 
@@ -440,7 +441,10 @@ export default function EngagementDetailPage(): JSX.Element {
       </Card>
 
       {/* Tab bar */}
-      <div className="flex gap-1 overflow-x-auto border-b border-line-strong" role="tablist">
+      <ScrollTabs
+        className="flex gap-1 overflow-x-auto border-b border-line-strong max-md:sticky max-md:top-14 max-md:z-10 max-md:bg-canvas"
+        role="tablist"
+      >
         {visibleTabs.map((t) => (
           <button
             key={t.key}
@@ -457,7 +461,7 @@ export default function EngagementDetailPage(): JSX.Element {
             {t.label}
           </button>
         ))}
-      </div>
+      </ScrollTabs>
       <EngagementQuickTasks
         engagement={{
           id: e.id,

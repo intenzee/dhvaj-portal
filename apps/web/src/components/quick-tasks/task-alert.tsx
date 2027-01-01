@@ -425,7 +425,7 @@ function TaskAlertCard({
               </div>
             )}
 
-            <div className="flex flex-wrap items-center gap-2 border-t border-line bg-surface-raised px-5 py-3">
+            <div className="flex flex-wrap items-center gap-2 border-t border-line bg-surface-raised px-5 py-3 max-md:px-3 max-md:[&>button]:flex-1">
               <Button
                 variant="ghost"
                 size="sm"
@@ -444,7 +444,7 @@ function TaskAlertCard({
                   <Building2 className="h-4 w-4" /> Open Client 360
                 </Button>
               )}
-              <span className="flex-1" />
+              <span className="flex-1 max-md:hidden" />
               {canSet.includes('doing') && t.status !== 'doing' && (
                 <Button
                   variant="secondary"

@@ -40,6 +40,7 @@ import { ArticleWork } from '@/components/my-work/article-work';
 import { ClientFollowUps } from '@/components/my-work/client-follow-ups';
 import { MySets } from '@/components/my-work/my-sets';
 import { canSeeProgress } from '@/components/progress/progress-screen';
+import { ScrollTabs } from '@/components/phone';
 
 const myNoticeColumns = noticeColumns({ owner: false });
 
@@ -258,7 +259,7 @@ function MyWorkInner(): JSX.Element {
     <div>
       <PageHeader title="My Work" subtitle="Everything assigned to you, across every engagement." />
 
-      <div className="mb-4 inline-flex rounded-lg border border-line-strong bg-surface p-1">
+      <ScrollTabs className="mb-4 inline-flex rounded-lg border border-line-strong bg-surface p-1 max-md:border-0 max-md:bg-transparent max-md:py-0">
         {(
           [
             ['tasks', 'My Tasks'],
@@ -271,6 +272,7 @@ function MyWorkInner(): JSX.Element {
           <button
             key={key}
             onClick={() => setTab(key)}
+            data-active={tab === key}
             className={cn(
               'rounded-md px-3 py-1.5 text-sm font-medium transition',
               tab === key ? 'bg-primary-600 text-white' : 'text-ink-muted hover:bg-surface-sunken',
@@ -279,7 +281,7 @@ function MyWorkInner(): JSX.Element {
             {label}
           </button>
         ))}
-      </div>
+      </ScrollTabs>
 
       {tab === 'tasks' && (
         <>

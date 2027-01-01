@@ -1,6 +1,13 @@
 'use client';
 
-import { useEffect, useRef, useState, type ReactNode, type RefObject } from 'react';
+import {
+  useEffect,
+  useRef,
+  useState,
+  type HTMLAttributes,
+  type ReactNode,
+  type RefObject,
+} from 'react';
 import { SlidersHorizontal } from 'lucide-react';
 import { cn } from '@/lib/cn';
 import { useIsPhone } from '@/lib/use-is-phone';
@@ -65,18 +72,42 @@ export function labelCells(table: HTMLTableElement): void {
   }
 }
 
-/** Keeps a table's cells labelled while it is on a phone, as its rows change. */
-export function useTableCards(ref: RefObject<HTMLElement>): void {
+/** A longer list shows this many cards, then a button for the rest. globals.css hides them. */
+const FOLD_AT = 30;
+
+/**
+ * Keeps a table's cells labelled while it is on a phone, as its rows change.
+ * `more` is the button under a list cut short; the list's box takes `folded`
+ * as data-folded.
+ */
+export function useTableCards(ref: RefObject<HTMLElement>): {
+  folded: '' | undefined;
+  more: JSX.Element | null;
+} {
   const phone = useIsPhone();
+  const [rows, setRows] = useState(0);
+  const [open, setOpen] = useState(false);
   useEffect(() => {
     const box = ref.current;
     if (!phone || !box) return;
-    const run = (): void => box.querySelectorAll<HTMLTableElement>('table').forEach(labelCells);
+    const run = (): void => {
+      box.querySelectorAll<HTMLTableElement>('table').forEach(labelCells);
+      setRows(box.querySelector('table')?.tBodies[0]?.rows.length ?? 0);
+    };
     run();
     const seen = new MutationObserver(run);
     seen.observe(box, { childList: true, subtree: true, characterData: true });
     return () => seen.disconnect();
   }, [phone, ref]);
+  const fold = phone && !open && rows > FOLD_AT;
+  return {
+    folded: fold ? '' : undefined,
+    more: fold ? (
+      <Button variant="secondary" className="mt-3 w-full" onClick={() => setOpen(true)}>
+        Show all {rows}
+      </Button>
+    ) : null,
+  };
 }
 
 /**
@@ -92,10 +123,15 @@ export function TableCards({
   children: ReactNode;
 }): JSX.Element {
   const ref = useRef<HTMLDivElement>(null);
-  useTableCards(ref);
+  const { folded, more } = useTableCards(ref);
   return (
-    <div ref={ref} className={cn('table-cards scroll-slim md:overflow-x-auto', className)}>
+    <div
+      ref={ref}
+      data-folded={folded}
+      className={cn('table-cards scroll-slim md:overflow-x-auto', className)}
+    >
       {children}
+      {more}
     </div>
   );
 }
@@ -120,12 +156,8 @@ export function TableScroll({
 export function ScrollTabs({
   className,
   children,
-  label,
-}: {
-  className?: string;
-  children: ReactNode;
-  label?: string;
-}): JSX.Element {
+  ...rest
+}: HTMLAttributes<HTMLDivElement>): JSX.Element {
   const ref = useRef<HTMLDivElement>(null);
   const phone = useIsPhone();
   useEffect(() => {
@@ -139,7 +171,7 @@ export function ScrollTabs({
     if (typeof box.scrollTo === 'function') box.scrollTo({ left: Math.max(0, left) });
   });
   return (
-    <div ref={ref} aria-label={label} className={cn('scroll-row', className)}>
+    <div ref={ref} className={cn('scroll-row', className)} {...rest}>
       {children}
     </div>
   );

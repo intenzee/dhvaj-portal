@@ -73,7 +73,7 @@ export function DataTable<T>({
   const table = useReactTable({ data, columns: safeColumns, getCoreRowModel: getCoreRowModel() });
   const clickable = Boolean(onRowClick || rowHref);
   const box = useRef<HTMLDivElement>(null);
-  useTableCards(box);
+  const { folded, more } = useTableCards(box);
   const open = (e: MouseEvent, row: T) => {
     if (onControl(e)) return;
     if (!rowHref) return onRowClick?.(row);
@@ -90,6 +90,7 @@ export function DataTable<T>({
   return (
     <div
       ref={box}
+      data-folded={folded}
       className="table-cards scroll-slim md:overflow-x-auto md:rounded-xl md:border md:border-line-strong md:bg-surface"
     >
       <table className="w-full text-sm">
@@ -142,6 +143,7 @@ export function DataTable<T>({
           ))}
         </tbody>
       </table>
+      {more}
     </div>
   );
 }

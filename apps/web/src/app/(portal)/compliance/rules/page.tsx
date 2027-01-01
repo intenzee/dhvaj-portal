@@ -13,8 +13,13 @@ import { can } from '@/lib/principal';
 import { cn } from '@/lib/cn';
 import type { ComplianceRule, Holiday, GovernmentExtension } from '@/lib/types';
 import { PageHeader, Card, Spinner, EmptyState, Button, Badge } from '@/components/ui';
-import { CreateRuleModal, AddVersionModal, AddHolidayModal } from '@/components/compliance/rule-modals';
+import {
+  CreateRuleModal,
+  AddVersionModal,
+  AddHolidayModal,
+} from '@/components/compliance/rule-modals';
 import { CreateExtensionModal } from '@/components/compliance/extension-modals';
+import { ScrollTabs } from '@/components/phone';
 
 type Tab = 'rules' | 'holidays' | 'extensions';
 
@@ -44,20 +49,23 @@ export default function ComplianceConfigPage(): JSX.Element {
         }
       />
 
-      <div className="mb-4 flex gap-1 border-b border-line-strong">
+      <ScrollTabs className="mb-4 flex gap-1 border-b border-line-strong">
         {(['rules', 'holidays', 'extensions'] as Tab[]).map((t) => (
           <button
             key={t}
             onClick={() => setTab(t)}
+            data-active={tab === t}
             className={cn(
               'border-b-2 px-3 py-2 text-sm font-medium capitalize transition',
-              tab === t ? 'border-primary-600 text-primary-700' : 'border-transparent text-ink-muted hover:text-ink',
+              tab === t
+                ? 'border-primary-600 text-primary-700'
+                : 'border-transparent text-ink-muted hover:text-ink',
             )}
           >
             {t}
           </button>
         ))}
-      </div>
+      </ScrollTabs>
 
       {tab === 'rules' ? (
         <RulesPanel />
@@ -84,12 +92,16 @@ function RulesPanel(): JSX.Element {
 
   const toggleActive = useMutation({
     mutationFn: (r: ComplianceRule) =>
-      apiFetch(`/compliance-rules/${r.id}/active`, { method: 'PATCH', body: { isActive: !r.isActive } }),
+      apiFetch(`/compliance-rules/${r.id}/active`, {
+        method: 'PATCH',
+        body: { isActive: !r.isActive },
+      }),
     onSuccess: () => {
       toast('Rule updated.');
       void qc.invalidateQueries({ queryKey: ['compliance', 'rules'] });
     },
-    onError: (err) => toast(err instanceof ApiError ? err.message : 'Could not update the rule.', 'error'),
+    onError: (err) =>
+      toast(err instanceof ApiError ? err.message : 'Could not update the rule.', 'error'),
   });
 
   if (rules.isLoading) return <Spinner label="Loading rules…" />;
@@ -118,7 +130,12 @@ function RulesPanel(): JSX.Element {
                     onClick={() => setExpanded(open ? null : r.id)}
                     className="flex min-w-0 flex-1 items-center gap-2 text-left"
                   >
-                    <ChevronRight className={cn('h-4 w-4 shrink-0 text-ink-faint transition', open && 'rotate-90')} />
+                    <ChevronRight
+                      className={cn(
+                        'h-4 w-4 shrink-0 text-ink-faint transition',
+                        open && 'rotate-90',
+                      )}
+                    />
                     <div className="min-w-0">
                       <span className="block truncate text-sm font-medium text-ink">
                         {r.name} <span className="text-ink-faint">({r.code})</span>
@@ -131,8 +148,15 @@ function RulesPanel(): JSX.Element {
                       </span>
                     </div>
                   </button>
-                  <Badge tone={r.isActive ? 'success' : 'neutral'}>{r.isActive ? 'Active' : 'Inactive'}</Badge>
-                  <Button size="sm" variant="ghost" disabled={toggleActive.isPending} onClick={() => toggleActive.mutate(r)}>
+                  <Badge tone={r.isActive ? 'success' : 'neutral'}>
+                    {r.isActive ? 'Active' : 'Inactive'}
+                  </Badge>
+                  <Button
+                    size="sm"
+                    variant="ghost"
+                    disabled={toggleActive.isPending}
+                    onClick={() => toggleActive.mutate(r)}
+                  >
                     {r.isActive ? 'Deactivate' : 'Activate'}
                   </Button>
                   <Button size="sm" variant="secondary" onClick={() => setAddingVersionTo(r)}>
@@ -143,7 +167,9 @@ function RulesPanel(): JSX.Element {
                 {open && (
                   <div className="bg-surface-raised/60 px-4 py-3">
                     {r.versions.length === 0 ? (
-                      <p className="text-sm text-ink-faint">No versions — this rule is not yet effective.</p>
+                      <p className="text-sm text-ink-faint">
+                        No versions — this rule is not yet effective.
+                      </p>
                     ) : (
                       <div className="scroll-slim overflow-x-auto">
                         <table className="w-full text-xs">
@@ -158,14 +184,25 @@ function RulesPanel(): JSX.Element {
                           </thead>
                           <tbody>
                             {r.versions.map((v) => (
-                              <tr key={v.id} className={cn('border-t border-line-strong', current?.id === v.id && 'font-medium text-ink')}>
+                              <tr
+                                key={v.id}
+                                className={cn(
+                                  'border-t border-line-strong',
+                                  current?.id === v.id && 'font-medium text-ink',
+                                )}
+                              >
                                 <td className="py-1 pr-4">
-                                  {formatDate(v.effectiveFrom)} → {v.effectiveTo ? formatDate(v.effectiveTo) : 'open'}
-                                  {current?.id === v.id && <span className="ml-1 text-primary-600">(current)</span>}
+                                  {formatDate(v.effectiveFrom)} →{' '}
+                                  {v.effectiveTo ? formatDate(v.effectiveTo) : 'open'}
+                                  {current?.id === v.id && (
+                                    <span className="ml-1 text-primary-600">(current)</span>
+                                  )}
                                 </td>
                                 <td className="py-1 pr-4">{humanize(v.calculationBasis)}</td>
                                 <td className="py-1 pr-4">
-                                  {v.fixedMonth ? `${v.fixedDay}/${v.fixedMonth}` : `${v.offsetMonths}m ${v.offsetDays}d`}
+                                  {v.fixedMonth
+                                    ? `${v.fixedDay}/${v.fixedMonth}`
+                                    : `${v.offsetMonths}m ${v.offsetDays}d`}
                                 </td>
                                 <td className="py-1 pr-4">{humanize(v.workingDayAdjustment)}</td>
                                 <td className="py-1 pr-4">{v.internalSlaOffsetDays}d</td>
@@ -184,7 +221,9 @@ function RulesPanel(): JSX.Element {
       )}
 
       {creating && <CreateRuleModal onClose={() => setCreating(false)} />}
-      {addingVersionTo && <AddVersionModal rule={addingVersionTo} onClose={() => setAddingVersionTo(null)} />}
+      {addingVersionTo && (
+        <AddVersionModal rule={addingVersionTo} onClose={() => setAddingVersionTo(null)} />
+      )}
     </div>
   );
 }
@@ -258,8 +297,9 @@ function ExtensionsPanel(): JSX.Element {
                 <Badge tone="neutral">{x.complianceRuleCode}</Badge>
               </div>
               <div className="mt-0.5 text-xs text-ink-muted">
-                {formatDate(x.originalDueDate)} → <span className="text-ink">{formatDate(x.revisedDueDate)}</span>{' '}
-                · effective {formatDate(x.effectiveDate)}
+                {formatDate(x.originalDueDate)} →{' '}
+                <span className="text-ink">{formatDate(x.revisedDueDate)}</span> · effective{' '}
+                {formatDate(x.effectiveDate)}
               </div>
               <div className="text-xs text-ink-faint">{x.applicablePopulation}</div>
             </div>
@@ -279,6 +319,8 @@ function currentVersion(rule: ComplianceRule): ComplianceRule['versions'][number
     .filter((v) => v.effectiveFrom <= today && (!v.effectiveTo || v.effectiveTo >= today))
     .sort((a, b) => b.effectiveFrom.localeCompare(a.effectiveFrom));
   if (active[0]) return active[0];
-  const byRecency = [...rule.versions].sort((a, b) => b.effectiveFrom.localeCompare(a.effectiveFrom));
+  const byRecency = [...rule.versions].sort((a, b) =>
+    b.effectiveFrom.localeCompare(a.effectiveFrom),
+  );
   return byRecency[0] ?? null;
 }

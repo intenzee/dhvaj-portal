@@ -237,6 +237,10 @@ body {
     flex-shrink: 0;
     white-space: nowrap;
   }
+  .scroll-row > button,
+  .scroll-row > a {
+    min-height: 2.5rem;
+  }
 
   /* A table nobody has laid out for phones scrolls inside itself, so it can
    * never push the whole page sideways. */
@@ -295,6 +299,24 @@ body {
     text-align: left;
     font-weight: 400;
     color: rgb(var(--ink-muted));
+  }
+  .table-cards [data-cell='field'] {
+    clear: both;
+  }
+  .table-cards [data-cell='field'] > .flex,
+  .table-cards [data-cell='field'] > .inline-flex {
+    justify-content: flex-end;
+  }
+  /* The card around a list has done its work: each row is its own card. */
+  .shadow-card:has(> .table-cards) {
+    border: 0;
+    background: none;
+    box-shadow: none;
+    overflow: visible;
+  }
+  /* A long list starts with its first 30 (FOLD_AT in components/phone.tsx). */
+  .table-cards[data-folded] tbody > tr:nth-child(n + 31) {
+    display: none;
   }
   .table-cards tr > [data-cell='title'] {
     text-align: left;

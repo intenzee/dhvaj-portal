@@ -10,6 +10,7 @@ import { readSignOutNotice } from '@/lib/idle';
 import { Button, Card, CardBody } from '@/components/ui';
 import { Field, Input } from '@/components/form';
 import { SignInByApproval } from '@/components/sign-in-by-approval';
+import { InstallBanner } from '@/components/phone-shell/install-banner';
 
 /**
  * Sign-in. Staff type the email and portal password an administrator gave
@@ -110,156 +111,163 @@ export default function LoginPage(): JSX.Element {
   };
 
   return (
-    <div className="flex min-h-screen items-center justify-center bg-surface-sunken p-4">
-      <Card className="w-full max-w-md">
-        <CardBody className="p-6">
-          <div className="mb-1 flex items-center gap-2">
-            <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-primary-600 text-sm font-black text-white">
-              D
+    <div className="flex min-h-screen flex-col bg-surface-sunken">
+      <InstallBanner />
+      <div className="flex flex-1 items-center justify-center p-4">
+        <Card className="w-full max-w-md">
+          <CardBody className="p-6">
+            <div className="mb-1 flex items-center gap-2">
+              <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-primary-600 text-sm font-black text-white">
+                D
+              </div>
+              <div className="text-2xl font-bold tracking-tight text-ink">
+                Dhvaj <span className="text-ink-faint">Portal</span>
+              </div>
             </div>
-            <div className="text-2xl font-bold tracking-tight text-ink">
-              Dhvaj <span className="text-ink-faint">Portal</span>
-            </div>
-          </div>
-          <p className="mb-6 text-sm text-ink-muted">
-            {mustChange
-              ? 'Welcome! Choose your own password to finish signing in.'
-              : 'Sign in to the practice portal.'}
-          </p>
-          {notice && !mustChange && (
-            <p
-              role="status"
-              className="-mt-3 mb-5 rounded-lg border border-warn-200 bg-warn-50 px-3 py-2 text-sm text-warn-800"
-            >
-              {notice}
+            <p className="mb-6 text-sm text-ink-muted">
+              {mustChange
+                ? 'Welcome! Choose your own password to finish signing in.'
+                : 'Sign in to the practice portal.'}
             </p>
-          )}
-
-          {passwordEnabled && mustChange && (
-            <form onSubmit={chooseOwnPassword} className="space-y-3">
-              <Field
-                label="New password"
-                hint="At least 10 characters. Avoid your name and common words."
+            {notice && !mustChange && (
+              <p
+                role="status"
+                className="-mt-3 mb-5 rounded-lg border border-warn-200 bg-warn-50 px-3 py-2 text-sm text-warn-800"
               >
-                <Input
-                  type="password"
-                  autoComplete="new-password"
-                  value={newPassword}
-                  onChange={(e) => setNewPassword(e.target.value)}
-                  minLength={10}
-                  required
-                  autoFocus
-                />
-              </Field>
-              <Field label="Confirm new password">
-                <Input
-                  type="password"
-                  autoComplete="new-password"
-                  value={confirm}
-                  onChange={(e) => setConfirm(e.target.value)}
-                  minLength={10}
-                  required
-                />
-              </Field>
-              <Button type="submit" disabled={busy} className="w-full">
-                {busy ? 'Saving…' : 'Set password and sign in'}
-              </Button>
-              <button
-                type="button"
-                onClick={backToSignIn}
-                className="w-full text-center text-xs text-ink-muted hover:text-ink"
-              >
-                Back to sign-in
-              </button>
-            </form>
-          )}
-
-          {passwordEnabled && !mustChange && (
-            <form onSubmit={(e) => void signInWithPassword(e)} className="space-y-3">
-              <Field label="Email">
-                <Input
-                  type="email"
-                  autoComplete="username"
-                  value={email}
-                  onChange={(e) => setEmail(e.target.value)}
-                  placeholder="you@dhvaj.in"
-                  required
-                />
-              </Field>
-              <Field label="Password">
-                <Input
-                  type="password"
-                  autoComplete="current-password"
-                  value={password}
-                  onChange={(e) => setPassword(e.target.value)}
-                  required
-                />
-              </Field>
-              <Button type="submit" disabled={busy} className="w-full">
-                {busy ? 'Signing in…' : 'Sign in'}
-              </Button>
-              <p className="text-xs text-ink-faint">
-                Forgot your password? Ask an administrator to reset it.
+                {notice}
               </p>
-            </form>
-          )}
+            )}
 
-          {!mustChange && passwordEnabled && (
-            <div className="mt-3">
-              <SignInByApproval email={email} onSignedIn={() => router.replace(AFTER_SIGN_IN)} />
-            </div>
-          )}
+            {passwordEnabled && mustChange && (
+              <form onSubmit={chooseOwnPassword} className="space-y-3">
+                <Field
+                  label="New password"
+                  hint="At least 10 characters. Avoid your name and common words."
+                >
+                  <Input
+                    type="password"
+                    autoComplete="new-password"
+                    value={newPassword}
+                    onChange={(e) => setNewPassword(e.target.value)}
+                    minLength={10}
+                    required
+                    autoFocus
+                  />
+                </Field>
+                <Field label="Confirm new password">
+                  <Input
+                    type="password"
+                    autoComplete="new-password"
+                    value={confirm}
+                    onChange={(e) => setConfirm(e.target.value)}
+                    minLength={10}
+                    required
+                  />
+                </Field>
+                <Button type="submit" disabled={busy} className="w-full">
+                  {busy ? 'Saving…' : 'Set password and sign in'}
+                </Button>
+                <button
+                  type="button"
+                  onClick={backToSignIn}
+                  className="w-full text-center text-xs text-ink-muted hover:text-ink"
+                >
+                  Back to sign-in
+                </button>
+              </form>
+            )}
 
-          {passwordEnabled && showMicrosoft && !mustChange && (
-            <div className="my-4 flex items-center gap-2 text-xs uppercase tracking-wide text-ink-faint">
-              <span className="h-px flex-1 bg-line-strong" />
-              <span>or</span>
-              <span className="h-px flex-1 bg-line-strong" />
-            </div>
-          )}
+            {passwordEnabled && !mustChange && (
+              <form onSubmit={(e) => void signInWithPassword(e)} className="space-y-3">
+                <Field label="Email">
+                  <Input
+                    type="email"
+                    autoComplete="username"
+                    value={email}
+                    onChange={(e) => setEmail(e.target.value)}
+                    placeholder="you@dhvaj.in"
+                    required
+                  />
+                </Field>
+                <Field label="Password">
+                  <Input
+                    type="password"
+                    autoComplete="current-password"
+                    value={password}
+                    onChange={(e) => setPassword(e.target.value)}
+                    required
+                  />
+                </Field>
+                <Button type="submit" disabled={busy} className="w-full">
+                  {busy ? 'Signing in…' : 'Sign in'}
+                </Button>
+                <p className="text-xs text-ink-faint">
+                  Forgot your password? Ask an administrator to reset it.
+                </p>
+              </form>
+            )}
 
-          {showMicrosoft && !mustChange && (
-            <Button
-              onClick={() => void run(loginWithEntra, 'Microsoft sign-in failed.')}
-              disabled={busy}
-              variant={passwordEnabled ? 'secondary' : 'primary'}
-              className="w-full"
-            >
-              {busy ? 'Signing in…' : 'Sign in with Microsoft'}
-            </Button>
-          )}
+            {!mustChange && passwordEnabled && (
+              <div className="mt-3">
+                <SignInByApproval email={email} onSignedIn={() => router.replace(AFTER_SIGN_IN)} />
+              </div>
+            )}
 
-          {error && <p className="mt-3 text-sm text-danger-600">{error}</p>}
-
-          {/* A production build with Microsoft sign-in shows no personas: the API
-              refuses developer sign-in there, and the personas aren't real staff. */}
-          {!mustChange && !(entraEnabled && process.env.NODE_ENV === 'production') && (
-            <div className="mt-6">
-              <div className="mb-2 flex items-center gap-2 text-xs font-medium uppercase tracking-wide text-ink-faint">
-                <span>{entraEnabled ? 'Developer sign-in (local only)' : 'Developer sign-in'}</span>
+            {passwordEnabled && showMicrosoft && !mustChange && (
+              <div className="my-4 flex items-center gap-2 text-xs uppercase tracking-wide text-ink-faint">
+                <span className="h-px flex-1 bg-line-strong" />
+                <span>or</span>
                 <span className="h-px flex-1 bg-line-strong" />
               </div>
-              <div className="grid grid-cols-2 gap-2">
-                {SEEDED.map((u) => (
-                  <button
-                    key={u.email}
-                    onClick={() => void run(() => login(u.email), 'Sign-in failed. Is the API running?')}
-                    disabled={busy}
-                    className="rounded-lg border border-line-strong px-3 py-2 text-left text-xs transition hover:border-primary-300 hover:bg-primary-50 disabled:opacity-50"
-                  >
-                    <div className="font-medium text-ink">{u.label}</div>
-                    <div className="text-ink-faint">{u.email}</div>
-                  </button>
-                ))}
+            )}
+
+            {showMicrosoft && !mustChange && (
+              <Button
+                onClick={() => void run(loginWithEntra, 'Microsoft sign-in failed.')}
+                disabled={busy}
+                variant={passwordEnabled ? 'secondary' : 'primary'}
+                className="w-full"
+              >
+                {busy ? 'Signing in…' : 'Sign in with Microsoft'}
+              </Button>
+            )}
+
+            {error && <p className="mt-3 text-sm text-danger-600">{error}</p>}
+
+            {/* A production build with Microsoft sign-in shows no personas: the API
+              refuses developer sign-in there, and the personas aren't real staff. */}
+            {!mustChange && !(entraEnabled && process.env.NODE_ENV === 'production') && (
+              <div className="mt-6">
+                <div className="mb-2 flex items-center gap-2 text-xs font-medium uppercase tracking-wide text-ink-faint">
+                  <span>
+                    {entraEnabled ? 'Developer sign-in (local only)' : 'Developer sign-in'}
+                  </span>
+                  <span className="h-px flex-1 bg-line-strong" />
+                </div>
+                <div className="grid grid-cols-2 gap-2">
+                  {SEEDED.map((u) => (
+                    <button
+                      key={u.email}
+                      onClick={() =>
+                        void run(() => login(u.email), 'Sign-in failed. Is the API running?')
+                      }
+                      disabled={busy}
+                      className="rounded-lg border border-line-strong px-3 py-2 text-left text-xs transition hover:border-primary-300 hover:bg-primary-50 disabled:opacity-50"
+                    >
+                      <div className="font-medium text-ink">{u.label}</div>
+                      <div className="text-ink-faint">{u.email}</div>
+                    </button>
+                  ))}
+                </div>
+                <p className="mt-3 text-xs text-ink-faint">
+                  Developer sign-in is disabled in production; there, staff use their portal
+                  password or Microsoft.
+                </p>
               </div>
-              <p className="mt-3 text-xs text-ink-faint">
-                Developer sign-in is disabled in production; there, staff use their portal password
-                or Microsoft.
-              </p>
-            </div>
-          )}
-        </CardBody>
-      </Card>
+            )}
+          </CardBody>
+        </Card>
+      </div>
     </div>
   );
 }

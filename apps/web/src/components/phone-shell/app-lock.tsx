@@ -12,12 +12,13 @@ import { Button } from '../ui';
  */
 export function useAppLock(userId: string | undefined): { locked: boolean; open: () => void } {
   const [state, setState] = useState<{ user?: string; open: boolean }>({ open: true });
+  let open = state.open;
   if (state.user !== userId) {
-    // Worked out while rendering, so nothing behind the lock is ever painted.
-    const open = !userId || !savedLock(userId) || !isLockDue(readSeen(), Date.now());
+    // Worked out while rendering, and used in this same render: nothing behind
+    // the lock is ever painted or fetched.
+    open = !userId || !savedLock(userId) || !isLockDue(readSeen(), Date.now());
     setState({ user: userId, open });
   }
-  const { open } = state;
 
   useEffect(() => {
     if (!userId || !open) return;
