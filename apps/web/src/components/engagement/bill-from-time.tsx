@@ -17,7 +17,15 @@ import { apiFetch, ApiError } from '@/lib/api';
 import { useFeatureFlags } from '@/lib/feature-flags';
 import { formatDate, formatMoney } from '@/lib/format';
 import { useToast } from '@/lib/toast';
-import { Button, Card, CardBody, CardHeader, CardTitle, EmptyState, Spinner } from '@/components/ui';
+import {
+  Button,
+  Card,
+  CardBody,
+  CardHeader,
+  CardTitle,
+  EmptyState,
+  Spinner,
+} from '@/components/ui';
 import { Input } from '@/components/form';
 import {
   linesTotal,
@@ -25,6 +33,7 @@ import {
   pickedStreams,
   timeStatusLine,
 } from '@/components/billing/time-billing';
+import { TableCards } from '@/components/phone';
 
 /** Billable hours (2 dp) of a summary row. */
 export function billableHours(r: Pick<TimeSummaryRow, 'billableSeconds'>): number {
@@ -77,7 +86,8 @@ function SummaryTime({ engagementId }: { engagementId: string }): JSX.Element {
   if (to) qs.set('to', to);
   const summary = useQuery({
     queryKey: ['time', 'summary', engagementId, qs.toString()],
-    queryFn: () => apiFetch<TimeSummary>(`/engagements/${engagementId}/time/summary?${qs.toString()}`),
+    queryFn: () =>
+      apiFetch<TimeSummary>(`/engagements/${engagementId}/time/summary?${qs.toString()}`),
     enabled: open,
   });
   const rows = (summary.data?.rows ?? []).filter((r) => r.billableSeconds > 0);
@@ -97,7 +107,8 @@ function SummaryTime({ engagementId }: { engagementId: string }): JSX.Element {
       void qc.invalidateQueries({ queryKey: ['engagement', engagementId, 'invoices'] });
       void qc.invalidateQueries({ queryKey: ['engagement', engagementId, 'tabs'] });
     },
-    onError: (err) => toast(err instanceof ApiError ? err.message : 'Could not raise the invoice.', 'error'),
+    onError: (err) =>
+      toast(err instanceof ApiError ? err.message : 'Could not raise the invoice.', 'error'),
   });
 
   return (
@@ -112,51 +123,73 @@ function SummaryTime({ engagementId }: { engagementId: string }): JSX.Element {
         <CardBody className="space-y-3 text-sm">
           <div className="flex flex-wrap items-center gap-2">
             <span className="text-ink-muted">Time from</span>
-            <Input className="w-auto" type="date" aria-label="From" value={from} onChange={(e) => setFrom(e.target.value)} />
+            <Input
+              className="w-auto"
+              type="date"
+              aria-label="From"
+              value={from}
+              onChange={(e) => setFrom(e.target.value)}
+            />
             <span className="text-ink-muted">to</span>
-            <Input className="w-auto" type="date" aria-label="To" value={to} onChange={(e) => setTo(e.target.value)} />
+            <Input
+              className="w-auto"
+              type="date"
+              aria-label="To"
+              value={to}
+              onChange={(e) => setTo(e.target.value)}
+            />
           </div>
           {summary.isLoading ? (
             <Spinner />
           ) : rows.length === 0 ? (
             <EmptyState>No billable time in this range.</EmptyState>
           ) : (
-            <table className="w-full">
-              <thead>
-                <tr className="border-b border-line text-left text-[11px] uppercase tracking-wide text-ink-faint">
-                  <th className="py-1.5 font-semibold">Stream</th>
-                  <th className="py-1.5 text-right font-semibold">Billable hours</th>
-                  <th className="py-1.5 text-right font-semibold">Rate / hour</th>
-                  <th className="py-1.5 text-right font-semibold">Amount</th>
-                </tr>
-              </thead>
-              <tbody>
-                {rows.map((r) => (
-                  <tr key={r.key} className="border-b border-line last:border-0">
-                    <td className="py-1.5">{STREAM_LABEL[r.key as Stream] ?? r.label}</td>
-                    <td className="py-1.5 text-right">{billableHours(r)}</td>
-                    <td className="py-1.5 text-right">
-                      <Input
-                        className="ml-auto w-28 text-right"
-                        inputMode="decimal"
-                        aria-label={`Rate for ${r.label}`}
-                        value={rates[r.key] ?? ''}
-                        onChange={(e) => setRates({ ...rates, [r.key]: e.target.value })}
-                      />
-                    </td>
-                    <td className="py-1.5 text-right">
-                      {Number(rates[r.key]) > 0 ? formatMoney(billableHours(r) * Number(rates[r.key])) : '—'}
-                    </td>
+            <TableCards className="md:overflow-visible">
+              <table className="w-full">
+                <thead>
+                  <tr className="border-b border-line text-left text-[11px] uppercase tracking-wide text-ink-faint">
+                    <th className="py-1.5 font-semibold">Stream</th>
+                    <th className="py-1.5 text-right font-semibold">Billable hours</th>
+                    <th className="py-1.5 text-right font-semibold">Rate / hour</th>
+                    <th className="py-1.5 text-right font-semibold">Amount</th>
                   </tr>
-                ))}
-              </tbody>
-            </table>
+                </thead>
+                <tbody>
+                  {rows.map((r) => (
+                    <tr key={r.key} className="border-b border-line last:border-0">
+                      <td className="py-1.5">{STREAM_LABEL[r.key as Stream] ?? r.label}</td>
+                      <td className="py-1.5 text-right">{billableHours(r)}</td>
+                      <td className="py-1.5 text-right">
+                        <Input
+                          className="ml-auto w-28 text-right"
+                          inputMode="decimal"
+                          aria-label={`Rate for ${r.label}`}
+                          value={rates[r.key] ?? ''}
+                          onChange={(e) => setRates({ ...rates, [r.key]: e.target.value })}
+                        />
+                      </td>
+                      <td className="py-1.5 text-right">
+                        {Number(rates[r.key]) > 0
+                          ? formatMoney(billableHours(r) * Number(rates[r.key]))
+                          : '—'}
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </TableCards>
           )}
           <div className="flex items-center gap-3">
-            <Button size="sm" disabled={lines.length === 0 || raise.isPending} onClick={() => raise.mutate()}>
+            <Button
+              size="sm"
+              disabled={lines.length === 0 || raise.isPending}
+              onClick={() => raise.mutate()}
+            >
               Raise draft invoice
             </Button>
-            {lines.length > 0 && <span className="text-ink-muted">Before tax: {formatMoney(total)}</span>}
+            {lines.length > 0 && (
+              <span className="text-ink-muted">Before tax: {formatMoney(total)}</span>
+            )}
           </div>
         </CardBody>
       )}
@@ -235,9 +268,21 @@ function BilledOnceTime({ engagementId }: { engagementId: string }): JSX.Element
         <CardBody className="space-y-3 text-sm">
           <div className="flex flex-wrap items-center gap-2">
             <span className="text-ink-muted">Time from</span>
-            <Input className="w-auto" type="date" aria-label="From" value={from} onChange={(e) => setFrom(e.target.value)} />
+            <Input
+              className="w-auto"
+              type="date"
+              aria-label="From"
+              value={from}
+              onChange={(e) => setFrom(e.target.value)}
+            />
             <span className="text-ink-muted">to</span>
-            <Input className="w-auto" type="date" aria-label="To" value={to} onChange={(e) => setTo(e.target.value)} />
+            <Input
+              className="w-auto"
+              type="date"
+              aria-label="To"
+              value={to}
+              onChange={(e) => setTo(e.target.value)}
+            />
           </div>
           {report.isLoading ? (
             <Spinner />
@@ -249,44 +294,54 @@ function BilledOnceTime({ engagementId }: { engagementId: string }): JSX.Element
                 Unbilled {hoursOf(report.data?.unbilledSeconds ?? 0)} h · on invoices{' '}
                 {hoursOf(report.data?.billedSeconds ?? 0)} h
               </p>
-              <table className="w-full">
-                <thead>
-                  <tr className="border-b border-line text-left text-[11px] uppercase tracking-wide text-ink-faint">
-                    <th className="w-6 py-1.5" />
-                    <th className="py-1.5 font-semibold">Date</th>
-                    <th className="py-1.5 font-semibold">Who</th>
-                    <th className="py-1.5 font-semibold">Stream</th>
-                    <th className="py-1.5 font-semibold">Work</th>
-                    <th className="py-1.5 text-right font-semibold">Hours</th>
-                    <th className="py-1.5 font-semibold">Billing</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {entries.map((e) => (
-                    <tr key={e.entryId} className="border-b border-line last:border-0">
-                      <td className="py-1.5">
-                        {e.status === 'unbilled' && (
-                          <input
-                            type="checkbox"
-                            aria-label={`Bill ${e.employeeName}, ${formatDate(e.workedOn)}`}
-                            checked={!unticked.has(e.entryId)}
-                            onChange={() => toggle(e.entryId)}
-                          />
-                        )}
-                      </td>
-                      <td className="py-1.5">{formatDate(e.workedOn)}</td>
-                      <td className="py-1.5">{e.employeeName}</td>
-                      <td className="py-1.5">{e.streamLabel}</td>
-                      <td className="py-1.5 text-ink-muted">{e.taskTitle ?? e.note ?? e.category ?? '—'}</td>
-                      <td className="py-1.5 text-right">{hoursOf(e.seconds)}</td>
-                      <td className={e.status === 'unbilled' ? 'py-1.5' : 'py-1.5 text-ink-muted'}>
-                        {timeStatusLine(e)}
-                        {e.status === 'billed' && e.billedRatePerHour && ` at ${formatMoney(e.billedRatePerHour)}/h`}
-                      </td>
+              <TableCards className="md:overflow-visible">
+                <table className="w-full">
+                  <thead>
+                    <tr className="border-b border-line text-left text-[11px] uppercase tracking-wide text-ink-faint">
+                      <th className="w-6 py-1.5" />
+                      <th className="py-1.5 font-semibold">Date</th>
+                      <th className="py-1.5 font-semibold">Who</th>
+                      <th className="py-1.5 font-semibold">Stream</th>
+                      <th data-cell="title" className="py-1.5 font-semibold">
+                        Work
+                      </th>
+                      <th className="py-1.5 text-right font-semibold">Hours</th>
+                      <th className="py-1.5 font-semibold">Billing</th>
                     </tr>
-                  ))}
-                </tbody>
-              </table>
+                  </thead>
+                  <tbody>
+                    {entries.map((e) => (
+                      <tr key={e.entryId} className="border-b border-line last:border-0">
+                        <td className="py-1.5">
+                          {e.status === 'unbilled' && (
+                            <input
+                              type="checkbox"
+                              aria-label={`Bill ${e.employeeName}, ${formatDate(e.workedOn)}`}
+                              checked={!unticked.has(e.entryId)}
+                              onChange={() => toggle(e.entryId)}
+                            />
+                          )}
+                        </td>
+                        <td className="py-1.5">{formatDate(e.workedOn)}</td>
+                        <td className="py-1.5">{e.employeeName}</td>
+                        <td className="py-1.5">{e.streamLabel}</td>
+                        <td className="py-1.5 text-ink-muted">
+                          {e.taskTitle ?? e.note ?? e.category ?? '—'}
+                        </td>
+                        <td className="py-1.5 text-right">{hoursOf(e.seconds)}</td>
+                        <td
+                          className={e.status === 'unbilled' ? 'py-1.5' : 'py-1.5 text-ink-muted'}
+                        >
+                          {timeStatusLine(e)}
+                          {e.status === 'billed' &&
+                            e.billedRatePerHour &&
+                            ` at ${formatMoney(e.billedRatePerHour)}/h`}
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </TableCards>
               {streams.length > 0 && (
                 <div className="flex flex-wrap items-center gap-3">
                   {streams.map((s) => (
@@ -308,7 +363,9 @@ function BilledOnceTime({ engagementId }: { engagementId: string }): JSX.Element
           <div className="flex items-center gap-3">
             <Button
               size="sm"
-              disabled={picked.length === 0 || unpriced.length > 0 || lines.length === 0 || raise.isPending}
+              disabled={
+                picked.length === 0 || unpriced.length > 0 || lines.length === 0 || raise.isPending
+              }
               onClick={() => raise.mutate()}
             >
               Raise draft invoice

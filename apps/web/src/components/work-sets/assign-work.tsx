@@ -25,6 +25,7 @@ import { StatusBadge } from '@/components/status-badge';
 import type { MyTask } from '@/lib/types';
 import { useWorkHref } from '@/lib/work-href';
 import { NewBadge, TaskLinks, givenLine, useMarkOpened } from '@/components/work/task-links';
+import { FilterSheet, TableCards } from '@/components/phone';
 
 export const WORK_SETS_KEY = ['work-sets'] as const;
 
@@ -132,7 +133,10 @@ function AssignPanel({ people }: { people: WorkSetPerson[] }): JSX.Element {
 
   return (
     <Panel title="Give a set of work">
-      <div className="mb-4 grid gap-3 sm:grid-cols-3 lg:grid-cols-6">
+      <FilterSheet
+        className="mb-4 grid gap-3 sm:grid-cols-3 lg:grid-cols-6"
+        active={Object.values(filters).filter((v) => v !== undefined).length}
+      >
         <Field label="Stream">
           <Select
             value={filters.stream ?? ''}
@@ -188,7 +192,7 @@ function AssignPanel({ people }: { people: WorkSetPerson[] }): JSX.Element {
             ))}
           </Select>
         </Field>
-      </div>
+      </FilterSheet>
 
       {tasks.isLoading ? (
         <Spinner label="Loading tasks…" />
@@ -197,7 +201,7 @@ function AssignPanel({ people }: { people: WorkSetPerson[] }): JSX.Element {
       ) : rows.length === 0 ? (
         <EmptyState>No open tasks match.</EmptyState>
       ) : (
-        <div className="overflow-x-auto">
+        <TableCards>
           <table className="w-full text-sm">
             <thead className="text-left text-xs uppercase tracking-wide text-ink-faint">
               <tr>
@@ -211,8 +215,12 @@ function AssignPanel({ people }: { people: WorkSetPerson[] }): JSX.Element {
                     }
                   />
                 </th>
-                <th className="py-2 pr-3">Client</th>
-                <th className="py-2 pr-3">Task</th>
+                <th data-cell="sub" className="py-2 pr-3">
+                  Client
+                </th>
+                <th data-cell="title" className="py-2 pr-3">
+                  Task
+                </th>
                 <th className="py-2 pr-3">Held by</th>
                 <th className="py-2 pr-3">Due</th>
                 <th className="py-2">Set</th>
@@ -256,7 +264,7 @@ function AssignPanel({ people }: { people: WorkSetPerson[] }): JSX.Element {
               ))}
             </tbody>
           </table>
-        </div>
+        </TableCards>
       )}
 
       <div className="mt-4 grid gap-3 border-t border-line pt-4 sm:grid-cols-2 lg:grid-cols-4">

@@ -49,6 +49,7 @@ import {
   type RunScope,
 } from '@/components/compliance/filing-runs-model';
 import { BulkAssignModal } from '@/components/compliance/bulk-assign-modal';
+import { TableCards } from '@/components/phone';
 
 const SCOPES: readonly (readonly [RunScope, string])[] = [
   ['all', 'All I can see'],
@@ -312,7 +313,7 @@ function RunsScreen(): JSX.Element {
       )}
       {run.data && rows.length > 0 && (
         <Card className="p-0">
-          <div className="scroll-slim overflow-x-auto">
+          <TableCards>
             <table className="w-full text-sm">
               <thead>
                 <tr className="border-b border-line bg-surface-raised/70 text-left">
@@ -350,7 +351,7 @@ function RunsScreen(): JSX.Element {
                 ))}
               </tbody>
             </table>
-          </div>
+          </TableCards>
         </Card>
       )}
 

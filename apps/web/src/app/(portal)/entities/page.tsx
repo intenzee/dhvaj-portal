@@ -32,11 +32,12 @@ const PAGE_SIZE = 25;
 const columns: ColumnDef<EntityRow, unknown>[] = [
   {
     header: 'Code',
+    meta: { phone: 'sub' },
     cell: ({ row }) => (
       <span className="font-medium text-primary-700">{row.original.entityCode}</span>
     ),
   },
-  { header: 'Legal name', accessorKey: 'legalName' },
+  { header: 'Legal name', accessorKey: 'legalName', meta: { phone: 'title' } },
   { header: 'Type', accessorKey: 'typeName' },
   {
     header: 'PAN',
@@ -182,7 +183,7 @@ function EntitiesInner(): JSX.Element {
       ) : (
         <>
           <SectionChips value={sections} onChange={setSections} className="mb-3" />
-          <div className="mb-4 flex flex-wrap gap-2">
+          <div className="filter-grid mb-4 flex flex-wrap gap-2">
             <input
               value={search}
               onChange={(e) => onSearch(e.target.value)}

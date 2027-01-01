@@ -23,6 +23,7 @@ import { humanize } from '@/lib/format';
 import type { EntityType, OfficeRow } from '@/lib/types';
 import { Badge, Button, Card, CardBody } from '@/components/ui';
 import { Field, Select } from '@/components/form';
+import { TableCards } from '@/components/phone';
 
 /**
  * ADR-0035 — "Import client logins": the person picks the firm's login
@@ -307,29 +308,31 @@ export function ClientImport(): JSX.Element {
           </Card>
 
           <Card className="overflow-x-auto p-0">
-            <table className="w-full text-sm">
-              <thead className="bg-surface-raised text-left text-xs text-ink-muted">
-                <tr>
-                  <th className="px-3 py-2">Rows</th>
-                  <th className="px-3 py-2">Client</th>
-                  <th className="px-3 py-2">GST registrations</th>
-                  <th className="px-3 py-2">Logins</th>
-                  <th className="px-3 py-2">What happens</th>
-                </tr>
-              </thead>
-              <tbody>
-                {rows.map((r) => (
-                  <ClientRow key={r.key} r={r} />
-                ))}
-                {rows.length === 0 && (
+            <TableCards className="md:overflow-visible">
+              <table className="w-full text-sm">
+                <thead className="bg-surface-raised text-left text-xs text-ink-muted">
                   <tr>
-                    <td colSpan={5} className="px-3 py-4 text-center text-ink-faint">
-                      No clients with problems.
-                    </td>
+                    <th className="px-3 py-2">Rows</th>
+                    <th className="px-3 py-2">Client</th>
+                    <th className="px-3 py-2">GST registrations</th>
+                    <th className="px-3 py-2">Logins</th>
+                    <th className="px-3 py-2">What happens</th>
                   </tr>
-                )}
-              </tbody>
-            </table>
+                </thead>
+                <tbody>
+                  {rows.map((r) => (
+                    <ClientRow key={r.key} r={r} />
+                  ))}
+                  {rows.length === 0 && (
+                    <tr>
+                      <td colSpan={5} className="px-3 py-4 text-center text-ink-faint">
+                        No clients with problems.
+                      </td>
+                    </tr>
+                  )}
+                </tbody>
+              </table>
+            </TableCards>
           </Card>
 
           <div className="flex flex-wrap items-center gap-3">

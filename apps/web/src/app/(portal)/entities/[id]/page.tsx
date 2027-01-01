@@ -63,6 +63,7 @@ import {
 import { Button } from '@/components/ui';
 import { MergeWithClientButton } from '@/components/entities/merge-clients-modal';
 import { MergedIntoBanner, PossibleDuplicateBanner } from '@/components/entities/duplicate-clients';
+import { TableCards } from '@/components/phone';
 
 const inr = (n: number | null): string => (n === null ? '—' : `₹${n.toLocaleString('en-IN')}`);
 
@@ -323,28 +324,36 @@ export default function EntityDetailPage(): JSX.Element {
           {currentFinancials.length === 0 && (
             <p className="text-sm text-ink-faint">No financial year recorded.</p>
           )}
-          <table className="w-full text-sm">
-            <thead className="text-left text-xs uppercase text-ink-faint">
-              <tr>
-                <th className="py-1 pr-4">FY</th>
-                <th className="py-1 pr-4">Turnover</th>
-                <th className="py-1 pr-4">Net worth</th>
-                <th className="py-1 pr-4">Borrowings</th>
-                <th className="py-1 pr-4">Source</th>
-              </tr>
-            </thead>
-            <tbody>
-              {currentFinancials.map((f) => (
-                <tr key={f.id} className="border-t border-line/60">
-                  <td className="py-1.5 pr-4 font-medium text-ink">{f.financialYear}</td>
-                  <td className="py-1.5 pr-4">{inr(f.turnover)}</td>
-                  <td className="py-1.5 pr-4">{inr(f.netWorth)}</td>
-                  <td className="py-1.5 pr-4">{inr(f.totalBorrowings)}</td>
-                  <td className="py-1.5 pr-4 text-ink-muted">{humanize(f.source)}</td>
+          <TableCards className="md:overflow-visible">
+            <table className="w-full text-sm">
+              <thead className="text-left text-xs uppercase text-ink-faint">
+                <tr>
+                  <th className="py-1 pr-4">FY</th>
+                  <th data-cell="stat" className="py-1 pr-4">
+                    Turnover
+                  </th>
+                  <th data-cell="stat" className="py-1 pr-4">
+                    Net worth
+                  </th>
+                  <th data-cell="stat" className="py-1 pr-4">
+                    Borrowings
+                  </th>
+                  <th className="py-1 pr-4">Source</th>
                 </tr>
-              ))}
-            </tbody>
-          </table>
+              </thead>
+              <tbody>
+                {currentFinancials.map((f) => (
+                  <tr key={f.id} className="border-t border-line/60">
+                    <td className="py-1.5 pr-4 font-medium text-ink">{f.financialYear}</td>
+                    <td className="py-1.5 pr-4">{inr(f.turnover)}</td>
+                    <td className="py-1.5 pr-4">{inr(f.netWorth)}</td>
+                    <td className="py-1.5 pr-4">{inr(f.totalBorrowings)}</td>
+                    <td className="py-1.5 pr-4 text-ink-muted">{humanize(f.source)}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </TableCards>
         </CardBody>
       </Card>
 
@@ -547,11 +556,16 @@ function Row({ left, right, badge }: { left: string; right: string; badge?: stri
 const engagementCols: ColumnDef<EngagementRow, unknown>[] = [
   {
     header: 'Code',
+    meta: { phone: 'sub' },
     cell: ({ row }) => (
       <span className="font-medium text-primary-700">{row.original.engagementCode}</span>
     ),
   },
-  { header: 'Service', cell: ({ row }) => servicesLabel(row.original) },
+  {
+    header: 'Service',
+    meta: { phone: 'title' },
+    cell: ({ row }) => servicesLabel(row.original),
+  },
   {
     header: 'Period',
     cell: ({ row }) => `${row.original.financialYear} ${row.original.periodLabel}`,

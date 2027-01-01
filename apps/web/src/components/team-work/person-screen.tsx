@@ -39,6 +39,7 @@ import {
   PageHeader,
   Spinner,
 } from '@/components/ui';
+import { TableCards, TableScroll } from '@/components/phone';
 
 const PERIOD_LABEL: Record<TeamWorkPeriod, string> = {
   week: 'This week',
@@ -508,7 +509,7 @@ export function PersonScreen({
           />
         </div>
         {d.lodged.length > 0 && (
-          <div className="mb-4 overflow-x-auto">
+          <TableCards className="mb-4">
             <table className="w-full text-sm">
               <thead className="text-xs text-ink-muted">
                 <tr>
@@ -558,7 +559,7 @@ export function PersonScreen({
                 ))}
               </tbody>
             </table>
-          </div>
+          </TableCards>
         )}
         {d.doneTasks.length > 0 ? (
           <ul>
@@ -600,51 +601,55 @@ export function PersonScreen({
             {all ? 'Not on any engagement.' : 'Not on any of your engagements.'}
           </p>
         ) : (
-          <table className="w-full text-sm">
-            <thead className="text-xs text-ink-muted">
-              <tr>
-                <th className="py-1 text-left">Engagement</th>
-                <th className="py-1 text-left">Their role</th>
-                <th className="py-1 text-left">Status</th>
-                <th className="py-1 text-right">Their hours</th>
-                <th className="py-1 text-right">Hours vs budget</th>
-              </tr>
-            </thead>
-            <tbody>
-              {d.engagements.map((g) => {
-                const over = g.budgetMinutes !== null && g.totalMinutes > g.budgetMinutes;
-                return (
-                  <tr key={g.engagementId} className="border-t border-line">
-                    <td className="py-1.5">
-                      <Link
-                        href={`/engagements/${g.engagementId}`}
-                        className="text-primary-700 hover:underline"
+          <TableCards className="md:overflow-visible">
+            <table className="w-full text-sm">
+              <thead className="text-xs text-ink-muted">
+                <tr>
+                  <th className="py-1 text-left">Engagement</th>
+                  <th className="py-1 text-left">Their role</th>
+                  <th className="py-1 text-left">Status</th>
+                  <th className="py-1 text-right">Their hours</th>
+                  <th className="py-1 text-right">Hours vs budget</th>
+                </tr>
+              </thead>
+              <tbody>
+                {d.engagements.map((g) => {
+                  const over = g.budgetMinutes !== null && g.totalMinutes > g.budgetMinutes;
+                  return (
+                    <tr key={g.engagementId} className="border-t border-line">
+                      <td className="py-1.5">
+                        <Link
+                          href={`/engagements/${g.engagementId}`}
+                          className="text-primary-700 hover:underline"
+                        >
+                          {g.engagementCode}
+                        </Link>
+                        <Link
+                          href={clientHref(g.entityId)}
+                          className="ml-2 text-xs text-ink-muted hover:underline"
+                        >
+                          {g.entityName}
+                        </Link>
+                      </td>
+                      <td className="py-1.5">{g.role}</td>
+                      <td className="py-1.5 capitalize">{g.status.replace('_', ' ')}</td>
+                      <td className="py-1.5 text-right tabular-nums">
+                        {hoursLabel(g.theirMinutes)}
+                      </td>
+                      <td
+                        className={`py-1.5 text-right tabular-nums ${over ? 'text-danger-700' : ''}`}
                       >
-                        {g.engagementCode}
-                      </Link>
-                      <Link
-                        href={clientHref(g.entityId)}
-                        className="ml-2 text-xs text-ink-muted hover:underline"
-                      >
-                        {g.entityName}
-                      </Link>
-                    </td>
-                    <td className="py-1.5">{g.role}</td>
-                    <td className="py-1.5 capitalize">{g.status.replace('_', ' ')}</td>
-                    <td className="py-1.5 text-right tabular-nums">{hoursLabel(g.theirMinutes)}</td>
-                    <td
-                      className={`py-1.5 text-right tabular-nums ${over ? 'text-danger-700' : ''}`}
-                    >
-                      {hoursLabel(g.totalMinutes)}
-                      {g.budgetMinutes !== null
-                        ? ` / ${hoursLabel(g.budgetMinutes)}`
-                        : ' (no budget)'}
-                    </td>
-                  </tr>
-                );
-              })}
-            </tbody>
-          </table>
+                        {hoursLabel(g.totalMinutes)}
+                        {g.budgetMinutes !== null
+                          ? ` / ${hoursLabel(g.budgetMinutes)}`
+                          : ' (no budget)'}
+                      </td>
+                    </tr>
+                  );
+                })}
+              </tbody>
+            </table>
+          </TableCards>
         )}
         {d.other && d.other.engagements > 0 && (
           <p className="mt-2 text-sm text-ink-muted">
@@ -685,24 +690,28 @@ export function PersonScreen({
           </p>
         )}
         {d.time.days.length > 0 && (
-          <table className="w-full max-w-md text-sm">
-            <thead className="text-xs text-ink-muted">
-              <tr>
-                <th className="py-1 text-left">Day</th>
-                <th className="py-1 text-right">Hours</th>
-                <th className="py-1 text-right">Chargeable</th>
-              </tr>
-            </thead>
-            <tbody>
-              {d.time.days.map((x) => (
-                <tr key={x.day} className="border-t border-line">
-                  <td className="py-1">{formatDate(x.day)}</td>
-                  <td className="py-1 text-right tabular-nums">{hoursLabel(x.minutes)}</td>
-                  <td className="py-1 text-right tabular-nums">{hoursLabel(x.chargeable ?? 0)}</td>
+          <TableScroll className="md:overflow-visible">
+            <table className="w-full max-w-md text-sm">
+              <thead className="text-xs text-ink-muted">
+                <tr>
+                  <th className="py-1 text-left">Day</th>
+                  <th className="py-1 text-right">Hours</th>
+                  <th className="py-1 text-right">Chargeable</th>
                 </tr>
-              ))}
-            </tbody>
-          </table>
+              </thead>
+              <tbody>
+                {d.time.days.map((x) => (
+                  <tr key={x.day} className="border-t border-line">
+                    <td className="py-1">{formatDate(x.day)}</td>
+                    <td className="py-1 text-right tabular-nums">{hoursLabel(x.minutes)}</td>
+                    <td className="py-1 text-right tabular-nums">
+                      {hoursLabel(x.chargeable ?? 0)}
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </TableScroll>
         )}
       </Section>
 
@@ -737,30 +746,32 @@ export function PersonScreen({
           <Stat label="Days present" value={`${d.leave.daysPresent} / ${d.leave.workingDays}`} />
           <Stat label="Leave in period" value={d.leave.daysInPeriod} />
         </div>
-        <table className="mb-3 w-full max-w-lg text-sm">
-          <thead className="text-xs text-ink-muted">
-            <tr>
-              <th className="py-1 text-left">Leave ({d.leave.year})</th>
-              <th className="py-1 text-right">Taken</th>
-              <th className="py-1 text-right">Pending</th>
-              <th className="py-1 text-right">Allowed</th>
-              <th className="py-1 text-right">Balance</th>
-            </tr>
-          </thead>
-          <tbody>
-            {d.leave.byType.map((l) => (
-              <tr key={l.type} className="border-t border-line">
-                <td className="py-1">{LEAVE_LABEL[l.type] ?? l.type}</td>
-                <td className="py-1 text-right tabular-nums">{l.taken}</td>
-                <td className="py-1 text-right tabular-nums">{l.pending}</td>
-                <td className="py-1 text-right tabular-nums">{l.allowed ?? '—'}</td>
-                <td className="py-1 text-right tabular-nums">
-                  {l.allowed === null ? '—' : l.allowed - l.taken}
-                </td>
+        <TableScroll className="md:overflow-visible">
+          <table className="mb-3 w-full max-w-lg text-sm">
+            <thead className="text-xs text-ink-muted">
+              <tr>
+                <th className="py-1 text-left">Leave ({d.leave.year})</th>
+                <th className="py-1 text-right">Taken</th>
+                <th className="py-1 text-right">Pending</th>
+                <th className="py-1 text-right">Allowed</th>
+                <th className="py-1 text-right">Balance</th>
               </tr>
-            ))}
-          </tbody>
-        </table>
+            </thead>
+            <tbody>
+              {d.leave.byType.map((l) => (
+                <tr key={l.type} className="border-t border-line">
+                  <td className="py-1">{LEAVE_LABEL[l.type] ?? l.type}</td>
+                  <td className="py-1 text-right tabular-nums">{l.taken}</td>
+                  <td className="py-1 text-right tabular-nums">{l.pending}</td>
+                  <td className="py-1 text-right tabular-nums">{l.allowed ?? '—'}</td>
+                  <td className="py-1 text-right tabular-nums">
+                    {l.allowed === null ? '—' : l.allowed - l.taken}
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </TableScroll>
         {d.leave.upcoming.length > 0 ? (
           <p className="text-sm">
             Upcoming:{' '}

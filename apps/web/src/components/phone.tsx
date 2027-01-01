@@ -29,8 +29,8 @@ export function isBlankCell(text: string): boolean {
  * show rows as cards (`.table-cards`). The same table stays on the page, so
  * inputs, ids and open rows are never doubled. A cell or a <th> can say what
  * it is with data-cell: "title" (the card's heading, the first column unless
- * another is named), "action" (the buttons, last), "full" (its own line) or
- * "hide".
+ * another is named), "sub" (small print under it), "stat" (a short figure, three
+ * to a line), "action" (the buttons, last), "full" (its own line) or "hide".
  */
 export function labelCells(table: HTMLTableElement): void {
   const heads = Array.from(table.tHead?.rows[table.tHead.rows.length - 1]?.cells ?? []);
@@ -59,9 +59,10 @@ export function labelCells(table: HTMLTableElement): void {
       const hasControl = cell.querySelector('button,a,input,select,textarea,img,svg') !== null;
       let kind: string;
       if (cell.colSpan > 1) kind = 'full';
-      else if (head?.dataset.cell) kind = head.dataset.cell;
       else if (at === title) kind = 'title';
-      else if (isBlankCell(cell.textContent ?? '') && !hasControl) kind = 'blank';
+      else if (isBlankCell(cell.textContent ?? '') && !hasControl && head?.dataset.cell !== 'stat')
+        kind = 'blank';
+      else if (head?.dataset.cell) kind = head.dataset.cell;
       else if (heads.length === 0) kind = 'full';
       else if (!label) kind = at < title ? 'lead' : 'action';
       else kind = 'field';
@@ -149,6 +150,35 @@ export function TableScroll({
   );
 }
 
+/** A long list (<ul>) that starts with its first 30 on a phone, then a button for the rest. */
+export function FoldList({
+  count,
+  className,
+  children,
+}: {
+  count: number;
+  className?: string;
+  children: ReactNode;
+}): JSX.Element {
+  const phone = useIsPhone();
+  const [open, setOpen] = useState(false);
+  const fold = phone && !open && count > FOLD_AT;
+  return (
+    <>
+      <ul data-folded={fold ? '' : undefined} className={cn('fold-list', className)}>
+        {children}
+      </ul>
+      {fold && (
+        <div className="border-t border-line p-3">
+          <Button variant="secondary" className="w-full" onClick={() => setOpen(true)}>
+            Show all {count}
+          </Button>
+        </div>
+      )}
+    </>
+  );
+}
+
 /**
  * A row of tabs or filter chips: one line that slides sideways on a phone, with
  * the chosen one brought into view. `className` is the row's own look.
@@ -218,7 +248,12 @@ export function FilterSheet({
   if (!phone) return <div className={className}>{children}</div>;
   return (
     <>
-      <Button variant="secondary" onClick={() => setOpen(true)} aria-haspopup="dialog">
+      <Button
+        variant="secondary"
+        className="mb-3"
+        onClick={() => setOpen(true)}
+        aria-haspopup="dialog"
+      >
         <SlidersHorizontal className="h-4 w-4" aria-hidden />
         {title}
         {active > 0 && (

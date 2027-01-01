@@ -16,6 +16,7 @@ import { Badge, Button, EmptyState, PageHeader, Panel, Spinner } from '@/compone
 import { Field, Input, Select } from '@/components/form';
 import { StatusBadge } from '@/components/status-badge';
 import { WORK_SETS_KEY, filingOf } from './assign-work';
+import { TableCards } from '@/components/phone';
 
 const errorText = (err: unknown, fallback: string): string =>
   err instanceof ApiError ? err.message : fallback;
@@ -105,13 +106,17 @@ function SetTasks({ set }: { set: WorkSetDetail }): JSX.Element {
       {set.tasks.length === 0 ? (
         <EmptyState>No tasks left in this set.</EmptyState>
       ) : (
-        <div className="overflow-x-auto">
+        <TableCards>
           <table className="w-full text-sm">
             <thead className="text-left text-xs uppercase tracking-wide text-ink-faint">
               <tr>
                 {set.canSplit && <th className="w-8 py-2" />}
-                <th className="py-2 pr-3">Client</th>
-                <th className="py-2 pr-3">Task</th>
+                <th data-cell="sub" className="py-2 pr-3">
+                  Client
+                </th>
+                <th data-cell="title" className="py-2 pr-3">
+                  Task
+                </th>
                 <th className="py-2 pr-3">Held by</th>
                 <th className="py-2 pr-3">Reviewer</th>
                 <th className="py-2 pr-3">Due</th>
@@ -158,7 +163,7 @@ function SetTasks({ set }: { set: WorkSetDetail }): JSX.Element {
               ))}
             </tbody>
           </table>
-        </div>
+        </TableCards>
       )}
 
       {set.canSplit && set.tasks.length > 0 && (

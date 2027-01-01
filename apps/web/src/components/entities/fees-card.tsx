@@ -21,6 +21,7 @@ import { can } from '@/lib/principal';
 import { useToast } from '@/lib/toast';
 import { Badge, Button, Card, CardBody, CardHeader, CardTitle, Spinner } from '@/components/ui';
 import { Input, Select } from '@/components/form';
+import { TableCards } from '@/components/phone';
 
 /**
  * CM-4 · Client 360's Fees card: each open engagement's fee for the current
@@ -57,29 +58,39 @@ export function FeesCard({ entityId }: { entityId: string }): JSX.Element | null
           </p>
         )}
         {fees.data && fees.data.rows.length > 0 && (
-          <table className="w-full text-sm">
-            <thead className="text-left text-xs uppercase text-ink-faint">
-              <tr>
-                <th className="py-1 pr-4">Service</th>
-                <th className="py-1 pr-4">FY</th>
-                <th className="py-1 pr-4">Fee</th>
-                <th className="py-1 pr-4">Invoiced</th>
-                <th className="py-1 pr-4">Year value</th>
-                <th className="py-1 pr-4">Unbilled</th>
-                <th className="py-1" />
-              </tr>
-            </thead>
-            <tbody>
-              {fees.data.rows.map((r) => (
-                <FeeRow
-                  key={r.engagementId}
-                  entityId={entityId}
-                  row={r}
-                  canEdit={fees.data.canEdit}
-                />
-              ))}
-            </tbody>
-          </table>
+          <TableCards className="md:overflow-visible">
+            <table className="w-full text-sm">
+              <thead className="text-left text-xs uppercase text-ink-faint">
+                <tr>
+                  <th className="py-1 pr-4">Service</th>
+                  <th className="py-1 pr-4">FY</th>
+                  <th data-cell="stat" className="py-1 pr-4">
+                    Fee
+                  </th>
+                  <th data-cell="stat" className="py-1 pr-4">
+                    Invoiced
+                  </th>
+                  <th data-cell="stat" className="py-1 pr-4">
+                    Year value
+                  </th>
+                  <th data-cell="stat" className="py-1 pr-4">
+                    Unbilled
+                  </th>
+                  <th className="py-1" />
+                </tr>
+              </thead>
+              <tbody>
+                {fees.data.rows.map((r) => (
+                  <FeeRow
+                    key={r.engagementId}
+                    entityId={entityId}
+                    row={r}
+                    canEdit={fees.data.canEdit}
+                  />
+                ))}
+              </tbody>
+            </table>
+          </TableCards>
         )}
       </CardBody>
     </Card>

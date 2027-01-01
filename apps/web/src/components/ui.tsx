@@ -13,10 +13,15 @@ export function Card({ className, ...props }: HTMLAttributes<HTMLDivElement>): J
 }
 
 export function CardHeader({ className, ...props }: HTMLAttributes<HTMLDivElement>): JSX.Element {
-  return <div className={cn('border-b border-line px-5 py-3.5 max-md:px-4', className)} {...props} />;
+  return (
+    <div className={cn('border-b border-line px-5 py-3.5 max-md:px-4', className)} {...props} />
+  );
 }
 
-export function CardTitle({ className, ...props }: HTMLAttributes<HTMLHeadingElement>): JSX.Element {
+export function CardTitle({
+  className,
+  ...props
+}: HTMLAttributes<HTMLHeadingElement>): JSX.Element {
   return <h3 className={cn('text-[15px] font-semibold text-ink', className)} {...props} />;
 }
 
@@ -167,10 +172,12 @@ export function PageHeader({
             <ArrowLeft className="h-3.5 w-3.5" aria-hidden /> {back.label}
           </Link>
         )}
-        <h1 className="text-2xl font-bold tracking-tight text-ink max-md:text-[22px] max-md:leading-tight">{title}</h1>
+        <h1 className="text-2xl font-bold tracking-tight text-ink max-md:text-[22px] max-md:leading-tight">
+          {title}
+        </h1>
         {subtitle && <p className="mt-1 text-sm text-ink-muted">{subtitle}</p>}
       </div>
-      {actions}
+      {actions && <div className="page-actions md:contents">{actions}</div>}
     </div>
   );
 }

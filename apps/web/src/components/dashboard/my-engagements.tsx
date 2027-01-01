@@ -11,6 +11,7 @@ import { Panel, Spinner, EmptyState, Badge } from '@/components/ui';
 import { StatusBadge } from '@/components/status-badge';
 import { SectionSelect, useStoredSections } from '@/components/section-filter';
 import { engagementListPath, myEngagementsHref } from '@/lib/list-paths';
+import { TableCards } from '@/components/phone';
 
 export function MyEngagementsPanel(): JSX.Element {
   const { principal } = useAuth();
@@ -46,7 +47,7 @@ export function MyEngagementsPanel(): JSX.Element {
         </div>
       )}
       {q.data && q.data.items.length > 0 && (
-        <div className="overflow-x-auto">
+        <TableCards>
           <table className="w-full text-sm">
             <thead>
               <tr className="border-b border-line text-left text-[11px] uppercase tracking-wide text-ink-faint">
@@ -86,7 +87,7 @@ export function MyEngagementsPanel(): JSX.Element {
               ))}
             </tbody>
           </table>
-        </div>
+        </TableCards>
       )}
     </Panel>
   );

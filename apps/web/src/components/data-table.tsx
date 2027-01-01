@@ -17,7 +17,7 @@ declare module '@tanstack/react-table' {
   // The type parameters have to match the library's own declaration.
   interface ColumnMeta<TData extends RowData, TValue> {
     /** What the column is on a phone's card: see labelCells in phone.tsx. */
-    phone?: 'title' | 'hide' | 'action' | 'full';
+    phone?: 'title' | 'sub' | 'stat' | 'hide' | 'action' | 'full';
   }
 }
 

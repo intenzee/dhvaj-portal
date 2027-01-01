@@ -48,6 +48,7 @@ const OTHER_STATUSES = ENGAGEMENT_STATUSES.filter((s) => !COMMON_STATUSES.includ
 
 const codeColumn: ColumnDef<EngagementRow, unknown> = {
   header: 'Code',
+  meta: { phone: 'sub' },
   cell: ({ row }) => (
     <span className="font-medium text-primary-700">{row.original.engagementCode}</span>
   ),
@@ -63,7 +64,7 @@ const kindColumn: ColumnDef<EngagementRow, unknown> = {
 
 const columns: ColumnDef<EngagementRow, unknown>[] = [
   codeColumn,
-  { header: 'Client', accessorKey: 'entityName' },
+  { header: 'Client', accessorKey: 'entityName', meta: { phone: 'title' } },
   {
     header: 'Service',
     cell: ({ row }) => (

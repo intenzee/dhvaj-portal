@@ -33,6 +33,7 @@ import { Badge, Button, Card, CardBody } from '@/components/ui';
 import { Field, Select } from '@/components/form';
 import { ACTION_LABEL } from './client-import';
 import { MergeClientsModal, VerdictBadge } from './merge-clients-modal';
+import { TableCards } from '@/components/phone';
 
 /**
  * The Client Master workbook: Export gives every client in the firm's
@@ -382,33 +383,35 @@ export function ClientMaster(): JSX.Element {
           </Card>
 
           <Card className="overflow-x-auto p-0">
-            <table className="w-full text-sm">
-              <thead className="bg-surface-raised text-left text-xs text-ink-muted">
-                <tr>
-                  <th className="px-3 py-2">Row</th>
-                  <th className="px-3 py-2">Client</th>
-                  <th className="px-3 py-2">What it fills in or adds</th>
-                  <th className="px-3 py-2">What happens</th>
-                </tr>
-              </thead>
-              <tbody>
-                {rows.map((r) => (
-                  <MasterRowView
-                    key={r.row}
-                    r={r}
-                    // The row now meets one client: read the file again.
-                    onMerged={() => preview.mutate()}
-                  />
-                ))}
-                {rows.length === 0 && (
+            <TableCards className="md:overflow-visible">
+              <table className="w-full text-sm">
+                <thead className="bg-surface-raised text-left text-xs text-ink-muted">
                   <tr>
-                    <td colSpan={4} className="px-3 py-4 text-center text-ink-faint">
-                      {problemsOnly ? 'No rows with problems.' : 'No row adds anything new.'}
-                    </td>
+                    <th className="px-3 py-2">Row</th>
+                    <th className="px-3 py-2">Client</th>
+                    <th className="px-3 py-2">What it fills in or adds</th>
+                    <th className="px-3 py-2">What happens</th>
                   </tr>
-                )}
-              </tbody>
-            </table>
+                </thead>
+                <tbody>
+                  {rows.map((r) => (
+                    <MasterRowView
+                      key={r.row}
+                      r={r}
+                      // The row now meets one client: read the file again.
+                      onMerged={() => preview.mutate()}
+                    />
+                  ))}
+                  {rows.length === 0 && (
+                    <tr>
+                      <td colSpan={4} className="px-3 py-4 text-center text-ink-faint">
+                        {problemsOnly ? 'No rows with problems.' : 'No row adds anything new.'}
+                      </td>
+                    </tr>
+                  )}
+                </tbody>
+              </table>
+            </TableCards>
           </Card>
 
           <div className="flex flex-wrap items-center gap-3">

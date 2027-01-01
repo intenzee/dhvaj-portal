@@ -22,6 +22,7 @@ import { StreamLeadEditor } from '@/components/engagement/stream-lead-editor';
 import { formatDate, formatMoney } from '@/lib/format';
 import { Card, CardBody, CardHeader, CardTitle, EmptyState } from '@/components/ui';
 import { FilingStatusBadge, daysLeftText, dueTone } from '@/components/filing/filing-status';
+import { TableScroll } from '@/components/phone';
 
 export const tabsKey = (engagementId: string) => ['engagement', engagementId, 'tabs'] as const;
 
@@ -268,34 +269,36 @@ export function ScopeByYearCard({ tabs }: { tabs: EngagementTabs }): JSX.Element
         <CardTitle>Scope by year</CardTitle>
       </CardHeader>
       <CardBody className="overflow-x-auto p-0">
-        <table className="w-full text-sm">
-          <thead>
-            <tr className="border-b border-line bg-surface-raised/70 text-left text-[11px] uppercase tracking-wide text-ink-faint">
-              <th className="px-4 py-2 font-semibold">Year</th>
-              {tabs.streams.map((s) => (
-                <th key={s.stream} className="px-4 py-2 font-semibold">
-                  {STREAM_LABEL[s.stream as Stream] ?? s.stream}
-                </th>
-              ))}
-            </tr>
-          </thead>
-          <tbody>
-            {tabs.financialYears.map((fy) => (
-              <tr key={fy} className="border-b border-line last:border-0">
-                <td className="px-4 py-2 font-medium">FY {fy}</td>
+        <TableScroll className="md:overflow-visible">
+          <table className="w-full text-sm">
+            <thead>
+              <tr className="border-b border-line bg-surface-raised/70 text-left text-[11px] uppercase tracking-wide text-ink-faint">
+                <th className="px-4 py-2 font-semibold">Year</th>
                 {tabs.streams.map((s) => (
-                  <td key={s.stream} className="px-4 py-2">
-                    {s.financialYears.includes(fy) ? (
-                      <span className="text-success-700">✓ in scope</span>
-                    ) : (
-                      <span className="text-ink-faint">—</span>
-                    )}
-                  </td>
+                  <th key={s.stream} className="px-4 py-2 font-semibold">
+                    {STREAM_LABEL[s.stream as Stream] ?? s.stream}
+                  </th>
                 ))}
               </tr>
-            ))}
-          </tbody>
-        </table>
+            </thead>
+            <tbody>
+              {tabs.financialYears.map((fy) => (
+                <tr key={fy} className="border-b border-line last:border-0">
+                  <td className="px-4 py-2 font-medium">FY {fy}</td>
+                  {tabs.streams.map((s) => (
+                    <td key={s.stream} className="px-4 py-2">
+                      {s.financialYears.includes(fy) ? (
+                        <span className="text-success-700">✓ in scope</span>
+                      ) : (
+                        <span className="text-ink-faint">—</span>
+                      )}
+                    </td>
+                  ))}
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </TableScroll>
       </CardBody>
     </Card>
   );

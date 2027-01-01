@@ -104,7 +104,7 @@ import { GenerateComplianceButton } from '@/components/actions/generate-complian
 import { RecordEventButton } from '@/components/compliance/record-event-modal';
 import { ObligationExtensionActions } from '@/components/compliance/extension-modals';
 import { DeadlineLayersModal } from '@/components/compliance/deadline-layers-modal';
-import { ScrollTabs } from '@/components/phone';
+import { ScrollTabs, TableCards } from '@/components/phone';
 
 type TabKey = string;
 
@@ -652,93 +652,95 @@ export default function EngagementDetailPage(): JSX.Element {
                 </div>
               )}
               {tasks.data && tasks.data.items.length > 0 && (
-                <table className="w-full text-sm">
-                  <thead>
-                    <tr className="border-b border-line bg-surface-raised/70 text-left text-[11px] uppercase tracking-wide text-ink-faint">
-                      <th className="px-4 py-2.5 font-semibold">Task</th>
-                      <th className="px-4 py-2.5 font-semibold">Assignee</th>
-                      <th className="px-4 py-2.5 font-semibold">Priority</th>
-                      <th className="px-4 py-2.5 font-semibold">Due</th>
-                      <th className="px-4 py-2.5 font-semibold">Status</th>
-                      <th className="px-4 py-2.5" />
-                    </tr>
-                  </thead>
-                  <tbody>
-                    {tasks.data.items.map((t) => {
-                      const isOpen = openTasks.has(t.id);
-                      return (
-                        <Fragment key={t.id}>
-                          <tr
-                            data-task-id={t.id}
-                            className={`border-b border-line last:border-0 ${isOpen ? 'bg-surface-sunken/60' : ''}`}
-                          >
-                            <td className="px-4 py-2.5">
-                              <button
-                                type="button"
-                                aria-expanded={isOpen}
-                                onClick={() => toggleTask(t.id)}
-                                className="group flex items-center gap-2 text-left font-medium text-primary-700 hover:underline"
-                                title={isOpen ? 'Collapse this task' : 'Open this task'}
-                              >
-                                <ExpandToggle open={isOpen} />
-                                {t.title}
-                              </button>
-                            </td>
-                            <td className="px-4 py-2.5 text-ink-muted">
-                              {t.assignedToName ?? 'Unassigned'}
-                            </td>
-                            <td className="px-4 py-2.5">
-                              <PriorityBadge priority={t.priority} />
-                            </td>
-                            <td className="px-4 py-2.5 text-ink-muted">
-                              {t.dueDate ? formatDate(t.dueDate) : '—'}
-                            </td>
-                            <td className="px-4 py-2.5">
-                              <TaskStatusControl task={t} />
-                            </td>
-                            <td className="px-4 py-2.5 text-right">
-                              <button
-                                type="button"
-                                onClick={() => toggleTask(t.id)}
-                                className="inline-flex items-center gap-1 rounded p-1.5 text-ink-muted hover:bg-surface-sunken hover:text-primary-600"
-                                title={isOpen ? 'Hide documents' : 'Documents'}
-                              >
-                                <FolderOpen className="h-4 w-4" />
-                              </button>
-                            </td>
-                          </tr>
-                          {isOpen && (
-                            <tr className="border-b border-line last:border-0">
-                              <td colSpan={6} className="px-4 pb-4">
-                                {/* The task's own files, worked in place under its row. */}
-                                <InlinePanel
-                                  open
-                                  onClose={() => toggleTask(t.id)}
-                                  title={t.title}
-                                  description={[
-                                    'Task documents',
-                                    t.isOverdue ? 'Overdue' : null,
-                                    t.blockedByOpenCount > 0
-                                      ? `Blocked by ${t.blockedByOpenCount} open task(s)`
-                                      : null,
-                                  ]
-                                    .filter(Boolean)
-                                    .join(' · ')}
+                <TableCards className="md:overflow-visible">
+                  <table className="w-full text-sm">
+                    <thead>
+                      <tr className="border-b border-line bg-surface-raised/70 text-left text-[11px] uppercase tracking-wide text-ink-faint">
+                        <th className="px-4 py-2.5 font-semibold">Task</th>
+                        <th className="px-4 py-2.5 font-semibold">Assignee</th>
+                        <th className="px-4 py-2.5 font-semibold">Priority</th>
+                        <th className="px-4 py-2.5 font-semibold">Due</th>
+                        <th className="px-4 py-2.5 font-semibold">Status</th>
+                        <th className="px-4 py-2.5" />
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {tasks.data.items.map((t) => {
+                        const isOpen = openTasks.has(t.id);
+                        return (
+                          <Fragment key={t.id}>
+                            <tr
+                              data-task-id={t.id}
+                              className={`border-b border-line last:border-0 ${isOpen ? 'bg-surface-sunken/60' : ''}`}
+                            >
+                              <td className="px-4 py-2.5">
+                                <button
+                                  type="button"
+                                  aria-expanded={isOpen}
+                                  onClick={() => toggleTask(t.id)}
+                                  className="group flex items-center gap-2 text-left font-medium text-primary-700 hover:underline"
+                                  title={isOpen ? 'Collapse this task' : 'Open this task'}
                                 >
-                                  <DocumentsPanel
-                                    engagementId={e.id}
-                                    scope={{ taskId: t.id }}
-                                    scopeLabel={t.title}
-                                  />
-                                </InlinePanel>
+                                  <ExpandToggle open={isOpen} />
+                                  {t.title}
+                                </button>
+                              </td>
+                              <td className="px-4 py-2.5 text-ink-muted">
+                                {t.assignedToName ?? 'Unassigned'}
+                              </td>
+                              <td className="px-4 py-2.5">
+                                <PriorityBadge priority={t.priority} />
+                              </td>
+                              <td className="px-4 py-2.5 text-ink-muted">
+                                {t.dueDate ? formatDate(t.dueDate) : '—'}
+                              </td>
+                              <td className="px-4 py-2.5">
+                                <TaskStatusControl task={t} />
+                              </td>
+                              <td className="px-4 py-2.5 text-right">
+                                <button
+                                  type="button"
+                                  onClick={() => toggleTask(t.id)}
+                                  className="inline-flex items-center gap-1 rounded p-1.5 text-ink-muted hover:bg-surface-sunken hover:text-primary-600"
+                                  title={isOpen ? 'Hide documents' : 'Documents'}
+                                >
+                                  <FolderOpen className="h-4 w-4" />
+                                </button>
                               </td>
                             </tr>
-                          )}
-                        </Fragment>
-                      );
-                    })}
-                  </tbody>
-                </table>
+                            {isOpen && (
+                              <tr className="border-b border-line last:border-0">
+                                <td colSpan={6} className="px-4 pb-4">
+                                  {/* The task's own files, worked in place under its row. */}
+                                  <InlinePanel
+                                    open
+                                    onClose={() => toggleTask(t.id)}
+                                    title={t.title}
+                                    description={[
+                                      'Task documents',
+                                      t.isOverdue ? 'Overdue' : null,
+                                      t.blockedByOpenCount > 0
+                                        ? `Blocked by ${t.blockedByOpenCount} open task(s)`
+                                        : null,
+                                    ]
+                                      .filter(Boolean)
+                                      .join(' · ')}
+                                  >
+                                    <DocumentsPanel
+                                      engagementId={e.id}
+                                      scope={{ taskId: t.id }}
+                                      scopeLabel={t.title}
+                                    />
+                                  </InlinePanel>
+                                </td>
+                              </tr>
+                            )}
+                          </Fragment>
+                        );
+                      })}
+                    </tbody>
+                  </table>
+                </TableCards>
               )}
             </Card>
           </section>
@@ -755,48 +757,50 @@ export default function EngagementDetailPage(): JSX.Element {
                 </div>
               )}
               {deps.data && deps.data.items.length > 0 && (
-                <table className="w-full text-sm">
-                  <thead>
-                    <tr className="border-b border-line bg-surface-raised/70 text-left text-[11px] uppercase tracking-wide text-ink-faint">
-                      <th className="px-4 py-2.5 font-semibold">Requested</th>
-                      <th className="px-4 py-2.5 font-semibold">Status</th>
-                      <th className="px-4 py-2.5 font-semibold">Escalation</th>
-                      <th className="px-4 py-2.5" />
-                    </tr>
-                  </thead>
-                  <tbody>
-                    {deps.data.items.map((d) => (
-                      <tr
-                        key={d.id}
-                        data-request-id={d.id}
-                        className="border-b border-line last:border-0"
-                      >
-                        <td className="px-4 py-2.5 text-ink">{d.requestedInfo}</td>
-                        <td className="px-4 py-2.5">
-                          <StatusBadge status={d.status} />
-                        </td>
-                        <td className="px-4 py-2.5 text-ink-muted">
-                          {d.escalationDate ? formatDate(d.escalationDate) : '—'}
-                        </td>
-                        <td className="px-4 py-2.5 text-right">
-                          <div className="flex items-center justify-end gap-2">
-                            {CLIENT_UPLOAD_ENABLED && (
-                              <Button
-                                size="sm"
-                                variant="ghost"
-                                onClick={() => setLinkForDep(d)}
-                                title="Create a secure upload link for the client"
-                              >
-                                Upload link
-                              </Button>
-                            )}
-                            <ClientDependencyActions dep={d} />
-                          </div>
-                        </td>
+                <TableCards className="md:overflow-visible">
+                  <table className="w-full text-sm">
+                    <thead>
+                      <tr className="border-b border-line bg-surface-raised/70 text-left text-[11px] uppercase tracking-wide text-ink-faint">
+                        <th className="px-4 py-2.5 font-semibold">Requested</th>
+                        <th className="px-4 py-2.5 font-semibold">Status</th>
+                        <th className="px-4 py-2.5 font-semibold">Escalation</th>
+                        <th className="px-4 py-2.5" />
                       </tr>
-                    ))}
-                  </tbody>
-                </table>
+                    </thead>
+                    <tbody>
+                      {deps.data.items.map((d) => (
+                        <tr
+                          key={d.id}
+                          data-request-id={d.id}
+                          className="border-b border-line last:border-0"
+                        >
+                          <td className="px-4 py-2.5 text-ink">{d.requestedInfo}</td>
+                          <td className="px-4 py-2.5">
+                            <StatusBadge status={d.status} />
+                          </td>
+                          <td className="px-4 py-2.5 text-ink-muted">
+                            {d.escalationDate ? formatDate(d.escalationDate) : '—'}
+                          </td>
+                          <td className="px-4 py-2.5 text-right">
+                            <div className="flex items-center justify-end gap-2">
+                              {CLIENT_UPLOAD_ENABLED && (
+                                <Button
+                                  size="sm"
+                                  variant="ghost"
+                                  onClick={() => setLinkForDep(d)}
+                                  title="Create a secure upload link for the client"
+                                >
+                                  Upload link
+                                </Button>
+                              )}
+                              <ClientDependencyActions dep={d} />
+                            </div>
+                          </td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </TableCards>
               )}
             </Card>
           </section>
@@ -820,67 +824,69 @@ export default function EngagementDetailPage(): JSX.Element {
               </div>
             )}
             {compliance.data && compliance.data.items.length > 0 && (
-              <table className="w-full text-sm">
-                <thead>
-                  <tr className="border-b border-line bg-surface-raised/70 text-left text-[11px] uppercase tracking-wide text-ink-faint">
-                    <th className="px-4 py-2.5 font-semibold">Obligation</th>
-                    <th className="px-4 py-2.5 font-semibold">Category</th>
-                    <th className="px-4 py-2.5 font-semibold">Statutory</th>
-                    <th className="px-4 py-2.5 font-semibold">Internal SLA</th>
-                    <th className="px-4 py-2.5 font-semibold">Status</th>
-                    <th className="px-4 py-2.5 font-semibold">Deadlines</th>
-                    <th className="px-4 py-2.5 font-semibold text-right">Extension</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {compliance.data.items.map((c) => (
-                    <tr key={c.id} className="border-b border-line last:border-0">
-                      <td className="px-4 py-2.5 text-ink">{c.complianceRuleName}</td>
-                      <td className="px-4 py-2.5">
-                        {c.dueDateCategory ? (
-                          <Badge tone="neutral">{humanize(c.dueDateCategory)}</Badge>
-                        ) : null}
-                      </td>
-                      <td
-                        className={`px-4 py-2.5 ${c.isStatutoryOverdue ? 'font-medium text-danger-600' : 'text-ink-muted'}`}
-                      >
-                        {formatDate(c.effectiveStatutoryDeadline)}
-                        {c.isExtended && (
-                          <span
-                            className="ml-1 text-xs font-medium text-secondary-600"
-                            title={
-                              c.revisedStatutoryDeadline
-                                ? `Government extension — revised from ${formatDate(c.statutoryDeadline)}`
-                                : 'Government extension applied'
-                            }
-                          >
-                            · Extended
-                          </span>
-                        )}
-                      </td>
-                      <td
-                        className={`px-4 py-2.5 ${c.isInternallyOverdue ? 'font-medium text-warning-700' : 'text-ink-muted'}`}
-                      >
-                        {formatDate(c.effectiveInternalSlaDate)}
-                      </td>
-                      <td className="px-4 py-2.5">
-                        <StatusBadge status={c.status} />
-                      </td>
-                      <td className="px-4 py-2.5">
-                        <button
-                          onClick={() => setDeadlinesFor(c)}
-                          className="text-xs font-medium text-primary-600 hover:underline"
-                        >
-                          Manage layers
-                        </button>
-                      </td>
-                      <td className="px-4 py-2.5">
-                        <ObligationExtensionActions engagementId={e.id} obligation={c} />
-                      </td>
+              <TableCards className="md:overflow-visible">
+                <table className="w-full text-sm">
+                  <thead>
+                    <tr className="border-b border-line bg-surface-raised/70 text-left text-[11px] uppercase tracking-wide text-ink-faint">
+                      <th className="px-4 py-2.5 font-semibold">Obligation</th>
+                      <th className="px-4 py-2.5 font-semibold">Category</th>
+                      <th className="px-4 py-2.5 font-semibold">Statutory</th>
+                      <th className="px-4 py-2.5 font-semibold">Internal SLA</th>
+                      <th className="px-4 py-2.5 font-semibold">Status</th>
+                      <th className="px-4 py-2.5 font-semibold">Deadlines</th>
+                      <th className="px-4 py-2.5 font-semibold text-right">Extension</th>
                     </tr>
-                  ))}
-                </tbody>
-              </table>
+                  </thead>
+                  <tbody>
+                    {compliance.data.items.map((c) => (
+                      <tr key={c.id} className="border-b border-line last:border-0">
+                        <td className="px-4 py-2.5 text-ink">{c.complianceRuleName}</td>
+                        <td className="px-4 py-2.5">
+                          {c.dueDateCategory ? (
+                            <Badge tone="neutral">{humanize(c.dueDateCategory)}</Badge>
+                          ) : null}
+                        </td>
+                        <td
+                          className={`px-4 py-2.5 ${c.isStatutoryOverdue ? 'font-medium text-danger-600' : 'text-ink-muted'}`}
+                        >
+                          {formatDate(c.effectiveStatutoryDeadline)}
+                          {c.isExtended && (
+                            <span
+                              className="ml-1 text-xs font-medium text-secondary-600"
+                              title={
+                                c.revisedStatutoryDeadline
+                                  ? `Government extension — revised from ${formatDate(c.statutoryDeadline)}`
+                                  : 'Government extension applied'
+                              }
+                            >
+                              · Extended
+                            </span>
+                          )}
+                        </td>
+                        <td
+                          className={`px-4 py-2.5 ${c.isInternallyOverdue ? 'font-medium text-warning-700' : 'text-ink-muted'}`}
+                        >
+                          {formatDate(c.effectiveInternalSlaDate)}
+                        </td>
+                        <td className="px-4 py-2.5">
+                          <StatusBadge status={c.status} />
+                        </td>
+                        <td className="px-4 py-2.5">
+                          <button
+                            onClick={() => setDeadlinesFor(c)}
+                            className="text-xs font-medium text-primary-600 hover:underline"
+                          >
+                            Manage layers
+                          </button>
+                        </td>
+                        <td className="px-4 py-2.5">
+                          <ObligationExtensionActions engagementId={e.id} obligation={c} />
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </TableCards>
             )}
           </Card>
           {deadlinesFor && (

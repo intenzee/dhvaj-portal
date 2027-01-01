@@ -31,6 +31,7 @@ import { Select, Input } from '@/components/form';
 import { EntityPicker, type Picked } from '@/components/entity-picker';
 import { drawerItemsFrom, FilingDrawer, useDrawerOpener } from '@/components/filing/filing-drawer';
 import { cn } from '@/lib/cn';
+import { FilterSheet, TableCards } from '@/components/phone';
 
 type View = 'list' | 'month';
 
@@ -223,8 +224,15 @@ export function FirmCalendar({
         }
       />
 
-      <Card className="mb-4 space-y-3 p-3">
-        <div className="flex flex-wrap items-end gap-3">
+      <FilterSheet
+        className="mb-4 space-y-3 rounded-xl border border-line-strong bg-surface p-3 shadow-card"
+        active={
+          [partnerId, managerId, officeCode, client, mine].filter(Boolean).length +
+          streams.length +
+          statuses.length
+        }
+      >
+        <div className="filter-grid flex flex-wrap items-end gap-3">
           <label className="text-xs text-ink-muted">
             From
             <Input
@@ -292,7 +300,7 @@ export function FirmCalendar({
               ))}
             </Select>
           </label>
-          <div className="min-w-[14rem] flex-1 text-xs text-ink-muted">
+          <div className="wide min-w-[14rem] flex-1 text-xs text-ink-muted">
             Client
             <div className="mt-1">
               <EntityPicker
@@ -314,7 +322,7 @@ export function FirmCalendar({
           </label>
         </div>
         <div className="flex flex-wrap items-center gap-2">
-          <span className="text-xs text-ink-faint">Stream</span>
+          <span className="text-xs text-ink-faint max-md:basis-full">Stream</span>
           {STREAMS.map((s) => (
             <Chip
               key={s}
@@ -324,7 +332,7 @@ export function FirmCalendar({
               {STREAM_LABEL[s]}
             </Chip>
           ))}
-          <span className="ml-3 text-xs text-ink-faint">Status</span>
+          <span className="ml-3 text-xs text-ink-faint max-md:ml-0 max-md:basis-full">Status</span>
           {FILING_STATUSES.map((s) => (
             <Chip
               key={s}
@@ -335,7 +343,7 @@ export function FirmCalendar({
             </Chip>
           ))}
         </div>
-      </Card>
+      </FilterSheet>
 
       <div className="mb-3 flex items-center justify-between gap-2">
         <div className="flex gap-1" role="tablist" aria-label="Calendar view">
@@ -421,6 +429,9 @@ function ItemBadges({ row }: { row: ComplianceCalendarRow }): JSX.Element {
   );
 }
 
+/** The client heads a filing's card on a phone; the due date says the day. */
+const PHONE_CELL: Record<string, string> = { Client: 'title', Form: 'sub', Day: 'hide' };
+
 /** Columns as on the sheet: due date, day, client, registration, form, period,
  *  status, days left, assignee. */
 function CalendarList({ rows }: { rows: ComplianceCalendarRow[] }): JSX.Element {
@@ -430,91 +441,93 @@ function CalendarList({ rows }: { rows: ComplianceCalendarRow[] }): JSX.Element 
     return <EmptyState>Nothing due in this window for these filters.</EmptyState>;
   return (
     <Card className="overflow-x-auto p-0">
-      <table className="w-full text-sm">
-        <thead className="bg-surface-sunken text-left text-xs uppercase tracking-wide text-ink-faint">
-          <tr>
-            {[
-              'Due date',
-              'Day',
-              'Client',
-              'Registration',
-              'Form',
-              'Period',
-              'Status',
-              'Days left',
-              'Assignee',
-            ].map((h) => (
-              <th key={h} className="px-3 py-2 font-semibold">
-                {h}
-              </th>
-            ))}
-          </tr>
-        </thead>
-        <tbody>
-          {rows.map((r) => {
-            const due = parseIso(r.dueDate);
-            return (
-              <tr key={r.id} className="border-t border-line hover:bg-surface-raised">
-                <td className="whitespace-nowrap px-3 py-2">
-                  <span
-                    className={cn('rounded border px-1.5 py-0.5 font-medium', BAND_CLASS[r.band])}
-                  >
-                    {due.toLocaleDateString('en-IN', {
-                      day: '2-digit',
-                      month: 'short',
-                      year: 'numeric',
-                    })}
-                  </span>
-                  {r.originalDueDate && (
+      <TableCards className="md:overflow-visible">
+        <table className="w-full text-sm">
+          <thead className="bg-surface-sunken text-left text-xs uppercase tracking-wide text-ink-faint">
+            <tr>
+              {[
+                'Due date',
+                'Day',
+                'Client',
+                'Registration',
+                'Form',
+                'Period',
+                'Status',
+                'Days left',
+                'Assignee',
+              ].map((h) => (
+                <th key={h} data-cell={PHONE_CELL[h]} className="px-3 py-2 font-semibold">
+                  {h}
+                </th>
+              ))}
+            </tr>
+          </thead>
+          <tbody>
+            {rows.map((r) => {
+              const due = parseIso(r.dueDate);
+              return (
+                <tr key={r.id} className="border-t border-line hover:bg-surface-raised">
+                  <td className="whitespace-nowrap px-3 py-2">
                     <span
-                      className="ml-1 text-xs text-sky-700"
-                      title={`Extended from ${r.originalDueDate}${r.extensionReference ? ` (${r.extensionReference})` : ''}`}
+                      className={cn('rounded border px-1.5 py-0.5 font-medium', BAND_CLASS[r.band])}
                     >
-                      Ext
+                      {due.toLocaleDateString('en-IN', {
+                        day: '2-digit',
+                        month: 'short',
+                        year: 'numeric',
+                      })}
                     </span>
-                  )}
-                </td>
-                <td className="px-3 py-2 text-ink-muted">
-                  {due.toLocaleDateString('en-IN', { weekday: 'short' })}
-                </td>
-                <td className="px-3 py-2">
-                  <Link
-                    href={hrefOf(r)}
-                    onClick={(e) => onOpen(e, r)}
-                    className="font-medium text-ink hover:text-primary-700"
+                    {r.originalDueDate && (
+                      <span
+                        className="ml-1 text-xs text-sky-700"
+                        title={`Extended from ${r.originalDueDate}${r.extensionReference ? ` (${r.extensionReference})` : ''}`}
+                      >
+                        Ext
+                      </span>
+                    )}
+                  </td>
+                  <td className="px-3 py-2 text-ink-muted">
+                    {due.toLocaleDateString('en-IN', { weekday: 'short' })}
+                  </td>
+                  <td className="px-3 py-2">
+                    <Link
+                      href={hrefOf(r)}
+                      onClick={(e) => onOpen(e, r)}
+                      className="font-medium text-ink hover:text-primary-700"
+                    >
+                      {r.entityName}
+                    </Link>
+                    <span className="block text-xs text-ink-faint">{r.engagementCode}</span>
+                  </td>
+                  <td className="px-3 py-2 font-mono text-xs">
+                    {r.registrationNumber ?? <span className="text-ink-faint">—</span>}
+                  </td>
+                  <td className="px-3 py-2">
+                    {r.formLabel ?? r.ruleName}
+                    <ItemBadges row={r} />
+                  </td>
+                  <td className="px-3 py-2 text-ink-muted">{r.periodLabel}</td>
+                  <td className="px-3 py-2">
+                    {FILING_STATUS_LABEL[r.workflowStatus]}
+                    <FiledBy row={r} />
+                  </td>
+                  <td
+                    className={cn(
+                      'whitespace-nowrap px-3 py-2',
+                      r.band === 'red' && 'font-medium text-danger-700',
+                      r.band === 'amber' && 'text-warning-700',
+                      r.band === 'grey' && 'text-ink-faint',
+                    )}
                   >
-                    {r.entityName}
-                  </Link>
-                  <span className="block text-xs text-ink-faint">{r.engagementCode}</span>
-                </td>
-                <td className="px-3 py-2 font-mono text-xs">
-                  {r.registrationNumber ?? <span className="text-ink-faint">—</span>}
-                </td>
-                <td className="px-3 py-2">
-                  {r.formLabel ?? r.ruleName}
-                  <ItemBadges row={r} />
-                </td>
-                <td className="px-3 py-2 text-ink-muted">{r.periodLabel}</td>
-                <td className="px-3 py-2">
-                  {FILING_STATUS_LABEL[r.workflowStatus]}
-                  <FiledBy row={r} />
-                </td>
-                <td
-                  className={cn(
-                    'whitespace-nowrap px-3 py-2',
-                    r.band === 'red' && 'font-medium text-danger-700',
-                    r.band === 'amber' && 'text-warning-700',
-                    r.band === 'grey' && 'text-ink-faint',
-                  )}
-                >
-                  {daysLeftLabel(r)}
-                </td>
-                <td className="px-3 py-2 text-ink-muted">{r.assigneeName ?? '—'}</td>
-              </tr>
-            );
-          })}
-        </tbody>
-      </table>
+                    {daysLeftLabel(r)}
+                  </td>
+                  <td className="px-3 py-2 text-ink-muted">{r.assigneeName ?? '—'}</td>
+                </tr>
+              );
+            })}
+          </tbody>
+        </table>
+      </TableCards>
     </Card>
   );
 }

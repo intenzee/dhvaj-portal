@@ -67,7 +67,7 @@ const columns: ColumnDef<ComplianceRow, unknown>[] = [
       </span>
     ),
   },
-  { header: 'Obligation', accessorKey: 'complianceRuleName' },
+  { header: 'Obligation', accessorKey: 'complianceRuleName', meta: { phone: 'title' } },
   {
     header: 'Category',
     cell: ({ row }) =>

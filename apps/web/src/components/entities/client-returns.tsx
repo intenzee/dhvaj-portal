@@ -14,6 +14,7 @@ import {
 import { Check } from 'lucide-react';
 import { apiFetch } from '@/lib/api';
 import { Card, CardBody, CardHeader, CardTitle } from '@/components/ui';
+import { TableScroll } from '@/components/phone';
 
 /**
  * ADR-0035 — the GST returns the firm's login workbook marks filed / NA,
@@ -81,7 +82,7 @@ export function ReturnsGrid({
 }): JSX.Element {
   const cell = 'border-l border-line/60 px-1.5 py-1 text-center';
   return (
-    <div className="overflow-x-auto">
+    <TableScroll>
       <table className="w-full text-sm">
         <thead className="text-xs text-ink-faint">
           <tr>
@@ -143,7 +144,7 @@ export function ReturnsGrid({
           ))}
         </tbody>
       </table>
-    </div>
+    </TableScroll>
   );
 }
 

@@ -32,6 +32,7 @@ import {
 import { KYC_TONE } from '@/components/client-kyc/kyc-card';
 import { Badge, Button, EmptyState, PageHeader, Spinner } from '@/components/ui';
 import { Field, Input, Select } from '@/components/form';
+import { TableCards } from '@/components/phone';
 
 /** PS-404 — every active client and its KYC, with the firm's KYC rules. */
 function KycRegisterScreen(): JSX.Element {
@@ -137,43 +138,45 @@ function KycRegisterScreen(): JSX.Element {
         (list.data.items.length === 0 ? (
           <EmptyState>No clients match these filters.</EmptyState>
         ) : (
-          <div className="overflow-x-auto rounded-lg border border-line bg-surface">
-            <table className="w-full text-sm">
-              <thead className="border-b border-line bg-surface-sunken/60 text-left text-xs uppercase tracking-wide text-ink-muted">
-                <tr>
-                  <th className="px-3 py-2">Client</th>
-                  <th className="px-3 py-2">Office</th>
-                  <th className="px-3 py-2">Status</th>
-                  <th className="px-3 py-2">Risk</th>
-                  <th className="px-3 py-2">Reviewed</th>
-                  <th className="px-3 py-2">Next review</th>
-                </tr>
-              </thead>
-              <tbody>
-                {list.data.items.map((r) => (
-                  <tr key={r.entityId} className="border-b border-line last:border-0">
-                    <td className="px-3 py-2">
-                      <Link
-                        href={`/entities/${r.entityId}`}
-                        className="text-primary-600 hover:underline"
-                      >
-                        {r.entityName}
-                      </Link>
-                      <span className="block text-xs text-ink-faint">{r.entityCode}</span>
-                    </td>
-                    <td className="px-3 py-2">{r.officeName ?? '—'}</td>
-                    <td className="px-3 py-2">
-                      <Badge tone={KYC_TONE[r.status]}>{KYC_STATUS_LABEL[r.status]}</Badge>
-                    </td>
-                    <td className="px-3 py-2">
-                      {r.riskRating ? KYC_RISK_LABEL[r.riskRating] : '—'}
-                    </td>
-                    <td className="px-3 py-2">{formatDate(r.reviewedOn)}</td>
-                    <td className="px-3 py-2">{formatDate(r.nextReviewOn)}</td>
+          <div className="md:overflow-x-auto md:rounded-lg md:border md:border-line md:bg-surface">
+            <TableCards className="md:overflow-visible">
+              <table className="w-full text-sm">
+                <thead className="border-b border-line bg-surface-sunken/60 text-left text-xs uppercase tracking-wide text-ink-muted">
+                  <tr>
+                    <th className="px-3 py-2">Client</th>
+                    <th className="px-3 py-2">Office</th>
+                    <th className="px-3 py-2">Status</th>
+                    <th className="px-3 py-2">Risk</th>
+                    <th className="px-3 py-2">Reviewed</th>
+                    <th className="px-3 py-2">Next review</th>
                   </tr>
-                ))}
-              </tbody>
-            </table>
+                </thead>
+                <tbody>
+                  {list.data.items.map((r) => (
+                    <tr key={r.entityId} className="border-b border-line last:border-0">
+                      <td className="px-3 py-2">
+                        <Link
+                          href={`/entities/${r.entityId}`}
+                          className="text-primary-600 hover:underline"
+                        >
+                          {r.entityName}
+                        </Link>
+                        <span className="block text-xs text-ink-faint">{r.entityCode}</span>
+                      </td>
+                      <td className="px-3 py-2">{r.officeName ?? '—'}</td>
+                      <td className="px-3 py-2">
+                        <Badge tone={KYC_TONE[r.status]}>{KYC_STATUS_LABEL[r.status]}</Badge>
+                      </td>
+                      <td className="px-3 py-2">
+                        {r.riskRating ? KYC_RISK_LABEL[r.riskRating] : '—'}
+                      </td>
+                      <td className="px-3 py-2">{formatDate(r.reviewedOn)}</td>
+                      <td className="px-3 py-2">{formatDate(r.nextReviewOn)}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </TableCards>
             {list.data.total > list.data.items.length && (
               <p className="px-3 py-2 text-xs text-ink-faint">
                 Showing {list.data.items.length} of {list.data.total}. Narrow the filters to see the

@@ -26,11 +26,12 @@ function reviewState(e: EngagementRow): { label: string; tone: string } {
 const columns: ColumnDef<EngagementRow, unknown>[] = [
   {
     header: 'Code',
+    meta: { phone: 'sub' },
     cell: ({ row }) => (
       <span className="font-medium text-primary-700">{row.original.engagementCode}</span>
     ),
   },
-  { header: 'Client', accessorKey: 'entityName' },
+  { header: 'Client', accessorKey: 'entityName', meta: { phone: 'title' } },
   { header: 'Service', cell: ({ row }) => servicesLabel(row.original) },
   { header: 'Review model', cell: ({ row }) => row.original.effectiveReviewModel.name },
   {

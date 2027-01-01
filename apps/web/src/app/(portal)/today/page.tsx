@@ -31,6 +31,8 @@ import {
   todayUrgentLine,
   todayWorkTask,
 } from '@/components/today/today-model';
+import { useIsPhone } from '@/lib/use-is-phone';
+import { FoldList } from '@/components/phone';
 
 /** A key press that belongs to a field or carries a modifier is not a shortcut. */
 function isTyping(e: KeyboardEvent): boolean {
@@ -52,6 +54,7 @@ function isTyping(e: KeyboardEvent): boolean {
  * Start review …) is a button on the row. j / k move, Enter opens.
  */
 function TodayScreen(): JSX.Element {
+  const phone = useIsPhone();
   const { principal } = useAuth();
   const router = useRouter();
   const flags = useFeatureFlags();
@@ -132,7 +135,8 @@ function TodayScreen(): JSX.Element {
         subtitle={[
           todayLabel,
           urgent,
-          'Earliest due date first (internal or statutory). j / k to move, Enter to open.',
+          'Earliest due date first (internal or statutory).',
+          !phone && 'j / k to move, Enter to open.',
         ]
           .filter(Boolean)
           .join(' · ')}
@@ -160,7 +164,7 @@ function TodayScreen(): JSX.Element {
                 </span>
               </h2>
               <Card className="p-0">
-                <ul className="divide-y divide-line">
+                <FoldList count={g.items.length} className="divide-y divide-line">
                   {g.items.map((item) => {
                     index += 1;
                     const i = index;
@@ -198,7 +202,7 @@ function TodayScreen(): JSX.Element {
                             {todayContextLine(item)}
                           </span>
                         </div>
-                        <div className="w-36 shrink-0 text-sm">
+                        <div className="w-36 shrink-0 text-sm max-md:w-auto max-md:flex-1">
                           {item.internalDate ? (
                             <span
                               title="Internal due date"
@@ -227,10 +231,10 @@ function TodayScreen(): JSX.Element {
                             </span>
                           )}
                         </div>
-                        <div className="w-28 shrink-0">
+                        <div className="w-28 shrink-0 max-md:w-auto">
                           <StatusBadge status={item.status} />
                         </div>
-                        <div className="flex shrink-0 flex-wrap items-center gap-1.5">
+                        <div className="flex shrink-0 flex-wrap items-center gap-1.5 max-md:basis-full max-md:[&>button]:flex-1">
                           {task && <TaskActions task={task} ctx={ctx} only={PRIMARY} />}
                           {item.adjustment && (
                             <DecideAdjustmentButtons
@@ -251,7 +255,7 @@ function TodayScreen(): JSX.Element {
                       </li>
                     );
                   })}
-                </ul>
+                </FoldList>
                 {g.total > g.items.length && (
                   <p className="border-t border-line px-4 py-2 text-xs text-ink-muted">
                     Showing the {g.items.length} most urgent of {g.total}.{' '}

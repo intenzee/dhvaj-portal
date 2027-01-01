@@ -26,6 +26,7 @@ import { useToast } from '@/lib/toast';
 import { useTeams } from '@/lib/teams';
 import { Button, Card, EmptyState, Spinner } from '@/components/ui';
 import { Select } from '@/components/form';
+import { TableCards } from '@/components/phone';
 
 export const DATA_CHECKS_KEY = ['data-checks'] as const;
 
@@ -225,60 +226,62 @@ function DataCheckTable({ check, onBack }: { check: DataCheck; onBack: () => voi
       {rows.data && rows.data.total === 0 && <EmptyState>Nothing to fix here.</EmptyState>}
       {items.length > 0 && (
         <Card className="overflow-x-auto p-0">
-          <table className="w-full text-sm">
-            <thead className="border-b border-line bg-surface-raised text-left text-xs text-ink-muted">
-              <tr>
-                {meta.bulk && (
-                  <th className="w-8 px-3 py-2">
-                    <input
-                      type="checkbox"
-                      aria-label="Select all"
-                      checked={allPicked}
-                      disabled={applicable.length === 0}
-                      onChange={() =>
-                        setPicked(
-                          allPicked ? new Set() : new Set(applicable.map((r) => r.entityId!)),
-                        )
-                      }
-                    />
-                  </th>
-                )}
-                <th className="px-3 py-2">
-                  {check === 'team_without_partner' ? 'Team' : 'Client'}
-                </th>
-                <th className="px-3 py-2">What is wrong</th>
-                <th className="px-3 py-2">Now</th>
-                <th className="px-3 py-2">Proposed fix</th>
-              </tr>
-            </thead>
-            <tbody>
-              {items.map((r) => (
-                <tr key={r.id} className="border-b border-line last:border-0 align-top">
+          <TableCards className="md:overflow-visible">
+            <table className="w-full text-sm">
+              <thead className="border-b border-line bg-surface-raised text-left text-xs text-ink-muted">
+                <tr>
                   {meta.bulk && (
-                    <td className="px-3 py-2">
-                      {r.canApply && r.entityId && (
-                        <input
-                          type="checkbox"
-                          aria-label={`Select ${r.name}`}
-                          checked={picked.has(r.entityId)}
-                          onChange={() => toggle(r.entityId!)}
-                        />
-                      )}
-                    </td>
+                    <th className="w-8 px-3 py-2">
+                      <input
+                        type="checkbox"
+                        aria-label="Select all"
+                        checked={allPicked}
+                        disabled={applicable.length === 0}
+                        onChange={() =>
+                          setPicked(
+                            allPicked ? new Set() : new Set(applicable.map((r) => r.entityId!)),
+                          )
+                        }
+                      />
+                    </th>
                   )}
-                  <td className="px-3 py-2">
-                    <Link href={r.href} className="font-medium text-primary-700 hover:underline">
-                      {r.name}
-                    </Link>
-                    {r.code && <div className="text-xs text-ink-faint">{r.code}</div>}
-                  </td>
-                  <td className="px-3 py-2 text-ink-muted">{r.problem}</td>
-                  <td className="px-3 py-2">{r.current ?? '—'}</td>
-                  <td className="px-3 py-2 font-medium text-ink">{r.proposed ?? '—'}</td>
+                  <th className="px-3 py-2">
+                    {check === 'team_without_partner' ? 'Team' : 'Client'}
+                  </th>
+                  <th className="px-3 py-2">What is wrong</th>
+                  <th className="px-3 py-2">Now</th>
+                  <th className="px-3 py-2">Proposed fix</th>
                 </tr>
-              ))}
-            </tbody>
-          </table>
+              </thead>
+              <tbody>
+                {items.map((r) => (
+                  <tr key={r.id} className="border-b border-line last:border-0 align-top">
+                    {meta.bulk && (
+                      <td className="px-3 py-2">
+                        {r.canApply && r.entityId && (
+                          <input
+                            type="checkbox"
+                            aria-label={`Select ${r.name}`}
+                            checked={picked.has(r.entityId)}
+                            onChange={() => toggle(r.entityId!)}
+                          />
+                        )}
+                      </td>
+                    )}
+                    <td className="px-3 py-2">
+                      <Link href={r.href} className="font-medium text-primary-700 hover:underline">
+                        {r.name}
+                      </Link>
+                      {r.code && <div className="text-xs text-ink-faint">{r.code}</div>}
+                    </td>
+                    <td className="px-3 py-2 text-ink-muted">{r.problem}</td>
+                    <td className="px-3 py-2">{r.current ?? '—'}</td>
+                    <td className="px-3 py-2 font-medium text-ink">{r.proposed ?? '—'}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </TableCards>
         </Card>
       )}
       {pages > 1 && (

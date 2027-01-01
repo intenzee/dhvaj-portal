@@ -25,6 +25,7 @@ import {
   type TeamWorkSortKey,
 } from '@/lib/team-work';
 import { Badge, Button, Card, EmptyState, PageHeader, Spinner } from '@/components/ui';
+import { TableCards } from '@/components/phone';
 
 const field =
   'rounded-lg border border-line-strong bg-surface px-2.5 py-1.5 text-sm text-ink focus:outline-none focus:ring-2 focus:ring-primary-500/40';
@@ -63,6 +64,7 @@ function SortHeader({
   return (
     <th
       scope="col"
+      data-cell={k === 'name' || k === 'timesheet' ? undefined : 'stat'}
       className={className ?? 'px-3 py-2 text-right'}
       aria-sort={on ? (sort!.dir === 'asc' ? 'ascending' : 'descending') : 'none'}
     >
@@ -161,7 +163,7 @@ export function TeamWorkScreen(): JSX.Element {
       <DaySummaryCard />
       <LeaveHandovers />
 
-      <div className="mb-4 flex flex-wrap items-end gap-2">
+      <div className="filter-grid mb-4 flex flex-wrap items-end gap-2">
         <input
           type="search"
           aria-label="Search name or employee code"
@@ -246,94 +248,99 @@ export function TeamWorkScreen(): JSX.Element {
         <EmptyState>{rows?.length ? 'Nobody matches.' : 'Nobody to show yet.'}</EmptyState>
       ) : (
         <Card className="overflow-x-auto">
-          <table className="w-full text-sm">
-            <thead className="border-b border-line bg-surface-sunken text-xs text-ink-muted">
-              <tr>
-                <SortHeader
-                  label="Name"
-                  k="name"
-                  sort={sort}
-                  onSort={onSort}
-                  className="px-3 py-2 text-left"
-                />
-                <th scope="col" className="px-3 py-2 text-left">
-                  Working on now
-                </th>
-                <SortHeader label="Open" k="open" sort={sort} onSort={onSort} />
-                <SortHeader label="Overdue" k="overdue" sort={sort} onSort={onSort} />
-                <SortHeader label="Due this week" k="dueWeek" sort={sort} onSort={onSort} />
-                <SortHeader label="Done this month" k="doneMonth" sort={sort} onSort={onSort} />
-                <SortHeader label="Hours this week" k="hours" sort={sort} onSort={onSort} />
-                <SortHeader
-                  label="Timesheet"
-                  k="timesheet"
-                  sort={sort}
-                  onSort={onSort}
-                  className="px-3 py-2 text-left"
-                />
-                <th scope="col" className="px-3 py-2 text-left">
-                  Today
-                </th>
-              </tr>
-            </thead>
-            <tbody>
-              {shown.map((r) => {
-                const ts = r.timesheetStatus ? TIMESHEET_LABEL[r.timesheetStatus] : null;
-                return (
-                  <tr
-                    key={r.employeeId}
-                    className="border-b border-line last:border-0 hover:bg-surface-raised"
-                  >
-                    <td className="px-3 py-2">
-                      <Link
-                        href={`/team-work/${r.employeeId}`}
-                        className="font-medium text-primary-700 hover:underline"
-                      >
-                        {r.fullName}
-                      </Link>
-                      <span className="block text-xs text-ink-muted">
-                        {[
-                          r.roles.map((x) => ROLE_LABEL[x] ?? x).join(', ') || r.gradeName,
-                          r.employeeCode,
-                          r.officeName,
-                        ]
-                          .filter(Boolean)
-                          .join(' · ')}
-                        {q.data?.scope === 'lead' && !r.reportee && ' · on your clients'}
-                      </span>
-                    </td>
-                    <td className="px-3 py-2">
-                      <WorkingOn row={r} />
-                    </td>
-                    <td className="px-3 py-2 text-right tabular-nums">{r.openTasks}</td>
-                    <td className="px-3 py-2 text-right tabular-nums">
-                      {r.overdueTasks > 0 ? <Badge tone="danger">{r.overdueTasks}</Badge> : 0}
-                    </td>
-                    <td className="px-3 py-2 text-right tabular-nums">{r.dueThisWeek}</td>
-                    <td className="px-3 py-2 text-right tabular-nums">{r.doneThisMonth}</td>
-                    <td className="px-3 py-2 text-right tabular-nums">
-                      {hoursLabel(r.weekMinutes)}
-                      <span className="text-ink-muted"> / {hoursLabel(r.expectedWeekMinutes)}</span>
-                    </td>
-                    <td className="px-3 py-2">
-                      {ts ? (
-                        <span
-                          title={r.timesheetDay ? `For ${formatDate(r.timesheetDay)}` : undefined}
+          <TableCards className="md:overflow-visible">
+            <table className="w-full text-sm">
+              <thead className="border-b border-line bg-surface-sunken text-xs text-ink-muted">
+                <tr>
+                  <SortHeader
+                    label="Name"
+                    k="name"
+                    sort={sort}
+                    onSort={onSort}
+                    className="px-3 py-2 text-left"
+                  />
+                  <th scope="col" className="px-3 py-2 text-left">
+                    Working on now
+                  </th>
+                  <SortHeader label="Open" k="open" sort={sort} onSort={onSort} />
+                  <SortHeader label="Overdue" k="overdue" sort={sort} onSort={onSort} />
+                  <SortHeader label="Due this week" k="dueWeek" sort={sort} onSort={onSort} />
+                  <SortHeader label="Done this month" k="doneMonth" sort={sort} onSort={onSort} />
+                  <SortHeader label="Hours this week" k="hours" sort={sort} onSort={onSort} />
+                  <SortHeader
+                    label="Timesheet"
+                    k="timesheet"
+                    sort={sort}
+                    onSort={onSort}
+                    className="px-3 py-2 text-left"
+                  />
+                  <th scope="col" className="px-3 py-2 text-left">
+                    Today
+                  </th>
+                </tr>
+              </thead>
+              <tbody>
+                {shown.map((r) => {
+                  const ts = r.timesheetStatus ? TIMESHEET_LABEL[r.timesheetStatus] : null;
+                  return (
+                    <tr
+                      key={r.employeeId}
+                      className="border-b border-line last:border-0 hover:bg-surface-raised"
+                    >
+                      <td className="px-3 py-2">
+                        <Link
+                          href={`/team-work/${r.employeeId}`}
+                          className="font-medium text-primary-700 hover:underline"
                         >
-                          <Badge tone={ts.tone}>{ts.label}</Badge>
+                          {r.fullName}
+                        </Link>
+                        <span className="block text-xs text-ink-muted">
+                          {[
+                            r.roles.map((x) => ROLE_LABEL[x] ?? x).join(', ') || r.gradeName,
+                            r.employeeCode,
+                            r.officeName,
+                          ]
+                            .filter(Boolean)
+                            .join(' · ')}
+                          {q.data?.scope === 'lead' && !r.reportee && ' · on your clients'}
                         </span>
-                      ) : (
-                        '—'
-                      )}
-                    </td>
-                    <td className="px-3 py-2">
-                      {r.onLeaveToday ? <Badge tone="warn">On leave</Badge> : 'In'}
-                    </td>
-                  </tr>
-                );
-              })}
-            </tbody>
-          </table>
+                      </td>
+                      <td className="px-3 py-2">
+                        <WorkingOn row={r} />
+                      </td>
+                      <td className="px-3 py-2 text-right tabular-nums">{r.openTasks}</td>
+                      <td className="px-3 py-2 text-right tabular-nums">
+                        {r.overdueTasks > 0 ? <Badge tone="danger">{r.overdueTasks}</Badge> : 0}
+                      </td>
+                      <td className="px-3 py-2 text-right tabular-nums">{r.dueThisWeek}</td>
+                      <td className="px-3 py-2 text-right tabular-nums">{r.doneThisMonth}</td>
+                      <td className="px-3 py-2 text-right tabular-nums">
+                        {hoursLabel(r.weekMinutes)}
+                        <span className="text-ink-muted">
+                          {' '}
+                          / {hoursLabel(r.expectedWeekMinutes)}
+                        </span>
+                      </td>
+                      <td className="px-3 py-2">
+                        {ts ? (
+                          <span
+                            title={r.timesheetDay ? `For ${formatDate(r.timesheetDay)}` : undefined}
+                          >
+                            <Badge tone={ts.tone}>{ts.label}</Badge>
+                          </span>
+                        ) : (
+                          '—'
+                        )}
+                      </td>
+                      <td className="px-3 py-2">
+                        {r.onLeaveToday ? <Badge tone="warn">On leave</Badge> : 'In'}
+                      </td>
+                    </tr>
+                  );
+                })}
+              </tbody>
+            </table>
+          </TableCards>
         </Card>
       )}
     </div>
