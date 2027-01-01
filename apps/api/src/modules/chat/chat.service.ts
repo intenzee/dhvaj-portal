@@ -7,6 +7,7 @@ import {
 } from '@nestjs/common';
 import type { PoolClient } from 'pg';
 import {
+  ALERT_PUSH_KIND,
   CHAT_LIVE_EVENT,
   CHAT_VOICE_MAX_MS,
   baseContentType,
@@ -26,6 +27,7 @@ import { DatabaseService } from '../../database/database.service';
 import type { RlsContext } from '../../database/rls-context';
 import { AppConfigService } from '../../config/config.module';
 import { LiveEventsService } from '../live/live-events.service';
+import { PushService, type ReminderPush } from '../live/push.service';
 import { decodeUpload } from '../documents/documents.upload';
 import { STORAGE_PROVIDER, type StorageProvider } from '../documents/storage/storage-provider';
 import { notLinkedToEmployee } from '../../common/errors/staff-link.messages';
@@ -85,6 +87,23 @@ export function cleanFileName(name: string): string {
   return clean || 'file';
 }
 
+/** A message on the other person's phone: who, and its first words. Pure — tested. */
+export function chatPush(
+  m: Pick<ChatMessage, 'conversationId' | 'body'>,
+  to: string,
+  fromName: string | null,
+): ReminderPush {
+  const text = [...m.body.replace(/\s+/g, ' ').trim()];
+  return {
+    employeeId: to,
+    kind: ALERT_PUSH_KIND.chatMessage,
+    key: m.conversationId,
+    title: fromName ?? 'New message',
+    body: text.length > 120 ? `${text.slice(0, 119).join('')}…` : text.join('') || 'Sent a file',
+    url: `/chat?c=${m.conversationId}`,
+  };
+}
+
 /** Whether the first bytes match what the type says (for the types that have a signature). */
 export function bytesMatchType(buffer: Buffer, contentType: string): boolean {
   const t = baseContentType(contentType);
@@ -116,6 +135,7 @@ export class ChatService {
   constructor(
     private readonly db: DatabaseService,
     private readonly live: LiveEventsService,
+    private readonly push: PushService,
     private readonly config: AppConfigService,
     @Inject(STORAGE_PROVIDER) private readonly storage: StorageProvider,
   ) {}
@@ -465,6 +485,9 @@ export class ChatService {
           // The recipient's view of it; a long one is fetched instead (NOTIFY's cap).
           message: fitsLive(msg) ? { ...msg, mine: false } : undefined,
         });
+        // Their phone / closed browser, once it has committed.
+        const alert = chatPush(msg, c.other, people.get(me)?.full_name ?? null);
+        this.db.afterCommit(client, () => void this.push.remind([alert]));
         return msg;
       } catch (err) {
         if (reference) await this.storage.remove(reference).catch(() => undefined);

@@ -73,13 +73,27 @@ export interface PushSubscribeInput {
   expirationTime?: number | null;
 }
 
-/** What the service worker receives in a push and shows as a notification. */
 /** A push that is not a quick task: a timesheet reminder (the bell has it too). */
 export const TIMESHEET_PUSH_KIND = 'timesheet.reminder' as const;
 
+/** The other pushes that are not quick tasks. */
+export const ALERT_PUSH_KIND = {
+  /** A chat message (`taskId` is the conversation: a newer message replaces it). */
+  chatMessage: 'chat.message',
+  /** Someone gave you work: a task, a set of work, a place on an engagement, a notice. */
+  workAssigned: 'work.assigned',
+  /** Once a day: how much of your work is due today or overdue. */
+  workSummary: 'work.summary',
+  /** A review, leave, timesheet or sign-in request waits for you. */
+  approvalWaiting: 'approval.waiting',
+} as const;
+export type AlertPushKind =
+  typeof TIMESHEET_PUSH_KIND | (typeof ALERT_PUSH_KIND)[keyof typeof ALERT_PUSH_KIND];
+
+/** What the service worker receives in a push and shows as a notification. */
 export interface PushAlert {
-  kind: LiveEventKind | typeof TIMESHEET_PUSH_KIND;
-  /** The quick task — or, for a reminder, its key (one notification per key). */
+  kind: LiveEventKind | AlertPushKind;
+  /** The quick task — or, for any other kind, its key (one notification per key). */
   taskId: string;
   title: string;
   body: string;

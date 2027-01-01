@@ -29,6 +29,8 @@ import type { RlsContext } from './rls-context';
 @Injectable()
 export class DatabaseService implements OnModuleInit, OnModuleDestroy {
   private readonly logger = new Logger(DatabaseService.name);
+  /** What each open transaction asked to run once it commits. */
+  private readonly onCommit = new WeakMap<PoolClient, (() => void)[]>();
 
   constructor(
     @Inject(PG_POOL) private readonly pool: Pool,
@@ -61,6 +63,25 @@ export class DatabaseService implements OnModuleInit, OnModuleDestroy {
   }
 
   /**
+   * Run `then` once the transaction on `client` has committed; a rollback drops
+   * it. For what must not go out for a write that never happened (a push). It
+   * cannot fail the write: start the work and return, an error is only logged.
+   */
+  afterCommit(client: PoolClient, then: () => void): void {
+    this.onCommit.set(client, [...(this.onCommit.get(client) ?? []), then]);
+  }
+
+  private committed(client: PoolClient): void {
+    for (const then of this.onCommit.get(client) ?? []) {
+      try {
+        then();
+      } catch (err) {
+        this.logger.warn(`After commit: ${String(err)}`);
+      }
+    }
+  }
+
+  /**
    * Execute `work` inside a single transaction whose local settings carry the
    * given security context. Commits on success, rolls back on any error.
    */
@@ -74,11 +95,13 @@ export class DatabaseService implements OnModuleInit, OnModuleDestroy {
       await this.applyContext(client, context);
       const result = await work(client);
       await client.query('COMMIT');
+      this.committed(client);
       return result;
     } catch (err) {
       await client.query('ROLLBACK').catch(() => undefined);
       throw err;
     } finally {
+      this.onCommit.delete(client);
       client.release();
     }
   }
@@ -93,11 +116,13 @@ export class DatabaseService implements OnModuleInit, OnModuleDestroy {
       await client.query('BEGIN');
       const result = await work(client);
       await client.query('COMMIT');
+      this.committed(client);
       return result;
     } catch (err) {
       await client.query('ROLLBACK').catch(() => undefined);
       throw err;
     } finally {
+      this.onCommit.delete(client);
       client.release();
     }
   }

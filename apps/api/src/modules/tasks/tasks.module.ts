@@ -36,6 +36,6 @@ import { ProgressService } from './progress.service';
     WorkTodayService,
     ProgressService,
   ],
-  exports: [TasksService, TaskWorkflowService, ClientDependenciesService],
+  exports: [TasksService, TaskWorkflowService, ClientDependenciesService, WorkTodayService],
 })
 export class TasksModule {}

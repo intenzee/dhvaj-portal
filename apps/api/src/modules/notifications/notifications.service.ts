@@ -33,6 +33,7 @@ import type { PageParams, PageResult } from '../../common/pagination/pagination.
 import { resolveAmbientCorrelationId } from '../../common/context/request-context';
 import { EXTERNAL_CHANNELS, type NotificationChannel } from './channels/notification-channel';
 import type { NotificationEvent, NotificationRecord } from './notifications.types';
+import { PhoneAlertsService } from './phone-alerts.service';
 
 interface NotificationRow {
   id: string;
@@ -138,6 +139,7 @@ export class NotificationsService {
     private readonly cls: ClsService,
     @Inject(EXTERNAL_CHANNELS) private readonly channels: NotificationChannel[],
     private readonly flags: FeatureFlagsService,
+    private readonly phones: PhoneAlertsService,
   ) {}
 
   /**
@@ -167,8 +169,11 @@ export class NotificationsService {
     // now run on a schedule over the whole catalogue, is the hot path. The
     // actor rides along: the function records it and skips the actor's own
     // user (an employee-less actor is still caught by their login).
-    const { rows } = await client.query<{ recipient_user_id: string | null }>(
-      `SELECT hsdg.emit_notification(e.employee_id, $2,$3,$4,$5,$6,$7,$8,$9,$10,
+    const { rows } = await client.query<{
+      employee_id: string;
+      recipient_user_id: string | null;
+    }>(
+      `SELECT e.employee_id, hsdg.emit_notification(e.employee_id, $2,$3,$4,$5,$6,$7,$8,$9,$10,
                                      NULLIF($11, '')::uuid) AS recipient_user_id
        FROM unnest($1::uuid[]) AS e(employee_id)`,
       [
@@ -189,6 +194,13 @@ export class NotificationsService {
       .map((r) => r.recipient_user_id)
       .filter((id): id is string => Boolean(id));
     const created = delivered.length;
+    // Their phones too, for the types that go there — only who it was created
+    // for, and only once this transaction has committed.
+    this.phones.afterCommit(
+      client,
+      { ...event, link },
+      rows.filter((r) => r.recipient_user_id).map((r) => r.employee_id),
+    );
     // Enqueue external delivery to the durable outbox, ATOMIC with the portal
     // rows (same transaction). A scheduled worker drains it with retry, so a
     // channel outage never drops a message and never rolls back the domain op.

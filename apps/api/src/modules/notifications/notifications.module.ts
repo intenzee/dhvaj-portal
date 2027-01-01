@@ -1,10 +1,12 @@
 import { Module } from '@nestjs/common';
 import { AppConfigService } from '../../config/config.module';
+import { LiveModule } from '../live/live.module';
 import { NotificationsService } from './notifications.service';
 import { NotificationsScanService } from './notifications-scan.service';
 import { NotificationOutboxService } from './notification-outbox.service';
 import { NotificationDigestScheduler } from './notification-digest.scheduler';
 import { NotificationsController } from './notifications.controller';
+import { PhoneAlertsService } from './phone-alerts.service';
 import { EXTERNAL_CHANNELS, type NotificationChannel } from './channels/notification-channel';
 import { EmailChannel } from './channels/email.channel';
 import { TeamsChannel } from './channels/teams.channel';
@@ -19,9 +21,11 @@ import { TeamsChannel } from './channels/teams.channel';
  * (the persisted row) is always on and is not an external channel object.
  */
 @Module({
+  imports: [LiveModule],
   controllers: [NotificationsController],
   providers: [
     NotificationsService,
+    PhoneAlertsService,
     NotificationsScanService,
     NotificationOutboxService,
     NotificationDigestScheduler,

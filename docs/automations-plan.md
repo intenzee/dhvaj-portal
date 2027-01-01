@@ -30,6 +30,7 @@ Status: **Exists** = already in the portal · **Extend** = part exists, the rest
 | Compliance calendar and government extensions applied | Nightly | compliance scheduler |
 | E-mail and Teams messages sent after changes | ~30 s after a change | notification outbox |
 | Daily digest per person | 07:00 IST | notification digest |
+| Phone alert: what is due today and overdue, as the Today screen counts it | 09:30 IST, working days | work summary |
 | Forgotten timers closed (idle 15 min, or at office day end) | Every 5 min | time closer |
 | Timesheet reminders: 18:30 today, 10:30 next day, Monday last week + manager digest; weeks locked; unfiled days marked Not filed | Every 15 min | timesheet scheduler |
 | GST data requests raised for every GST client | 1st of the month | monthly data request |

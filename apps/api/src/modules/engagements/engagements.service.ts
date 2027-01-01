@@ -723,6 +723,7 @@ export class EngagementsService {
       await this.notifications.emitWith(client, ctx, {
         type: NOTIFICATION_TYPE.epChanged,
         recipientEmployeeIds: [after!.engagementPartnerId, before.engagementPartnerId],
+        phoneTo: [after!.engagementPartnerId],
         title: `Engagement Partner changed — ${after!.engagementCode}`,
         body: `You are now the accountable EP for ${after!.engagementCode} (${after!.entityName}).`,
         engagementId: id,
@@ -809,6 +810,7 @@ export class EngagementsService {
       await this.notifications.emitWith(client, ctx, {
         type: NOTIFICATION_TYPE.teamChanged,
         recipientEmployeeIds: [before.engagementManagerId],
+        phoneTo: [],
         title: `No longer the Manager — ${after!.engagementCode} · ${after!.entityName}`,
         body: `${after!.engagementManagerName ?? 'Someone else'} now manages ${after!.engagementCode} (${after!.entityName}).`,
         engagementId: id,
@@ -998,6 +1000,7 @@ export class EngagementsService {
       await this.notifications.emitWith(client, ctx, {
         type: NOTIFICATION_TYPE.teamChanged,
         recipientEmployeeIds: [employeeId],
+        phoneTo: [],
         title: `Off the team — ${after!.engagementCode} · ${after!.entityName}`,
         body: handedOver
           ? `You are no longer on ${where}. Your ${handedOver} open task${handedOver === 1 ? '' : 's'} there went to a colleague.`

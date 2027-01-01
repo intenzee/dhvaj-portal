@@ -4,6 +4,7 @@ import { NOTIFICATION_TYPE } from '@hsdg/contracts';
 import type { DatabaseService } from '../../database/database.service';
 import type { RlsContext } from '../../database/rls-context';
 import { NotificationsService } from './notifications.service';
+import type { PhoneAlertsService } from './phone-alerts.service';
 import type { NotificationChannel } from './channels/notification-channel';
 import type { FeatureFlagsService } from '../../common/feature-flags/feature-flags.service';
 
@@ -18,6 +19,8 @@ describe('NotificationsService.emitWith', () => {
   const ctx: RlsContext = { userId: 'u1', role: 'partner', officeId: 'o1', employeeId: 'e-actor' };
   const inactiveCls = { isActive: () => false } as unknown as ClsService;
   const db = {} as DatabaseService;
+  const toPhones = jest.fn();
+  const phones = { afterCommit: toPhones } as unknown as PhoneAlertsService;
   const flags = (firmWide: boolean): FeatureFlagsService =>
     ({ isOnFor: () => firmWide }) as unknown as FeatureFlagsService;
 
@@ -45,7 +48,10 @@ describe('NotificationsService.emitWith', () => {
           emitParams.push(params);
           const recipients = params[0] as string[];
           return Promise.resolve({
-            rows: recipients.map((emp) => ({ recipient_user_id: created(emp) })),
+            rows: recipients.map((emp) => ({
+              employee_id: emp,
+              recipient_user_id: created(emp),
+            })),
           });
         }
         // WF-305 link resolution — the object's engagement and filing.
@@ -63,7 +69,7 @@ describe('NotificationsService.emitWith', () => {
 
   it('de-duplicates recipients, drops null/undefined, and counts only created rows', async () => {
     const channel: NotificationChannel = { name: 'fake', deliver: async () => {} };
-    const service = new NotificationsService(db, inactiveCls, [channel], flags(false));
+    const service = new NotificationsService(db, inactiveCls, [channel], flags(false), phones);
     const { client, emitParams, enqueueParams } = fakeClient((emp) =>
       emp === 'e-nouser' ? null : `user-${emp}`,
     );
@@ -74,6 +80,12 @@ describe('NotificationsService.emitWith', () => {
       title: 'Assigned',
     });
 
+    // Phones: only those it was created for.
+    expect(toPhones).toHaveBeenLastCalledWith(
+      client,
+      expect.objectContaining({ title: 'Assigned' }),
+      ['e1', 'e2'],
+    );
     // One batched emit call, whose recipient array is deduped with nulls dropped.
     expect(emitParams).toHaveLength(1);
     expect(emitParams[0]![0]).toEqual(['e1', 'e2', 'e-nouser']);
@@ -86,7 +98,7 @@ describe('NotificationsService.emitWith', () => {
 
   it('creates nothing and enqueues nothing when every recipient is null', async () => {
     const channel: NotificationChannel = { name: 'fake', deliver: async () => {} };
-    const service = new NotificationsService(db, inactiveCls, [channel], flags(false));
+    const service = new NotificationsService(db, inactiveCls, [channel], flags(false), phones);
     const { client, emitParams, enqueueParams } = fakeClient(() => null);
 
     const created = await service.emitWith(client, ctx, {
@@ -101,7 +113,7 @@ describe('NotificationsService.emitWith', () => {
   });
 
   it('never notifies the person who acted, and passes them as the actor', async () => {
-    const service = new NotificationsService(db, inactiveCls, [], flags(false));
+    const service = new NotificationsService(db, inactiveCls, [], flags(false), phones);
     const { client, emitParams } = fakeClient((emp) => `user-${emp}`);
 
     // Giving yourself a task (or a set of work) asks nothing of you.
@@ -125,7 +137,7 @@ describe('NotificationsService.emitWith', () => {
   });
 
   it('a date-driven sweep has no actor: whoever ran it gets their own deadlines', async () => {
-    const service = new NotificationsService(db, inactiveCls, [], flags(false));
+    const service = new NotificationsService(db, inactiveCls, [], flags(false), phones);
     const { client, emitParams } = fakeClient((emp) => `user-${emp}`);
     const created = await service.emitWith(client, ctx, {
       type: NOTIFICATION_TYPE.internalSlaOverdue,
@@ -148,7 +160,7 @@ describe('NotificationsService.emitWith', () => {
         throw new Error('channel down');
       },
     };
-    const service = new NotificationsService(db, inactiveCls, [throwing], flags(false));
+    const service = new NotificationsService(db, inactiveCls, [throwing], flags(false), phones);
     const { client } = fakeClient((emp) => `user-${emp}`);
 
     await expect(
@@ -161,7 +173,7 @@ describe('NotificationsService.emitWith', () => {
   });
 
   it('stores the link of the object it is about: the filing section and the task (WF-305)', async () => {
-    const service = new NotificationsService(db, inactiveCls, [], flags(false));
+    const service = new NotificationsService(db, inactiveCls, [], flags(false), phones);
     const { client, emitParams, linkParams } = fakeClient(
       (emp) => `user-${emp}`,
       [
@@ -206,7 +218,7 @@ describe('NotificationsService.emitWith', () => {
   });
 
   it('falls back to the engagement, and to no link without one', async () => {
-    const service = new NotificationsService(db, inactiveCls, [], flags(false));
+    const service = new NotificationsService(db, inactiveCls, [], flags(false), phones);
     const unseen = fakeClient((emp) => `user-${emp}`);
     await service.emitWith(unseen.client, ctx, {
       type: NOTIFICATION_TYPE.epChanged,
@@ -227,7 +239,7 @@ describe('NotificationsService.emitWith', () => {
       firmWide: boolean,
       type: (typeof NOTIFICATION_TYPE)[keyof typeof NOTIFICATION_TYPE],
     ) => {
-      const service = new NotificationsService(db, inactiveCls, [channel], flags(firmWide));
+      const service = new NotificationsService(db, inactiveCls, [channel], flags(firmWide), phones);
       const fake = fakeClient((emp) => `user-${emp}`);
       await service.emitWith(fake.client, ctx, { type, recipientEmployeeIds: ['e1'], title: 'x' });
       return fake.enqueueParams.length;

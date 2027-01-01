@@ -28,4 +28,10 @@ export interface NotificationEvent {
    * caller is the actor, and their own action never reaches their own inbox.
    */
   sweep?: boolean;
+  /**
+   * Which recipients' phones it reaches too, when its type goes to phones (see
+   * phone-alerts). Omitted: all of them. Someone taken off an engagement sees
+   * it in the bell, but was given no work.
+   */
+  phoneTo?: Array<string | null | undefined>;
 }

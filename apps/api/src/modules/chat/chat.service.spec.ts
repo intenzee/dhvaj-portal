@@ -5,7 +5,7 @@ import {
   lastSeenLabel,
   type ChatMessage,
 } from '@hsdg/contracts';
-import { bytesMatchType, cleanFileName, fitsLive } from './chat.service';
+import { bytesMatchType, chatPush, cleanFileName, fitsLive } from './chat.service';
 
 describe('chat helpers', () => {
   it('shows one, two grey or two blue ticks', () => {
@@ -95,5 +95,26 @@ describe('chat helpers', () => {
     });
     expect(fitsLive(m('hello'))).toBe(true);
     expect(fitsLive(m('क'.repeat(4000)))).toBe(false);
+  });
+});
+
+describe('chatPush', () => {
+  const push = (body: string) => chatPush({ conversationId: 'c1', body }, 'e2', 'Asha Rao');
+
+  it('names the sender and opens the chat, one notification a chat', () => {
+    expect(push('Is the\n  GSTR-3B filed?')).toEqual({
+      employeeId: 'e2',
+      kind: 'chat.message',
+      key: 'c1',
+      title: 'Asha Rao',
+      body: 'Is the GSTR-3B filed?',
+      url: '/chat?c=c1',
+    });
+  });
+
+  it('shows only the first 120 characters, and says when it is a file', () => {
+    expect(push('x'.repeat(120)).body).toBe('x'.repeat(120));
+    expect(push('x'.repeat(500)).body).toBe(`${'x'.repeat(119)}…`);
+    expect(push('').body).toBe('Sent a file');
   });
 });

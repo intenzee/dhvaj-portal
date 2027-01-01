@@ -121,4 +121,20 @@ describe('reminderPushAlert', () => {
     expect(a.body).toHaveLength(300);
     expect(pushTopic('ts-daily-2026-11-27')).toBe('tsdaily20261127');
   });
+
+  it('any other alert keeps its own kind and urgency', () => {
+    const a = reminderPushAlert(
+      {
+        employeeId: 'e1',
+        key: 'r1',
+        title: 'Asha wants to sign in',
+        body: '',
+        url: '/notifications',
+        kind: 'approval.waiting',
+        urgent: true,
+      },
+      at,
+    );
+    expect(a).toMatchObject({ kind: 'approval.waiting', taskId: 'r1', urgent: true });
+  });
 });

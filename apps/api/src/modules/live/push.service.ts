@@ -11,7 +11,9 @@ import {
   SYSTEM_ROLE,
   TIMESHEET_PUSH_KIND,
   isPushEndpoint,
+  type AlertPushKind,
   type LiveEventKind,
+  type NotificationType,
   type PushAlert,
   type PushConfig,
   type PushSubscribeInput,
@@ -32,7 +34,7 @@ export interface TaskPush {
   line?: string | null;
 }
 
-/** A reminder the scheduler sends to one person's devices (after its run has committed). */
+/** An alert for one person's devices, sent once what it tells of has committed. */
 export interface ReminderPush {
   employeeId: string;
   /** One notification per key: a newer one with the same key replaces it. */
@@ -41,6 +43,13 @@ export interface ReminderPush {
   body: string;
   /** Where a click opens. */
   url: string;
+  /** Omitted: a timesheet reminder. */
+  kind?: AlertPushKind;
+  urgent?: boolean;
+  /** The notification it tells of: not pushed to someone who switched that type off. */
+  type?: NotificationType;
+  /** Worth nothing after this many seconds; by default it waits PUSH_TTL_S. */
+  ttl?: number;
 }
 
 const SYSTEM: RlsContext = { userId: '', role: SYSTEM_ROLE, officeId: '' };
@@ -83,14 +92,14 @@ export function taskPushAlert(p: TaskPush, ring: number, at: Date): PushAlert {
   };
 }
 
-/** The notification for a reminder. Pure — tested. */
+/** The notification for a reminder or any other alert. Pure — tested. */
 export function reminderPushAlert(r: ReminderPush, at: Date): PushAlert {
   return {
-    kind: TIMESHEET_PUSH_KIND,
+    kind: r.kind ?? TIMESHEET_PUSH_KIND,
     taskId: r.key,
     title: r.title.slice(0, 120),
     body: r.body.slice(0, 300),
-    urgent: false,
+    urgent: r.urgent ?? false,
     url: r.url,
     at: at.toISOString(),
     ring: 0,
@@ -106,6 +115,7 @@ export function pushTopic(taskId: string): string {
  * Web Push for quick tasks: the person's phone or closed browser gets a
  * system notification (with its sound) the moment a task or an answer
  * commits; an urgent task nobody has picked up rings again a few times.
+ * `remind` carries every other alert (chat, work, approvals, timesheets).
  * Off unless WEB_PUSH_PUBLIC_KEY / WEB_PUSH_PRIVATE_KEY are set. Never fails
  * the write that caused it.
  */
@@ -217,16 +227,20 @@ export class PushService implements OnModuleDestroy {
   }
 
   /**
-   * Pushes reminders to their people's devices (the scheduler, once its run
-   * has committed). Never throws; resolves with the pushes delivered.
+   * Pushes alerts to their people's devices — call once what they tell of has
+   * committed. Never throws; resolves with the pushes delivered.
    */
   async remind(items: readonly ReminderPush[]): Promise<number> {
     if (!this.enabled || items.length === 0) return 0;
     try {
       const ids = [...new Set(items.map((i) => i.employeeId))];
       const targets = await this.db.withRlsContext(SYSTEM, async (client) => {
-        const { rows } = await client.query<PushTarget & { employee_id: string }>(
-          'SELECT employee_id, endpoint, p256dh, auth FROM hsdg.push_reminder_targets($1::uuid[])',
+        const { rows } = await client.query<
+          PushTarget & { employee_id: string; off: string[] | null }
+        >(
+          `SELECT t.employee_id, t.endpoint, t.p256dh, t.auth, o.types AS off
+             FROM hsdg.push_reminder_targets($1::uuid[]) t
+             LEFT JOIN hsdg.push_switched_off($1::uuid[]) o ON o.employee_id = t.employee_id`,
           [ids],
         );
         return rows;
@@ -239,19 +253,24 @@ export class PushService implements OnModuleDestroy {
         items.flatMap((item) => {
           const payload = JSON.stringify(reminderPushAlert(item, now));
           return targets
-            .filter((t) => t.employee_id === item.employeeId && isPushEndpoint(t.endpoint))
+            .filter(
+              (t) =>
+                t.employee_id === item.employeeId &&
+                isPushEndpoint(t.endpoint) &&
+                !(item.type && t.off?.includes(item.type)),
+            )
             .map(async (t) => {
               try {
                 await this.transport(t, payload, {
-                  TTL: PUSH_TTL_S,
-                  urgency: 'normal',
+                  TTL: item.ttl ?? PUSH_TTL_S,
+                  urgency: item.urgent ? 'high' : 'normal',
                   topic: pushTopic(item.key),
                 });
                 delivered += 1;
               } catch (err) {
                 const code = (err as { statusCode?: number }).statusCode;
                 if (code === 404 || code === 410) gone.push(t.endpoint);
-                else this.logger.warn(`Reminder push to a device failed (${code ?? 'no status'}).`);
+                else this.logger.warn(`Push to a device failed (${code ?? 'no status'}).`);
               }
             });
         }),
@@ -265,7 +284,7 @@ export class PushService implements OnModuleDestroy {
       }
       return delivered;
     } catch (err) {
-      this.logger.warn(`Reminder pushes failed: ${String(err)}`);
+      this.logger.warn(`Pushes failed: ${String(err)}`);
       return 0;
     }
   }

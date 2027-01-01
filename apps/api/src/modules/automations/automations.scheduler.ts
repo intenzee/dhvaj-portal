@@ -4,6 +4,7 @@ import { CronJob } from 'cron';
 import { DatabaseService } from '../../database/database.service';
 import { AppConfigService } from '../../config/config.module';
 import { AutomationsService } from './automations.service';
+import { WorkSummaryService } from './work-summary.service';
 
 /** Every 15 minutes (offset from the timesheet pass): the automations due by now (IST). */
 export const AUTOMATIONS_CRON = '5,20,35,50 * * * *';
@@ -17,6 +18,7 @@ export class AutomationsScheduler implements OnModuleInit {
     private readonly config: AppConfigService,
     private readonly registry: SchedulerRegistry,
     private readonly automations: AutomationsService,
+    private readonly workSummary: WorkSummaryService,
   ) {}
 
   onModuleInit(): void {
@@ -35,6 +37,12 @@ export class AutomationsScheduler implements OnModuleInit {
 
   /** One pass under the advisory lock. Public for the HTTP cron trigger. */
   async run(now: Date = new Date()): Promise<void> {
-    await this.db.runExclusive('automations', () => this.automations.run(now));
+    await this.db.runExclusive('automations', async () => {
+      try {
+        await this.automations.run(now);
+      } finally {
+        await this.workSummary.run(now);
+      }
+    });
   }
 }
