@@ -10,6 +10,7 @@ import {
   type FrameworkMemorandumCreated,
 } from '@hsdg/contracts';
 import { apiFetch, ApiError } from '@/lib/api';
+import { openLate } from '@/lib/open-late';
 import { formatDate } from '@/lib/format';
 import { fetchM365Session, isM365Enabled } from '@/lib/m365';
 import { useToast } from '@/lib/toast';
@@ -77,7 +78,7 @@ export function FrameworkSummaryMemo({
     if (!isM365Enabled) return openFile(documentId);
     try {
       const s = await fetchM365Session(engagementId, documentId);
-      window.open(s.editorUrl, '_blank', 'noopener,noreferrer');
+      openLate(s.editorUrl);
     } catch (e) {
       fail(e, 'open Microsoft 365');
     }
@@ -95,7 +96,7 @@ export function FrameworkSummaryMemo({
           : 'Audit Framework Memorandum created.',
       );
       refresh();
-      if (res.editorUrl) window.open(res.editorUrl, '_blank', 'noopener,noreferrer');
+      if (res.editorUrl) openLate(res.editorUrl);
       else await openFile(res.memo.documentId);
     } catch (e) {
       fail(e, 'create the memorandum');

@@ -13,6 +13,7 @@ import {
   type FrameworkMemoCreated,
 } from '@hsdg/contracts';
 import { apiFetch, ApiError } from '@/lib/api';
+import { openLate } from '@/lib/open-late';
 import { useAuth } from '@/lib/auth';
 import { blobToBase64 } from '@/lib/file-kind';
 import { formatDate } from '@/lib/format';
@@ -151,7 +152,7 @@ export function FrameworkEvidence({
           ? `Memo created — fill in: ${res.missingFields.join(', ')}.`
           : 'Technical memo created.',
       );
-      if (res.editorUrl) window.open(res.editorUrl, '_blank', 'noopener,noreferrer');
+      if (res.editorUrl) openLate(res.editorUrl);
       else await openFile(res.documentId);
     } catch (e) {
       fail(e);

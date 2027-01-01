@@ -11,6 +11,7 @@ import {
   type SendInvoiceResult,
 } from '@hsdg/contracts';
 import { ApiError, apiFetch, downloadFile } from '@/lib/api';
+import { openLate } from '@/lib/open-late';
 import { useAuth } from '@/lib/auth';
 import { formatDate } from '@/lib/format';
 import { can } from '@/lib/principal';
@@ -97,7 +98,7 @@ export function InvoiceSend({
       void qc.invalidateQueries({ queryKey: logKey });
       if (r.queued) toast(`Invoice e-mailed to ${r.to}.`);
       else if (r.waUrl) {
-        window.open(whatsappHref(r.waUrl), '_blank', 'noopener');
+        openLate(whatsappHref(r.waUrl));
         toast('WhatsApp opened with the message — press send there.');
       } else if (r.mailtoUrl) {
         window.location.href = r.mailtoUrl;

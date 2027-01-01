@@ -5,6 +5,7 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { AuthProvider } from './auth';
 import { ToastProvider } from './toast';
 import { ThemeProvider } from './theme';
+import { NotificationOpen } from './notification-open';
 
 /** Client-side providers: TanStack Query cache + toasts + the auth session. */
 export function Providers({ children }: { children: ReactNode }): JSX.Element {
@@ -25,6 +26,7 @@ export function Providers({ children }: { children: ReactNode }): JSX.Element {
 
   return (
     <QueryClientProvider client={client}>
+      <NotificationOpen />
       <ThemeProvider>
         <ToastProvider>
           <AuthProvider>{children}</AuthProvider>

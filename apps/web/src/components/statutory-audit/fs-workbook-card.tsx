@@ -5,6 +5,7 @@ import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { ExternalLink, FileSpreadsheet, History } from 'lucide-react';
 import { PERMISSION, type FsWorkbookCreated, type FsWorkbookView } from '@hsdg/contracts';
 import { apiFetch, ApiError } from '@/lib/api';
+import { openLate } from '@/lib/open-late';
 import { useAuth } from '@/lib/auth';
 import { formatDate } from '@/lib/format';
 import { can } from '@/lib/principal';
@@ -78,7 +79,7 @@ export function FsWorkbookCard({
           ? `Workbook created — fill in: ${res.missingFields.join(', ')}.`
           : 'Financial Statements Workbook created.',
       );
-      if (res.editorUrl) window.open(res.editorUrl, '_blank', 'noopener,noreferrer');
+      if (res.editorUrl) openLate(res.editorUrl);
       else await open(res.documentId);
     } catch (e) {
       fail(e);

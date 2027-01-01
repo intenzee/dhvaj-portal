@@ -23,15 +23,19 @@ export function useAppLock(userId: string | undefined): { locked: boolean; open:
   useEffect(() => {
     if (!userId || !open) return;
     const stamp = (): void => markSeen();
-    const onVisibility = (): void => {
-      if (document.visibilityState === 'hidden') return stamp();
-      if (savedLock(userId) && isLockDue(readSeen(), Date.now())) {
-        setState({ user: userId, open: false });
-      }
+    const lockIfDue = (): boolean => {
+      const due = !!savedLock(userId) && isLockDue(readSeen(), Date.now());
+      if (due) setState({ user: userId, open: false });
+      return due;
     };
-    // In front for long: a reload should not ask again.
+    const onVisibility = (): void => {
+      if (document.visibilityState === 'hidden') stamp();
+      else lockIfDue();
+    };
+    // In front for long: a reload should not ask again. A phone that slept with the
+    // app in front may run this before anything else, so it asks first too.
     const timer = window.setInterval(() => {
-      if (document.visibilityState === 'visible') stamp();
+      if (document.visibilityState === 'visible' && !lockIfDue()) stamp();
     }, 60_000);
     document.addEventListener('visibilitychange', onVisibility);
     return () => {

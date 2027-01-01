@@ -37,6 +37,7 @@ import {
   type Sa600Answers,
 } from '@hsdg/contracts';
 import { apiFetch, ApiError } from '@/lib/api';
+import { openLate } from '@/lib/open-late';
 import { formatDate } from '@/lib/format';
 import { Badge, Button, Spinner } from '@/components/ui';
 import { Field, Input, Select, Textarea } from '@/components/form';
@@ -654,7 +655,7 @@ function CreateInstructions({
             `${base}/components/${rowId}/instructions`,
             { method: 'POST', body: {} },
           );
-          if (res.editorUrl) window.open(res.editorUrl, '_blank', 'noopener,noreferrer');
+          if (res.editorUrl) openLate(res.editorUrl);
           return res.groupAudit;
         }, 'Component Auditor Instructions created.')
       }

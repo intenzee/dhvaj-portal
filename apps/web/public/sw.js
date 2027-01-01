@@ -78,6 +78,23 @@ self.addEventListener('push', (event) => {
   );
 });
 
+// The open portal moves to the screen itself (lib/notification-open.tsx), so nothing
+// typed is lost. A page that does not answer, such as one from before this, is loaded there.
+function openIn(win, url) {
+  return new Promise((done) => {
+    const line = new MessageChannel();
+    const late = setTimeout(
+      () => done('navigate' in win ? win.navigate(url.href).catch(() => undefined) : undefined),
+      1500,
+    );
+    line.port1.onmessage = () => {
+      clearTimeout(late);
+      done(undefined);
+    };
+    win.postMessage({ type: 'open', url: url.pathname + url.search + url.hash }, [line.port2]);
+  });
+}
+
 self.addEventListener('notificationclick', (event) => {
   event.notification.close();
   const url = new URL(
@@ -88,7 +105,7 @@ self.addEventListener('notificationclick', (event) => {
     self.clients.matchAll({ type: 'window', includeUncontrolled: true }).then((wins) => {
       const same = wins.find((w) => new URL(w.url).origin === url.origin);
       if (same) {
-        return same.focus().then((w) => (w && 'navigate' in w ? w.navigate(url.href) : w));
+        return same.focus().then((w) => openIn(w || same, url));
       }
       return self.clients.openWindow(url.href);
     }),

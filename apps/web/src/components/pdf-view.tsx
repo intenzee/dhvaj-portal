@@ -2,8 +2,13 @@
 
 import { useEffect, useRef, useState } from 'react';
 import { Minus, Plus } from 'lucide-react';
-import type { PDFDocumentLoadingTask, PDFDocumentProxy, RenderTask } from 'pdfjs-dist';
-import { useIsPhone } from '@/lib/use-is-phone';
+import type {
+  PDFDocumentLoadingTask,
+  PDFDocumentProxy,
+  PDFPageProxy,
+  RenderTask,
+} from 'pdfjs-dist';
+import { useIsPhone, useIsTouch } from '@/lib/use-is-phone';
 import { Spinner } from './ui';
 
 const ZOOMS = [1, 1.5, 2, 3];
@@ -39,9 +44,11 @@ function Page({
     if (!near) return;
     let gone = false;
     let task: RenderTask | undefined;
+    let drawn: PDFPageProxy | undefined;
     const canvas = document.createElement('canvas');
-    void doc.getPage(no).then((page) => {
+    const draw = (page: PDFPageProxy): void => {
       if (gone) return;
+      drawn = page;
       const size = page.getViewport({ scale: 1 });
       setShape(size.height / size.width);
       const dots = Math.min(window.devicePixelRatio || 1, MAX_DOTS);
@@ -52,10 +59,12 @@ function Page({
       box.current?.replaceChildren(canvas);
       task = page.render({ canvasContext: canvas.getContext('2d')!, viewport });
       task.promise.catch(() => undefined); // Cancelled: scrolled away or zoomed.
-    });
+    };
+    doc.getPage(no).then(draw, () => undefined); // Refused: the PDF was closed meanwhile.
     return () => {
       gone = true;
       task?.cancel();
+      drawn?.cleanup(); // Its decoded pictures, kept by pdf.js otherwise: a long scan adds up.
       canvas.width = 0; // An iPhone gives the memory back only then.
       canvas.remove();
     };
@@ -109,6 +118,8 @@ function PhonePdf({ url, title }: { url: string; title: string }): JSX.Element {
     })();
     return () => {
       gone = true;
+      setDoc(null);
+      setError('');
       void task?.destroy();
     };
   }, [url]);
@@ -188,7 +199,8 @@ export function PdfView({
   className: string;
 }): JSX.Element {
   const phone = useIsPhone();
-  if (!phone) return <iframe title={title} src={url} className={className} />;
+  const touch = useIsTouch(); // Turned sideways a phone is wider than one.
+  if (!phone && !touch) return <iframe title={title} src={url} className={className} />;
   return (
     <div className={className}>
       <PhonePdf url={url} title={title} />

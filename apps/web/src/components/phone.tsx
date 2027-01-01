@@ -53,8 +53,8 @@ export function labelCells(table: HTMLTableElement): void {
       const at = col;
       col += cell.colSpan;
       const own = cell.dataset.cell;
-      // What this function wrote last time is worked out afresh.
-      if (own && cell.dataset.auto !== '1') continue;
+      // What this function wrote last time is worked out afresh; anything else is the cell's own.
+      if (own && cell.dataset.auto !== own) continue;
       const label = head?.textContent?.trim() ?? '';
       const hasControl = cell.querySelector('button,a,input,select,textarea,img,svg') !== null;
       let kind: string;
@@ -68,7 +68,7 @@ export function labelCells(table: HTMLTableElement): void {
       else kind = 'field';
       if (cell.dataset.cell !== kind) cell.dataset.cell = kind;
       if (cell.dataset.label !== label) cell.dataset.label = label;
-      if (cell.dataset.auto !== '1') cell.dataset.auto = '1';
+      if (cell.dataset.auto !== kind) cell.dataset.auto = kind;
     }
   }
 }
@@ -98,7 +98,16 @@ export function useTableCards(ref: RefObject<HTMLElement>): {
     run();
     const seen = new MutationObserver(run);
     seen.observe(box, { childList: true, subtree: true, characterData: true });
-    return () => seen.disconnect();
+    // "Select all" ticks the folded rows too, so it shows them.
+    const all = (e: Event): void => {
+      const t = e.target as HTMLInputElement;
+      if (t.type === 'checkbox' && t.checked && t.closest('thead')) setOpen(true);
+    };
+    box.addEventListener('change', all);
+    return () => {
+      seen.disconnect();
+      box.removeEventListener('change', all);
+    };
   }, [phone, ref]);
   const fold = phone && !open && rows > FOLD_AT;
   return {
@@ -190,13 +199,16 @@ export function ScrollTabs({
 }: HTMLAttributes<HTMLDivElement>): JSX.Element {
   const ref = useRef<HTMLDivElement>(null);
   const phone = useIsPhone();
+  const shown = useRef<HTMLElement | null>(null);
   useEffect(() => {
     if (!phone) return;
     const box = ref.current;
     const on = box?.querySelector<HTMLElement>(
       '[aria-current="page"],[aria-selected="true"],[aria-pressed="true"],[data-active="true"]',
     );
-    if (!box || !on) return;
+    // Only when another is chosen: a redraw must not undo the person's own sliding.
+    if (!box || !on || on === shown.current) return;
+    shown.current = on;
     const left = on.offsetLeft - (box.clientWidth - on.offsetWidth) / 2;
     if (typeof box.scrollTo === 'function') box.scrollTo({ left: Math.max(0, left) });
   });

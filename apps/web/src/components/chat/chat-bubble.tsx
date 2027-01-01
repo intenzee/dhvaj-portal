@@ -20,7 +20,7 @@ import {
 import { CHAT_TICK, type ChatAttachment } from '@hsdg/contracts';
 import { downloadFile, fetchBlob } from '@/lib/api';
 import { cn } from '@/lib/cn';
-import { useIsPhone } from '@/lib/use-is-phone';
+import { useIsPhone, useIsTouch } from '@/lib/use-is-phone';
 import { Modal } from '@/components/modal';
 import { PdfView } from '@/components/pdf-view';
 import { CHAT_KEYS, bubbleTime, formatBytes, formatDuration, type ShownMessage } from './chat-api';
@@ -242,6 +242,7 @@ function Document({ m }: { m: ShownMessage }): JSX.Element {
   const ready = !m.pending && !m.failed;
   const isPdf = a.contentType === 'application/pdf';
   const phone = useIsPhone();
+  const touch = useIsTouch();
   const [pdfUrl, setPdfUrl] = useState<string | null>(null);
   useEffect(() => (pdfUrl ? () => URL.revokeObjectURL(pdfUrl) : undefined), [pdfUrl]);
   const open = async (): Promise<void> => {
@@ -250,7 +251,7 @@ function Document({ m }: { m: ShownMessage }): JSX.Element {
       const { blob } = await fetchBlob(`/chat/messages/${m.id}/file`);
       const u = URL.createObjectURL(new Blob([blob], { type: 'application/pdf' }));
       // A phone blocks a window opened after a wait, so the PDF opens here instead.
-      if (phone) {
+      if (phone || touch) {
         setPdfUrl(u);
         return;
       }
