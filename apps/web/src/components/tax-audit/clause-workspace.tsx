@@ -585,7 +585,7 @@ function PaperEditor({
                 Send for review
               </Button>
               <div className="flex flex-wrap items-end gap-2">
-                <Field label="Not applicable because" className="min-w-64 flex-1">
+                <Field label="Not applicable because" className="min-w-64 flex-1 max-md:min-w-0 max-md:basis-full">
                   <Input
                     value={reason}
                     maxLength={1000}
@@ -680,7 +680,7 @@ function PaperEditor({
         ))}
         {editable && (
           <div className="flex flex-wrap items-end gap-2">
-            <Field label="Add a comment" className="min-w-64 flex-1">
+            <Field label="Add a comment" className="min-w-64 flex-1 max-md:min-w-0 max-md:basis-full">
               <Input
                 value={comment}
                 maxLength={4000}

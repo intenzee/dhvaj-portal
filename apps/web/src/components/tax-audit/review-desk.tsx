@@ -324,7 +324,7 @@ function PointRow({
       <div className="flex flex-wrap items-end gap-2">
         {p.canRespond && (
           <>
-            <Field label="Response" className="min-w-64 flex-1">
+            <Field label="Response" className="min-w-64 flex-1 max-md:min-w-0 max-md:basis-full">
               <Input
                 value={response}
                 maxLength={4000}
@@ -404,7 +404,7 @@ function ObservationRow({
       </div>
       {o.canEdit ? (
         <div className="flex flex-wrap items-end gap-2">
-          <Field label="Wording" className="min-w-64 flex-1">
+          <Field label="Wording" className="min-w-64 flex-1 max-md:min-w-0 max-md:basis-full">
             <Textarea
               value={wording}
               rows={2}
@@ -440,7 +440,7 @@ function ObservationRow({
       )}
       {canDecide && (
         <div className="flex flex-wrap items-end gap-2">
-          <Field label="Note (needed to leave it out)" className="min-w-64 flex-1">
+          <Field label="Note (needed to leave it out)" className="min-w-64 flex-1 max-md:min-w-0 max-md:basis-full">
             <Input
               value={note}
               maxLength={1000}

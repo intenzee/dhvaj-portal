@@ -26,8 +26,10 @@ export function StatCard({ card, value }: { card: CardDef; value: number }): JSX
   return (
     <div className="flex flex-col rounded-xl border border-line-strong bg-surface p-4 shadow-card">
       <div className="flex items-start justify-between">
-        <div className="text-[13px] font-medium text-ink-muted">{card.label}</div>
-        <div className={cn('flex h-9 w-9 items-center justify-center rounded-lg', ICON_TINT[card.tone])}>
+        <div className="min-w-0 text-[13px] font-medium text-ink-muted [overflow-wrap:anywhere]">
+          {card.label}
+        </div>
+        <div className={cn('flex h-9 w-9 shrink-0 items-center justify-center rounded-lg', ICON_TINT[card.tone])}>
           <Icon className="h-[18px] w-[18px]" />
         </div>
       </div>
