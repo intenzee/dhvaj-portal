@@ -13,8 +13,11 @@ import {
   type DayAttendance,
 } from '@hsdg/contracts';
 import { ChevronLeft, ChevronRight } from 'lucide-react';
+import { useState } from 'react';
 import { cn } from '@/lib/cn';
 import { LOCATION_ORDER, STATUS_CELL, monthLabel, shiftMonth, thisMonth } from '@/lib/attendance';
+import { useIsPhone } from '@/lib/use-is-phone';
+import { ExpandToggle } from '@/components/inline-panel';
 import { Button } from '@/components/ui';
 
 /** ← November 2026 → */
@@ -123,7 +126,7 @@ export function MonthCalendar({
               aria-label={`${d.day}: ${title}`}
               onClick={() => onPick?.(d.day)}
               className={cn(
-                'flex min-h-16 flex-col rounded-lg border border-line p-1.5 text-left transition',
+                'flex min-h-16 flex-col rounded-lg border border-line p-1.5 text-left transition max-md:min-h-14 max-md:p-1',
                 STATUS_CELL[d.status],
                 pickable && 'hover:border-primary-400 hover:shadow-card',
               )}
@@ -143,6 +146,56 @@ export function MonthCalendar({
   );
 }
 
+/** One person of the month on a phone: the totals, and + for the days. */
+function PersonMonth({
+  person: p,
+  onPick,
+}: {
+  person: AttendancePerson;
+  onPick?: (person: AttendancePerson, day: string) => void;
+}): JSX.Element {
+  const [open, setOpen] = useState(false);
+  const leave = Object.values(p.summary.leave).reduce((a, b) => a + (b ?? 0), 0);
+  const shut = new Set(
+    p.days.filter((d) => d.status === 'none' || d.status === 'upcoming').map((d) => d.day),
+  );
+  return (
+    <li className="rounded-xl border border-line-strong bg-surface">
+      <button
+        type="button"
+        aria-expanded={open}
+        aria-label={`${open ? 'Close' : 'Open'} ${p.employeeName}’s month`}
+        onClick={() => setOpen((o) => !o)}
+        className="group flex w-full items-start gap-3 px-3.5 py-3 text-left"
+      >
+        <span className="min-w-0 flex-1">
+          <span className="block text-[15px] font-semibold text-ink">
+            {p.employeeName}{' '}
+            <span className="text-xs font-normal text-ink-faint">{p.employeeCode}</span>
+          </span>
+          <span className="mt-0.5 block text-[13px] text-ink-muted">
+            Present {p.summary.present} · Half {p.summary.halfDays} · Absent {p.summary.absent} ·
+            Leave {leave}
+          </span>
+          <span className="block text-[13px] text-ink">
+            <b>{p.summary.payableDays}</b> payable · {formatWorked(p.summary.workedSeconds)}
+          </span>
+        </span>
+        <ExpandToggle open={open} className="mt-1" />
+      </button>
+      {open && (
+        <div className="border-t border-line p-3">
+          <MonthCalendar
+            days={p.days}
+            onPick={onPick && ((day) => onPick(p, day))}
+            canPick={(day) => !shut.has(day)}
+          />
+        </div>
+      )}
+    </li>
+  );
+}
+
 /** People down, days across: the team's or the firm's month. */
 export function MonthGrid({
   people,
@@ -151,7 +204,17 @@ export function MonthGrid({
   people: AttendancePerson[];
   onPick?: (person: AttendancePerson, day: string) => void;
 }): JSX.Element {
+  const phone = useIsPhone();
   const days = people[0]?.days.map((d) => d.day) ?? [];
+  if (phone) {
+    return (
+      <ul className="space-y-2.5">
+        {people.map((p) => (
+          <PersonMonth key={p.employeeId} person={p} onPick={onPick} />
+        ))}
+      </ul>
+    );
+  }
   return (
     <div className="overflow-x-auto rounded-xl border border-line-strong bg-surface">
       <table className="min-w-full text-xs">

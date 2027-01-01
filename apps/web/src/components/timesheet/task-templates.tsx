@@ -13,6 +13,7 @@ import { useToast } from '@/lib/toast';
 import { activitiesFor } from '@/lib/timesheet';
 import { ExpandToggle } from '@/components/inline-panel';
 import { Field, Input, Select } from '@/components/form';
+import { TableCards } from '@/components/phone';
 import { Badge, Button, Card, Spinner } from '@/components/ui';
 import { useTimesheetSettings } from './line-form';
 
@@ -137,7 +138,7 @@ function TemplateRow({
         {t && !t.active && <Badge tone="warn">Off</Badge>}
       </button>
       {open && (
-        <div className="ml-8 mt-3 space-y-3 rounded-lg border border-line bg-surface-sunken/40 p-3">
+        <div className="ml-8 mt-3 space-y-3 max-md:ml-0 rounded-lg border border-line bg-surface-sunken/40 p-3">
           <div className="grid gap-3 sm:grid-cols-3">
             <Field label="Name">
               <Input
@@ -171,15 +172,21 @@ function TemplateRow({
               In use
             </label>
           </div>
-          <div className="overflow-x-auto">
+          <TableCards>
             <table className="min-w-full text-sm">
               <thead>
                 <tr className="text-xs text-ink-muted">
-                  <th className="py-1 text-left font-medium">Task</th>
+                  <th data-cell="full" className="py-1 text-left font-medium">
+                    Task
+                  </th>
                   <th className="px-2 py-1 text-left font-medium">Activity</th>
                   <th className="px-2 py-1 text-right font-medium">Hours</th>
                   <th className="px-2 py-1 text-right font-medium">Due after (days)</th>
-                  {view.canEdit && <th className="sr-only">Remove</th>}
+                  {view.canEdit && (
+                    <th data-cell="action" className="sr-only">
+                      Remove
+                    </th>
+                  )}
                 </tr>
               </thead>
               <tbody>
@@ -188,7 +195,7 @@ function TemplateRow({
                     <td className="py-1 pr-2">
                       <Input
                         aria-label={`Task ${n + 1} title`}
-                        className="min-w-[14rem] py-1"
+                        className="min-w-[14rem] py-1 max-md:min-w-0"
                         value={i.title}
                         disabled={!view.canEdit}
                         maxLength={200}
@@ -248,7 +255,7 @@ function TemplateRow({
                 ))}
               </tbody>
             </table>
-          </div>
+          </TableCards>
           {view.canEdit && (
             <div className="flex flex-wrap items-center justify-between gap-2">
               <Button

@@ -22,6 +22,7 @@ import { cellShown, filterQuery, monthRange } from '@/lib/timesheet';
 import { useTimesheetSettings } from '@/components/timesheet/line-form';
 import { ScorecardView } from '@/components/timesheet/scorecard';
 import { Field, Input, Select } from '@/components/form';
+import { ScrollTabs, TableScroll } from '@/components/phone';
 import { Button, Card, EmptyState, PageHeader, Spinner } from '@/components/ui';
 
 function ReportTable({ r }: { r: TsReport }): JSX.Element {
@@ -29,7 +30,7 @@ function ReportTable({ r }: { r: TsReport }): JSX.Element {
   return (
     <div className="space-y-3">
       {r.tiles && r.tiles.length > 0 && (
-        <div className="grid gap-2 sm:grid-cols-2 lg:grid-cols-4">
+        <div className="grid gap-2 max-md:grid-cols-2 sm:grid-cols-2 lg:grid-cols-4">
           {r.tiles.map((t) => (
             <Card key={t.label} className="px-4 py-3">
               <p className="text-xs text-ink-muted">{t.label}</p>
@@ -38,61 +39,66 @@ function ReportTable({ r }: { r: TsReport }): JSX.Element {
           ))}
         </div>
       )}
-      <Card className="overflow-x-auto">
+      <Card className="overflow-hidden">
         {r.rows.length === 0 ? (
           <div className="px-4 py-8 text-center text-sm text-ink-muted">Nothing in the range.</div>
         ) : (
-          <table className="min-w-full text-xs">
-            <thead>
-              <tr className="border-b border-line bg-surface-raised text-ink-muted">
-                {r.columns.map((c) => (
-                  <th
-                    key={c.key}
-                    className={cn(
-                      'whitespace-nowrap px-2.5 py-2 font-medium',
-                      right(c.kind) ? 'text-right' : 'text-left',
-                    )}
-                  >
-                    {c.label}
-                  </th>
-                ))}
-              </tr>
-            </thead>
-            <tbody>
-              {r.rows.map((row, i) => (
-                <tr key={i} className="border-b border-line">
+          <TableScroll>
+            <table className="min-w-full text-xs">
+              <thead>
+                <tr className="border-b border-line bg-surface-raised text-ink-muted">
                   {r.columns.map((c) => (
-                    <td
+                    <th
                       key={c.key}
                       className={cn(
-                        'whitespace-nowrap px-2.5 py-1.5',
-                        right(c.kind) && 'text-right',
-                        c.kind === 'status' && 'text-center font-medium',
+                        'whitespace-nowrap px-2.5 py-2 font-medium max-md:first:sticky max-md:first:left-0 max-md:first:bg-surface-raised',
+                        right(c.kind) ? 'text-right' : 'text-left',
                       )}
                     >
-                      {c.kind === 'status' && (row[c.key] ?? '') === ''
-                        ? ''
-                        : cellShown(row[c.key], c.kind)}
-                    </td>
+                      {c.label}
+                    </th>
                   ))}
                 </tr>
-              ))}
-            </tbody>
-            {r.totals && (
-              <tfoot>
-                <tr className="bg-surface-raised font-semibold">
-                  {r.columns.map((c) => (
-                    <td
-                      key={c.key}
-                      className={cn('whitespace-nowrap px-2.5 py-2', right(c.kind) && 'text-right')}
-                    >
-                      {r.totals![c.key] === undefined ? '' : cellShown(r.totals![c.key], c.kind)}
-                    </td>
-                  ))}
-                </tr>
-              </tfoot>
-            )}
-          </table>
+              </thead>
+              <tbody>
+                {r.rows.map((row, i) => (
+                  <tr key={i} className="border-b border-line">
+                    {r.columns.map((c) => (
+                      <td
+                        key={c.key}
+                        className={cn(
+                          'whitespace-nowrap px-2.5 py-1.5 max-md:first:sticky max-md:first:left-0 max-md:first:max-w-[45vw] max-md:first:truncate max-md:first:bg-surface',
+                          right(c.kind) && 'text-right',
+                          c.kind === 'status' && 'text-center font-medium',
+                        )}
+                      >
+                        {c.kind === 'status' && (row[c.key] ?? '') === ''
+                          ? ''
+                          : cellShown(row[c.key], c.kind)}
+                      </td>
+                    ))}
+                  </tr>
+                ))}
+              </tbody>
+              {r.totals && (
+                <tfoot>
+                  <tr className="bg-surface-raised font-semibold">
+                    {r.columns.map((c) => (
+                      <td
+                        key={c.key}
+                        className={cn(
+                          'whitespace-nowrap px-2.5 py-2 max-md:first:sticky max-md:first:left-0 max-md:first:bg-surface-raised',
+                          right(c.kind) && 'text-right',
+                        )}
+                      >
+                        {r.totals![c.key] === undefined ? '' : cellShown(r.totals![c.key], c.kind)}
+                      </td>
+                    ))}
+                  </tr>
+                </tfoot>
+              )}
+            </table>
+          </TableScroll>
         )}
       </Card>
       {r.note && <p className="text-xs text-ink-muted">{r.note}</p>}
@@ -162,25 +168,27 @@ function Reports(): JSX.Element {
           ) : undefined
         }
       />
-      <div className="mb-4 flex gap-1" role="tablist" aria-label="Reports">
-        {(
-          [
-            ['reports', 'Reports'],
-            ['scorecard', 'Scorecards'],
-          ] as const
-        ).map(([id, label]) => (
-          <Button
-            key={id}
-            size="sm"
-            role="tab"
-            aria-selected={view === id}
-            variant={view === id ? 'primary' : 'secondary'}
-            onClick={() => go(id === 'scorecard' ? { view: 'scorecard' } : { r: code })}
-          >
-            {label}
-          </Button>
-        ))}
-      </div>
+      <ScrollTabs className="mb-4">
+        <div className="flex gap-1" role="tablist" aria-label="Reports">
+          {(
+            [
+              ['reports', 'Reports'],
+              ['scorecard', 'Scorecards'],
+            ] as const
+          ).map(([id, label]) => (
+            <Button
+              key={id}
+              size="sm"
+              role="tab"
+              aria-selected={view === id}
+              variant={view === id ? 'primary' : 'secondary'}
+              onClick={() => go(id === 'scorecard' ? { view: 'scorecard' } : { r: code })}
+            >
+              {label}
+            </Button>
+          ))}
+        </div>
+      </ScrollTabs>
 
       {view === 'scorecard' ? (
         <div className="space-y-4">
@@ -198,7 +206,16 @@ function Reports(): JSX.Element {
         </div>
       ) : (
         <div className="grid gap-4 lg:grid-cols-[15rem_1fr]">
-          <nav aria-label="Report list" className="space-y-1">
+          <Field label="Report" className="md:hidden">
+            <Select value={code} onChange={(e) => go({ r: e.target.value })}>
+              {TS_REPORTS.map((r) => (
+                <option key={r.code} value={r.code}>
+                  {r.code} · {r.title}
+                </option>
+              ))}
+            </Select>
+          </Field>
+          <nav aria-label="Report list" className="space-y-1 max-md:hidden">
             {TS_REPORTS.map((r) => (
               <button
                 key={r.code}
@@ -219,12 +236,12 @@ function Reports(): JSX.Element {
           </nav>
           <div className="min-w-0 space-y-4">
             <div>
-              <h2 className="text-lg font-semibold text-ink">
+              <h2 className="text-lg font-semibold text-ink max-md:hidden">
                 {meta.code} · {meta.title}
               </h2>
               <p className="text-sm text-ink-muted">{meta.about}</p>
             </div>
-            <Card className="grid gap-3 p-4 sm:grid-cols-2 lg:grid-cols-5 lg:items-end">
+            <Card className="grid gap-3 p-4 max-md:grid-cols-2 sm:grid-cols-2 lg:grid-cols-5 lg:items-end">
               <Field label="From">
                 <Input type="date" value={f.from} onChange={(e) => set({ from: e.target.value })} />
               </Field>
@@ -259,7 +276,7 @@ function Reports(): JSX.Element {
                   ))}
                 </Select>
               </Field>
-              <div className="flex flex-wrap gap-1.5">
+              <div className="flex flex-wrap gap-1.5 max-md:col-span-2">
                 {(['csv', 'xlsx', 'pdf'] as const).map((fmt) => (
                   <Button
                     key={fmt}

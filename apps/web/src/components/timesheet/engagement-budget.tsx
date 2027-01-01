@@ -15,6 +15,7 @@ import { useToast } from '@/lib/toast';
 import { activitiesFor } from '@/lib/timesheet';
 import { Input, Select } from '@/components/form';
 import { ExpandToggle } from '@/components/inline-panel';
+import { TableCards } from '@/components/phone';
 import { Badge, Button, Card, CardBody, CardHeader, CardTitle, Spinner } from '@/components/ui';
 import { useTimesheetSettings } from './line-form';
 
@@ -218,7 +219,9 @@ function TemplatePanel({
                       return (
                         <li key={n} className="flex items-center justify-between gap-2 py-1.5">
                           <span>
-                            <span className={cn(there ? 'text-ink-muted line-through' : 'text-ink')}>
+                            <span
+                              className={cn(there ? 'text-ink-muted line-through' : 'text-ink')}
+                            >
                               {i.title}
                             </span>
                             {there && (
@@ -235,8 +238,8 @@ function TemplatePanel({
                   </ul>
                   <p className="text-xs text-ink-muted">
                     Due dates count from the engagement’s planned start
-                    {budget.startDate ? ` (${budget.startDate})` : ''}, or from today if it has passed
-                    or is not set. The tasks are added unassigned with their activity and
+                    {budget.startDate ? ` (${budget.startDate})` : ''}, or from today if it has
+                    passed or is not set. The tasks are added unassigned with their activity and
                     budget; assign them in Work.
                     {budget.budgetMinutes == null &&
                       chosen.totalMinutes > 0 &&
@@ -304,7 +307,7 @@ export function EngagementBudgetCard({
       </CardHeader>
       <CardBody className="space-y-4">
         <div className="flex flex-wrap items-end justify-between gap-3">
-          <div className="min-w-[14rem] flex-1">
+          <div className="min-w-[14rem] flex-1 max-md:basis-full">
             <p className="text-sm text-ink">
               {hoursText(b.approvedMinutes)} approved
               {b.pendingMinutes > 0 && ` · ${hoursText(b.pendingMinutes)} waiting`}
@@ -322,7 +325,7 @@ export function EngagementBudgetCard({
           )}
         </div>
         {b.tasks.length > 0 && (
-          <div className="overflow-x-auto">
+          <TableCards>
             <table className="min-w-full text-sm">
               <thead>
                 <tr className="border-b border-line text-xs text-ink-muted">
@@ -379,7 +382,7 @@ export function EngagementBudgetCard({
                 ))}
               </tbody>
             </table>
-          </div>
+          </TableCards>
         )}
         {b.canEdit && (
           <TemplatePanel

@@ -8,6 +8,7 @@ import { useToast } from '@/lib/toast';
 import { monthLabel, thisMonth } from '@/lib/attendance';
 import { MonthPicker } from '@/components/attendance/month-view';
 import { Field, Input, Select } from '@/components/form';
+import { TableCards } from '@/components/phone';
 import { Badge, Button, Card, EmptyState, Spinner } from '@/components/ui';
 
 export const BAND_TONE: Record<ScoreBand, string> = {
@@ -103,7 +104,7 @@ export function ScorecardView({ employeeId }: { employeeId?: string }): JSX.Elem
               <Badge tone={BAND_TONE[c.band]}>{SCORE_BAND_LABEL[c.band]}</Badge>
             </div>
           </div>
-          <div className="overflow-x-auto">
+          <TableCards className="max-md:p-3">
             <table className="min-w-full text-sm">
               <thead>
                 <tr className="border-b border-line bg-surface-raised text-xs text-ink-muted">
@@ -129,7 +130,7 @@ export function ScorecardView({ employeeId }: { employeeId?: string }): JSX.Elem
                 ))}
               </tbody>
             </table>
-          </div>
+          </TableCards>
           <div className="border-t border-line px-4 py-3">
             <p className="mb-2 text-xs font-medium text-ink-muted">The last six months</p>
             <div className="flex flex-wrap gap-2">

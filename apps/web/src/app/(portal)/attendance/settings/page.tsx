@@ -17,6 +17,7 @@ import { TS_SETTINGS_KEY, useTimesheetSettings } from '@/components/timesheet/li
 import { ExpandToggle } from '@/components/inline-panel';
 import { TaskTemplatesCard } from '@/components/timesheet/task-templates';
 import { Field, Input, Select } from '@/components/form';
+import { TableCards } from '@/components/phone';
 import { Badge, Button, Card, EmptyState, PageHeader, Spinner } from '@/components/ui';
 
 const WEEKDAYS = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday'];
@@ -78,7 +79,7 @@ function ActivityRow({ a, canEdit }: { a: ActivityCode | null; canEdit: boolean 
         {canEdit && (
           <button
             type="button"
-            className="group"
+            className="tap group"
             aria-expanded={open}
             aria-label={a ? `Edit ${a.name}` : 'New activity'}
             onClick={() => setOpen((o) => !o)}
@@ -107,7 +108,7 @@ function ActivityRow({ a, canEdit }: { a: ActivityCode | null; canEdit: boolean 
         )}
       </div>
       {open && canEdit && (
-        <div className="ml-8 mt-3 grid gap-3 rounded-lg border border-line bg-surface-sunken/40 p-3 sm:grid-cols-3">
+        <div className="ml-8 mt-3 grid max-md:ml-0 gap-3 rounded-lg border border-line bg-surface-sunken/40 p-3 sm:grid-cols-3">
           <Field label="Code" hint="lower_case, fixed once made">
             <Input
               value={d.code}
@@ -304,69 +305,75 @@ export default function TimesheetSettingsPage(): JSX.Element {
             Scorecard KPIs
           </h2>
           <div className="overflow-x-auto p-4">
-            <table className="min-w-full text-sm">
-              <thead>
-                <tr className="text-xs text-ink-muted">
-                  <th className="py-1 text-left font-medium">KPI</th>
-                  <th className="px-2 py-1 text-right font-medium">Weight</th>
-                  <th className="px-2 py-1 text-right font-medium">Target (%)</th>
-                </tr>
-              </thead>
-              <tbody>
-                {KPI_KEYS.map((k: KpiKey) => (
-                  <tr key={k}>
-                    <td className="py-1 text-ink">{KPI_LABEL[k]}</td>
-                    <td className="px-2 py-1 text-right">
-                      <Input
-                        type="number"
-                        className="ml-auto w-20 py-1 text-right"
-                        disabled={!can}
-                        value={s.kpi.weights[k]}
-                        onChange={(e) =>
-                          setS({
-                            ...s,
-                            kpi: {
-                              ...s.kpi,
-                              weights: { ...s.kpi.weights, [k]: Number(e.target.value) || 0 },
-                            },
-                          })
-                        }
-                      />
-                    </td>
-                    <td className="px-2 py-1 text-right">
-                      {k === 'utilisation' ? (
-                        <span className="text-xs text-ink-muted">by grade, below</span>
-                      ) : (
+            <TableCards>
+              <table className="min-w-full text-sm">
+                <thead>
+                  <tr className="text-xs text-ink-muted">
+                    <th className="py-1 text-left font-medium">KPI</th>
+                    <th className="px-2 py-1 text-right font-medium">Weight</th>
+                    <th className="px-2 py-1 text-right font-medium">Target (%)</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {KPI_KEYS.map((k: KpiKey) => (
+                    <tr key={k}>
+                      <td className="py-1 text-ink">{KPI_LABEL[k]}</td>
+                      <td className="px-2 py-1 text-right">
                         <Input
                           type="number"
                           className="ml-auto w-20 py-1 text-right"
                           disabled={!can}
-                          value={Math.round(s.kpi.targets[k] * 100)}
+                          value={s.kpi.weights[k]}
                           onChange={(e) =>
                             setS({
                               ...s,
                               kpi: {
                                 ...s.kpi,
-                                targets: {
-                                  ...s.kpi.targets,
-                                  [k]: (Number(e.target.value) || 0) / 100,
-                                },
+                                weights: { ...s.kpi.weights, [k]: Number(e.target.value) || 0 },
                               },
                             })
                           }
                         />
-                      )}
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
+                      </td>
+                      <td className="px-2 py-1 text-right">
+                        {k === 'utilisation' ? (
+                          <span className="text-xs text-ink-muted">by grade, below</span>
+                        ) : (
+                          <Input
+                            type="number"
+                            className="ml-auto w-20 py-1 text-right"
+                            disabled={!can}
+                            value={Math.round(s.kpi.targets[k] * 100)}
+                            onChange={(e) =>
+                              setS({
+                                ...s,
+                                kpi: {
+                                  ...s.kpi,
+                                  targets: {
+                                    ...s.kpi.targets,
+                                    [k]: (Number(e.target.value) || 0) / 100,
+                                  },
+                                },
+                              })
+                            }
+                          />
+                        )}
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </TableCards>
             <p className="mb-2 mt-4 text-xs font-medium text-ink-muted">
               Utilisation target by grade (%)
             </p>
             <div className="flex flex-wrap gap-3">
               {Object.entries(s.kpi.utilisationTargets).map(([g, v]) => (
-                <Field key={g} label={g === 'default' ? 'Any other grade' : g} className="w-32">
+                <Field
+                  key={g}
+                  label={g === 'default' ? 'Any other grade' : g}
+                  className="w-32 max-md:w-[calc(50%-0.375rem)]"
+                >
                   <Input
                     type="number"
                     disabled={!can}

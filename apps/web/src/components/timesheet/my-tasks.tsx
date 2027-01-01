@@ -137,7 +137,7 @@ function TaskRow({
       <div className="flex items-start gap-3">
         <button
           type="button"
-          className="group mt-0.5"
+          className="tap group mt-0.5"
           aria-label={open ? 'Collapse' : `Log time on ${t.title}`}
           aria-expanded={open}
           onClick={() => setOpen((o) => !o)}
@@ -145,8 +145,10 @@ function TaskRow({
           <ExpandToggle open={open} />
         </button>
         <div className="min-w-0 flex-1">
-          <p className="truncate text-sm font-medium text-ink">{t.title}</p>
-          <p className="truncate text-xs text-ink-muted">
+          <p className="truncate text-sm font-medium text-ink max-md:whitespace-normal">
+            {t.title}
+          </p>
+          <p className="truncate text-xs text-ink-muted max-md:whitespace-normal">
             {t.kind === 'engagement'
               ? `${t.clientName ?? ''} · ${t.engagementCode ?? ''}`
               : t.category
@@ -174,7 +176,7 @@ function TaskRow({
         </div>
       </div>
       {open && (
-        <div className="ml-8 mt-3 space-y-3 rounded-lg border border-line bg-surface-sunken/40 p-3">
+        <div className="ml-8 mt-3 space-y-3 max-md:ml-0 rounded-lg border border-line bg-surface-sunken/40 p-3">
           <Field label="Day" className="max-w-[12rem]">
             <Input
               type="date"
@@ -243,7 +245,7 @@ export function MyTasksTab({ onDay }: { onDay: (day: string) => void }): JSX.Ele
             task
           </button>
           {making && (
-            <div className="ml-7 mt-3">
+            <div className="ml-7 mt-3 max-md:ml-0">
               <NewOneTimeTask
                 onDone={() => {
                   setMaking(false);

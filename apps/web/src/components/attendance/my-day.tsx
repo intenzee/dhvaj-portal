@@ -79,7 +79,7 @@ export function DaySummary({ day }: { day: MyDay }): JSX.Element {
   const pct = Math.min(100, Math.round((day.workedSeconds / day.presentSeconds) * 100));
   const toGo = Math.max(0, day.presentSeconds - day.workedSeconds);
   return (
-    <Card className="p-5">
+    <Card className="p-5 max-md:p-4">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
           <p className="text-sm text-ink-muted">{dayLabel(day.day, true)}</p>
@@ -161,8 +161,10 @@ function EntryRow({
   const canPlace = !!onChange && (entry.editable || entry.locationOnly);
   return (
     <li className="flex flex-wrap items-center gap-3 px-4 py-3">
-      <div className="min-w-0 flex-1">
-        <p className="truncate text-sm font-medium text-ink">{entryTitle(entry, categoryLabel)}</p>
+      <div className="min-w-0 flex-1 max-md:basis-full">
+        <p className="truncate text-sm font-medium text-ink max-md:whitespace-normal">
+          {entryTitle(entry, categoryLabel)}
+        </p>
         <p className="mt-0.5 flex flex-wrap items-center gap-x-2 text-xs text-ink-muted">
           {entry.engagementCode && <span>{entry.engagementCode}</span>}
           {entry.source === 'task_clock' ? (
@@ -180,7 +182,7 @@ function EntryRow({
       {canPlace ? (
         <Select
           aria-label="Where it was worked"
-          className="w-40 py-1.5 text-xs"
+          className="w-40 py-1.5 text-xs max-md:w-auto max-md:flex-1"
           value={entry.location ?? ''}
           disabled={busy}
           onChange={(e) => onChange!({ location: e.target.value as WorkLocation })}
@@ -193,7 +195,7 @@ function EntryRow({
           ))}
         </Select>
       ) : (
-        <span className="w-40 text-xs text-ink-muted">
+        <span className="w-40 text-xs text-ink-muted max-md:w-auto max-md:flex-1">
           {entry.location ? WORK_LOCATION_LABEL[entry.location] : '—'}
         </span>
       )}
@@ -245,7 +247,7 @@ function EntryRow({
           <Trash2 className="h-4 w-4" />
         </Button>
       ) : (
-        <span className="w-9" />
+        <span className="w-9 max-md:hidden" />
       )}
     </li>
   );
@@ -444,7 +446,7 @@ function LogForm({
     !log.isPending;
 
   return (
-    <Card className="p-5">
+    <Card className="p-5 max-md:p-4">
       <div className="mb-4 flex flex-wrap items-center justify-between gap-2">
         <h2 className="text-[15px] font-semibold text-ink">Add work</h2>
         <div className="flex gap-1" role="tablist" aria-label="What kind of work">
@@ -572,7 +574,11 @@ function LogForm({
           <LocationPicker value={where} onChange={setWhere} label="Where you worked" />
         </Field>
         {kind !== 'task' && (
-          <Field label="Note" className="md:col-span-2" hint="Optional — e.g. “GSTR-3B for October”.">
+          <Field
+            label="Note"
+            className="md:col-span-2"
+            hint="Optional — e.g. “GSTR-3B for October”."
+          >
             <Input value={note} maxLength={500} onChange={(e) => setNote(e.target.value)} />
           </Field>
         )}

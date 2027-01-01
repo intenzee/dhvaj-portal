@@ -92,7 +92,9 @@ export function FirmLeaveTab(): JSX.Element {
                   {l.employeeName} · {LEAVE_TYPE_LABEL[l.type]} · {leaveDates(l)}
                   <span className="ml-2 text-xs font-normal text-ink-muted">{l.days} d</span>
                 </p>
-                <p className="mt-0.5 truncate text-xs text-ink-muted">{l.reason}</p>
+                <p className="mt-0.5 truncate text-xs text-ink-muted max-md:whitespace-normal">
+                  {l.reason}
+                </p>
               </div>
               <Badge tone={LEAVE_STATUS_TONE[l.status]}>{LEAVE_STATUS_LABEL[l.status]}</Badge>
             </li>
@@ -139,7 +141,7 @@ export function HolidaysTab(): JSX.Element {
   });
   return (
     <div className="space-y-5">
-      <Card className="p-5">
+      <Card className="p-5 max-md:p-4">
         <h2 className="mb-1 text-[15px] font-semibold text-ink">Add a holiday</h2>
         <p className="mb-4 text-xs text-ink-muted">
           A holiday is off for everyone: it is not absent, and leave over it does not count it.
@@ -198,7 +200,9 @@ export function HolidaysTab(): JSX.Element {
         <ul className="divide-y divide-line">
           {q.data?.map((h) => (
             <li key={h.id} className="flex items-center gap-3 px-4 py-2.5">
-              <span className="w-36 text-sm text-ink-muted">{dayLabel(h.day, true)}</span>
+              <span className="w-36 text-sm text-ink-muted max-md:w-28">
+                {dayLabel(h.day, true)}
+              </span>
               <span className="flex-1 text-sm font-medium text-ink">{h.name}</span>
               <Button
                 size="sm"
@@ -252,7 +256,7 @@ export function SettingsTab(): JSX.Element {
     </Field>
   );
   return (
-    <Card className="max-w-2xl p-5">
+    <Card className="max-w-2xl p-5 max-md:p-4">
       <form
         className="grid gap-4 sm:grid-cols-2"
         onSubmit={(e) => {

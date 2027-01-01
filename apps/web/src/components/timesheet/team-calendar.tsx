@@ -20,6 +20,7 @@ import { cn } from '@/lib/cn';
 import { istToday } from '@/lib/people';
 import { dayLabel } from '@/lib/attendance';
 import { DAY_CELL, LINE_TONE, lineTitle } from '@/lib/timesheet';
+import { useIsPhone } from '@/lib/use-is-phone';
 import { Badge, Button, Card, EmptyState, Spinner } from '@/components/ui';
 
 function TheirDay({ employeeId, day }: { employeeId: string; day: string }): JSX.Element {
@@ -85,6 +86,7 @@ export function TeamTimesheetCalendar(): JSX.Element {
   const today = istToday();
   const [start, setStart] = useState(weekStartOf(addDays(today, -7)));
   const end = addDays(start, 13);
+  const phone = useIsPhone();
   const [open, setOpen] = useState<{ employeeId: string; day: string } | null>(null);
   const q = useQuery({
     queryKey: ['timesheet', 'team', start, end],
@@ -132,7 +134,60 @@ export function TeamTimesheetCalendar(): JSX.Element {
       {q.data && q.data.people.length === 0 && (
         <EmptyState>Nobody reports to you yet (People → reporting line).</EmptyState>
       )}
-      {q.data && q.data.people.length > 0 && (
+      {q.data && phone && (
+        <ul className="space-y-2.5">
+          {q.data.people.map((p) => (
+            <li
+              key={p.employeeId}
+              className="rounded-xl border border-line-strong bg-surface px-3.5 py-3"
+            >
+              <div className="flex items-start justify-between gap-3">
+                <div className="min-w-0">
+                  <p className="text-[15px] font-semibold text-ink">{p.employeeName}</p>
+                  <p className="text-[13px] text-ink-muted">
+                    {[p.employeeCode, p.gradeName, p.officeCode].filter(Boolean).join(' · ')}
+                  </p>
+                </div>
+                <Badge tone={p.owed > 0 ? 'danger' : 'neutral'} className="shrink-0">
+                  {p.owed} owed
+                </Badge>
+              </div>
+              <div className="mt-2.5 grid grid-cols-7 gap-1">
+                {p.days.map((d) => {
+                  const on = open?.employeeId === p.employeeId && open.day === d.day;
+                  return (
+                    <button
+                      key={d.day}
+                      type="button"
+                      aria-label={`${p.employeeName}, ${d.day}: ${TS_DAY_STATUS_LABEL[d.status]}`}
+                      aria-expanded={on}
+                      onClick={() => setOpen(on ? null : { employeeId: p.employeeId, day: d.day })}
+                      className={cn(
+                        'flex min-h-11 flex-col items-center justify-center rounded-lg text-[11px]',
+                        DAY_CELL[d.status],
+                        on && 'ring-2 ring-primary-500',
+                      )}
+                    >
+                      <span>{Number(d.day.slice(8))}</span>
+                      <span className="font-semibold">
+                        {d.status === 'not_required' || d.status === 'future'
+                          ? ''
+                          : TS_DAY_STATUS_CODE[d.status]}
+                      </span>
+                    </button>
+                  );
+                })}
+              </div>
+              {open?.employeeId === p.employeeId && (
+                <div className="mt-3 border-t border-line pt-3">
+                  <TheirDay employeeId={p.employeeId} day={open.day} />
+                </div>
+              )}
+            </li>
+          ))}
+        </ul>
+      )}
+      {q.data && !phone && q.data.people.length > 0 && (
         <Card className="overflow-x-auto">
           <table className="min-w-full text-xs">
             <thead>

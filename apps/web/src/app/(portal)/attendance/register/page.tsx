@@ -11,6 +11,7 @@ import {
   RegisterTab,
   SettingsTab,
 } from '@/components/attendance/register-screen';
+import { ScrollTabs } from '@/components/phone';
 import { Button, EmptyState, PageHeader, Spinner } from '@/components/ui';
 
 const TABS = [
@@ -40,20 +41,22 @@ function Register(): JSX.Element {
         title="Attendance register"
         subtitle="Everyone’s month from the hours they log, for payroll — with leave, holidays and the rules."
       />
-      <div className="mb-5 flex gap-1" role="tablist" aria-label="Attendance register">
-        {TABS.map(([id, label]) => (
-          <Button
-            key={id}
-            size="sm"
-            role="tab"
-            aria-selected={tab === id}
-            variant={tab === id ? 'primary' : 'secondary'}
-            onClick={() => router.replace(`/attendance/register?tab=${id}`, { scroll: false })}
-          >
-            {label}
-          </Button>
-        ))}
-      </div>
+      <ScrollTabs className="mb-5">
+        <div className="flex gap-1" role="tablist" aria-label="Attendance register">
+          {TABS.map(([id, label]) => (
+            <Button
+              key={id}
+              size="sm"
+              role="tab"
+              aria-selected={tab === id}
+              variant={tab === id ? 'primary' : 'secondary'}
+              onClick={() => router.replace(`/attendance/register?tab=${id}`, { scroll: false })}
+            >
+              {label}
+            </Button>
+          ))}
+        </div>
+      </ScrollTabs>
       {tab === 'register' && <RegisterTab />}
       {tab === 'leave' && <FirmLeaveTab />}
       {tab === 'holidays' && <HolidaysTab />}

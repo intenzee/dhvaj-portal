@@ -6,6 +6,7 @@ import type { AttendanceRegister } from '@hsdg/contracts';
 import { apiFetch } from '@/lib/api';
 import { LeaveApprovalsPanel, TeamMonth } from '@/components/attendance/team-screen';
 import { TeamTimesheetCalendar } from '@/components/timesheet/team-calendar';
+import { ScrollTabs } from '@/components/phone';
 import { Button, PageHeader, Spinner } from '@/components/ui';
 
 const loadTeam = (month: string) => apiFetch<AttendanceRegister>(`/attendance/team/${month}`);
@@ -22,26 +23,28 @@ function Team(): JSX.Element {
         subtitle="Everyone who reports to you, at any level: their timesheets, days, hours and leave."
         back={{ href: '/attendance', label: 'My timesheet' }}
       />
-      <div className="mb-5 flex gap-1" role="tablist" aria-label="Team timesheets">
-        {(
-          [
-            ['timesheet', 'Timesheet filing'],
-            ['month', 'Month'],
-            ['leave', 'Leave to approve'],
-          ] as const
-        ).map(([id, label]) => (
-          <Button
-            key={id}
-            size="sm"
-            role="tab"
-            aria-selected={tab === id}
-            variant={tab === id ? 'primary' : 'secondary'}
-            onClick={() => router.replace(`/attendance/team?tab=${id}`, { scroll: false })}
-          >
-            {label}
-          </Button>
-        ))}
-      </div>
+      <ScrollTabs className="mb-5">
+        <div className="flex gap-1" role="tablist" aria-label="Team timesheets">
+          {(
+            [
+              ['timesheet', 'Timesheet filing'],
+              ['month', 'Month'],
+              ['leave', 'Leave to approve'],
+            ] as const
+          ).map(([id, label]) => (
+            <Button
+              key={id}
+              size="sm"
+              role="tab"
+              aria-selected={tab === id}
+              variant={tab === id ? 'primary' : 'secondary'}
+              onClick={() => router.replace(`/attendance/team?tab=${id}`, { scroll: false })}
+            >
+              {label}
+            </Button>
+          ))}
+        </div>
+      </ScrollTabs>
       {tab === 'timesheet' ? (
         <TeamTimesheetCalendar />
       ) : tab === 'month' ? (

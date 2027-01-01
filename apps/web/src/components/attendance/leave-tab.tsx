@@ -101,9 +101,9 @@ export function LeaveTab(): JSX.Element {
   const data = q.data;
   return (
     <div className="space-y-5">
-      <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+      <div className="grid gap-3 max-md:grid-cols-2 sm:grid-cols-2 lg:grid-cols-4">
         {data.balances.map((b) => (
-          <Card key={b.type} className="p-4">
+          <Card key={b.type} className="p-4 max-md:p-3">
             <p className="text-sm text-ink-muted">{LEAVE_TYPE_LABEL[b.type]}</p>
             <p className="mt-1 text-2xl font-bold tabular-nums text-ink">
               {b.left === null ? '—' : b.left}
@@ -121,7 +121,7 @@ export function LeaveTab(): JSX.Element {
         ))}
       </div>
 
-      <Card className="p-5">
+      <Card className="p-5 max-md:p-4">
         <h2 className="mb-1 text-[15px] font-semibold text-ink">Ask for leave</h2>
         <p className="mb-4 text-xs text-ink-muted">
           {data.approverName
@@ -201,7 +201,7 @@ export function LeaveTab(): JSX.Element {
                       {l.days} day{l.days === 1 ? '' : 's'}
                     </span>
                   </p>
-                  <p className="mt-0.5 truncate text-xs text-ink-muted">
+                  <p className="mt-0.5 truncate text-xs text-ink-muted max-md:whitespace-normal">
                     {l.reason}
                     {l.decidedByName && ` · ${LEAVE_STATUS_LABEL[l.status]} by ${l.decidedByName}`}
                     {l.decisionNote && ` — “${l.decisionNote}”`}

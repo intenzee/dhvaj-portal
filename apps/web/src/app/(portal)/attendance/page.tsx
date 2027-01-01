@@ -20,6 +20,7 @@ import {
   StatusKey,
   SummaryChips,
 } from '@/components/attendance/month-view';
+import { ScrollTabs } from '@/components/phone';
 import { Button, Card, EmptyState, PageHeader, Spinner } from '@/components/ui';
 
 const TABS = [
@@ -102,7 +103,8 @@ function Attendance(): JSX.Element {
       <>
         <PageHeader title="My timesheet" />
         <EmptyState>
-          Timesheets are kept for people on the firm’s staff list; this sign-in is not linked to one.
+          Timesheets are kept for people on the firm’s staff list; this sign-in is not linked to
+          one.
         </EmptyState>
       </>
     );
@@ -138,20 +140,22 @@ function Attendance(): JSX.Element {
           </div>
         }
       />
-      <div className="mb-5 flex gap-1" role="tablist" aria-label="Timesheet">
-        {TABS.map((t) => (
-          <Button
-            key={t.id}
-            size="sm"
-            role="tab"
-            aria-selected={tab === t.id}
-            variant={tab === t.id ? 'primary' : 'secondary'}
-            onClick={() => go(t.id)}
-          >
-            {t.label}
-          </Button>
-        ))}
-      </div>
+      <ScrollTabs className="mb-5">
+        <div className="flex gap-1" role="tablist" aria-label="Timesheet">
+          {TABS.map((t) => (
+            <Button
+              key={t.id}
+              size="sm"
+              role="tab"
+              aria-selected={tab === t.id}
+              variant={tab === t.id ? 'primary' : 'secondary'}
+              onClick={() => go(t.id)}
+            >
+              {t.label}
+            </Button>
+          ))}
+        </div>
+      </ScrollTabs>
       {tab === 'timesheet' && <TimesheetTab key={day ?? 'today'} initialDay={day} />}
       {tab === 'tasks' && <MyTasksTab onDay={(d) => go('timesheet', d)} />}
       {tab === 'month' && <MonthTab onDay={(d) => go('timesheet', d)} />}

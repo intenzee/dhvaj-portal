@@ -14,6 +14,7 @@ import {
 } from 'lucide-react';
 import {
   BILLING_CLASS_LABEL,
+  TS_DAY_STATUS_CODE,
   TS_DAY_STATUS_LABEL,
   TS_LINE_STATUS_LABEL,
   WORK_LOCATION_LABEL,
@@ -37,6 +38,7 @@ import { DAY_CELL, DAY_TONE, LINE_TONE, activitiesFor, hrs, lineTitle } from '@/
 import { ExpandToggle } from '@/components/inline-panel';
 import { LocationPicker } from '@/components/attendance/my-day';
 import { Field, Input, Select, Textarea } from '@/components/form';
+import { useIsPhone } from '@/lib/use-is-phone';
 import { Badge, Button, Card, EmptyState, Spinner } from '@/components/ui';
 import { EngagementPicker, LineForm, useTimesheetSettings } from './line-form';
 
@@ -115,7 +117,7 @@ function LineRow({
       <div className="flex items-start gap-3">
         <button
           type="button"
-          className="group mt-0.5"
+          className="tap group mt-0.5"
           aria-label={
             open ? 'Collapse the line' : line.editable ? 'Edit the line' : 'Open the line'
           }
@@ -125,8 +127,10 @@ function LineRow({
           <ExpandToggle open={open} />
         </button>
         <div className="min-w-0 flex-1">
-          <p className="truncate text-sm font-medium text-ink">{lineTitle(line)}</p>
-          <p className="truncate text-xs text-ink-muted">
+          <p className="truncate text-sm font-medium text-ink max-md:whitespace-normal">
+            {lineTitle(line)}
+          </p>
+          <p className="truncate text-xs text-ink-muted max-md:whitespace-normal">
             {line.activityName} · {WORK_LOCATION_LABEL[line.location]} ·{' '}
             {BILLING_CLASS_LABEL[line.billingClass]}
             {line.writtenOff && ' (written off)'}
@@ -154,7 +158,7 @@ function LineRow({
         </div>
       </div>
       {open && (
-        <div className="ml-8 mt-3 space-y-3 rounded-lg border border-line bg-surface-sunken/40 p-3">
+        <div className="ml-8 mt-3 space-y-3 max-md:ml-0 rounded-lg border border-line bg-surface-sunken/40 p-3">
           {line.editable ? (
             <>
               <div className="grid gap-3 md:grid-cols-[1fr_8rem]">
@@ -194,7 +198,7 @@ function LineRow({
                   hint="Client ad hoc time billed through an engagement — it then follows that engagement’s billing."
                 >
                   <div className="flex flex-wrap items-start gap-2">
-                    <div className="min-w-[16rem] flex-1">
+                    <div className="min-w-[16rem] flex-1 max-md:min-w-0 max-md:basis-full">
                       <EngagementPicker value={target} onPick={setTarget} />
                     </div>
                     <Button
@@ -325,6 +329,7 @@ function SubmitBar({
       <div className="flex flex-wrap items-center gap-2">
         <Button
           size="sm"
+          className="max-md:w-full"
           disabled={submit.isPending || other.length > 0 || !shortOk || !longOk}
           onClick={() => submit.mutate()}
         >
@@ -404,7 +409,7 @@ function ReopenBox({
         <ExpandToggle open={open} /> Ask to reopen this day
       </button>
       {open && (
-        <div className="ml-7 mt-2 space-y-2">
+        <div className="ml-7 mt-2 space-y-2 max-md:ml-0">
           <Field label="Why" required hint="A partner reads this. At least 10 characters.">
             <Input value={reason} onChange={(e) => setReason(e.target.value)} maxLength={500} />
           </Field>
@@ -421,10 +426,97 @@ function ReopenBox({
   );
 }
 
+type HoursBox = (
+  r: WeekGrid['rows'][number],
+  d: WeekGrid['days'][number],
+  className: string,
+) => JSX.Element;
+
+/** The week on a phone: a day at a time, each task's hours under it. */
+function WeekList({
+  week: w,
+  box,
+  onPick,
+}: {
+  week: WeekGrid;
+  box: HoursBox;
+  onPick: (d: string) => void;
+}): JSX.Element {
+  const today = istToday();
+  const [open, setOpen] = useState<string | null>(
+    w.days.some((d) => d.day === today) ? today : null,
+  );
+  return (
+    <div>
+      <ul className="divide-y divide-line">
+        {w.days.map((d) => {
+          const on = open === d.day;
+          // A shut day lists only what was logged on it.
+          const rows = w.rows.filter((r) => d.editable || r.cells[d.day]);
+          return (
+            <li key={d.day}>
+              <button
+                type="button"
+                aria-expanded={on}
+                onClick={() => setOpen(on ? null : d.day)}
+                className="group flex min-h-12 w-full items-center gap-3 px-4 py-2.5 text-left"
+              >
+                <ExpandToggle open={on} />
+                <span className="flex-1 text-sm font-medium text-ink">{dayLabel(d.day)}</span>
+                <span className={cn('rounded px-1.5 py-0.5 text-xs', DAY_CELL[d.status])}>
+                  {TS_DAY_STATUS_LABEL[d.status]}
+                </span>
+                <span
+                  className={cn(
+                    'w-14 text-right text-sm font-semibold',
+                    d.totalMinutes < w.standardMinutes && d.status !== 'weekly_off'
+                      ? 'text-warning-700'
+                      : 'text-ink',
+                  )}
+                >
+                  {hrs(d.totalMinutes)}
+                </span>
+              </button>
+              {on && (
+                <div className="space-y-3 bg-surface-sunken/40 px-4 py-3">
+                  {rows.length === 0 && (
+                    <p className="text-sm text-ink-muted">Nothing logged on this day.</p>
+                  )}
+                  {rows.map((r) => (
+                    <div key={r.key} className="flex items-center justify-between gap-3">
+                      <div className="min-w-0">
+                        <p className="text-sm font-medium text-ink">{r.label}</p>
+                        {r.sublabel && <p className="text-xs text-ink-muted">{r.sublabel}</p>}
+                      </div>
+                      <div className="shrink-0">{box(r, d, 'w-20 text-center')}</div>
+                    </div>
+                  ))}
+                  <Button size="sm" variant="secondary" onClick={() => onPick(d.day)}>
+                    Open the day
+                  </Button>
+                </div>
+              )}
+            </li>
+          );
+        })}
+      </ul>
+      <p className="flex justify-between border-t border-line px-4 py-3 text-sm font-semibold text-ink">
+        <span>The week</span>
+        <span>{hoursText(w.days.reduce((s, d) => s + d.totalMinutes, 0))}</span>
+      </p>
+      <p className="px-4 pb-3 text-xs text-ink-muted">
+        Hours here use the task’s activity, place and note; add a new task on the day view. 0 or
+        blank takes the line out.
+      </p>
+    </div>
+  );
+}
+
 /** The week as a grid: rows of tasks, a column a day; editable cells save on leaving them. */
 function WeekTable({ day, onPick }: { day: string; onPick: (d: string) => void }): JSX.Element {
   const qc = useQueryClient();
   const toast = useToast();
+  const phone = useIsPhone();
   const q = useQuery({
     queryKey: weekKey(day),
     queryFn: () => apiFetch<WeekGrid>(`/timesheet/week/${day}`),
@@ -444,6 +536,40 @@ function WeekTable({ day, onPick }: { day: string; onPick: (d: string) => void }
   if (q.isLoading) return <Spinner label="Loading the week…" />;
   if (!q.data) return <EmptyState>{errText(q.error, 'Could not load the week.')}</EmptyState>;
   const w = q.data;
+  /** One task's hours on one day: a box to type in, or the hours when the day is shut. */
+  const box = (r: WeekGrid['rows'][number], d: WeekGrid['days'][number], className: string) =>
+    d.editable ? (
+      <Input
+        key={`${r.key}:${d.day}:${r.cells[d.day] ?? 0}`}
+        aria-label={`${r.label}, ${dayLabel(d.day)}`}
+        className={className}
+        inputMode="decimal"
+        defaultValue={r.cells[d.day] ? String(r.cells[d.day]! / 60) : ''}
+        onBlur={(e) => {
+          const text = e.target.value.trim();
+          const m = text === '' ? 0 : parseTsHours(text);
+          if (m === null || m % 15 !== 0) {
+            toast('Hours go in quarter hours.', 'error');
+            return;
+          }
+          if (m === (r.cells[d.day] ?? 0)) return;
+          save.mutate({
+            day: d.day,
+            kind: r.kind,
+            ...(r.kind === 'engagement'
+              ? { engagementId: r.engagementId, taskId: r.taskId }
+              : { oneTimeTaskId: r.oneTimeTaskId }),
+            activityCode: r.activityCode,
+            minutes: m,
+            location: r.location,
+            note: r.note ?? '',
+          });
+        }}
+      />
+    ) : (
+      <span className="text-ink-muted">{r.cells[d.day] ? hoursText(r.cells[d.day]!) : ''}</span>
+    );
+  if (phone) return <WeekList week={w} box={box} onPick={onPick} />;
   return (
     <div className="overflow-x-auto">
       <table className="min-w-full text-sm">
@@ -483,39 +609,7 @@ function WeekTable({ day, onPick }: { day: string; onPick: (d: string) => void }
               </td>
               {w.days.map((d) => (
                 <td key={d.day} className="px-1 py-1 text-center">
-                  {d.editable ? (
-                    <Input
-                      key={`${r.key}:${d.day}:${r.cells[d.day] ?? 0}`}
-                      aria-label={`${r.label}, ${dayLabel(d.day)}`}
-                      className="w-16 px-1.5 py-1 text-center"
-                      inputMode="decimal"
-                      defaultValue={r.cells[d.day] ? String(r.cells[d.day]! / 60) : ''}
-                      onBlur={(e) => {
-                        const text = e.target.value.trim();
-                        const m = text === '' ? 0 : parseTsHours(text);
-                        if (m === null || m % 15 !== 0) {
-                          toast('Hours go in quarter hours.', 'error');
-                          return;
-                        }
-                        if (m === (r.cells[d.day] ?? 0)) return;
-                        save.mutate({
-                          day: d.day,
-                          kind: r.kind,
-                          ...(r.kind === 'engagement'
-                            ? { engagementId: r.engagementId, taskId: r.taskId }
-                            : { oneTimeTaskId: r.oneTimeTaskId }),
-                          activityCode: r.activityCode,
-                          minutes: m,
-                          location: r.location,
-                          note: r.note ?? '',
-                        });
-                      }}
-                    />
-                  ) : (
-                    <span className="text-ink-muted">
-                      {r.cells[d.day] ? hoursText(r.cells[d.day]!) : ''}
-                    </span>
-                  )}
+                  {box(r, d, 'w-16 px-1.5 py-1 text-center')}
                 </td>
               ))}
               <td className="px-3 py-2 text-right font-medium">
@@ -562,6 +656,7 @@ export function TimesheetTab({ initialDay }: { initialDay?: string }): JSX.Eleme
   const [day, setDay] = useState(initialDay ?? today);
   const [mode, setMode] = useState<'day' | 'week'>('day');
   const [adding, setAdding] = useState(false);
+  const phone = useIsPhone();
   const q = useQuery({
     queryKey: dayKey(day),
     queryFn: () => apiFetch<TimesheetDayView>(`/timesheet/day/${day}`),
@@ -596,7 +691,7 @@ export function TimesheetTab({ initialDay }: { initialDay?: string }): JSX.Eleme
   return (
     <div className="space-y-4">
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <div className="flex items-center gap-1">
+        <div className="flex items-center gap-1 max-md:w-full">
           <Button
             size="sm"
             variant="secondary"
@@ -607,7 +702,7 @@ export function TimesheetTab({ initialDay }: { initialDay?: string }): JSX.Eleme
           </Button>
           <Input
             type="date"
-            className="w-40 py-1.5"
+            className="w-40 py-1.5 max-md:w-auto max-md:min-w-0 max-md:flex-1"
             value={day}
             max={today}
             aria-label="Day"
@@ -628,7 +723,11 @@ export function TimesheetTab({ initialDay }: { initialDay?: string }): JSX.Eleme
             </Button>
           )}
         </div>
-        <div className="flex gap-1" role="tablist" aria-label="View">
+        <div
+          className="flex gap-1 max-md:w-full max-md:[&>button]:flex-1"
+          role="tablist"
+          aria-label="View"
+        >
           {(['day', 'week'] as const).map((m) => (
             <Button
               key={m}
@@ -652,16 +751,33 @@ export function TimesheetTab({ initialDay }: { initialDay?: string }): JSX.Eleme
               type="button"
               onClick={() => setDay(d.day)}
               disabled={d.day > today}
+              aria-label={
+                phone
+                  ? `${dayLabel(d.day)}: ${TS_DAY_STATUS_LABEL[d.status]}${d.totalMinutes ? `, ${hoursText(d.totalMinutes)}` : ''}`
+                  : undefined
+              }
               className={cn(
                 'rounded-lg border px-1 py-1.5 text-center text-xs transition',
                 d.day === day ? 'border-primary-600 ring-2 ring-primary-500/30' : 'border-line',
                 DAY_CELL[d.status],
               )}
             >
-              <span className="block font-medium">{dayLabel(d.day)}</span>
-              <span className="block">
-                {d.totalMinutes ? hoursText(d.totalMinutes) : TS_DAY_STATUS_LABEL[d.status]}
-              </span>
+              {phone ? (
+                <>
+                  <span className="block text-[11px]">{dayLabel(d.day).slice(0, 3)}</span>
+                  <span className="block text-sm font-semibold">{Number(d.day.slice(8))}</span>
+                  <span className="block text-[11px]">
+                    {d.totalMinutes ? hrs(d.totalMinutes) : TS_DAY_STATUS_CODE[d.status] || '·'}
+                  </span>
+                </>
+              ) : (
+                <>
+                  <span className="block font-medium">{dayLabel(d.day)}</span>
+                  <span className="block">
+                    {d.totalMinutes ? hoursText(d.totalMinutes) : TS_DAY_STATUS_LABEL[d.status]}
+                  </span>
+                </>
+              )}
             </button>
           ))}
         </div>
@@ -758,7 +874,7 @@ export function TimesheetTab({ initialDay }: { initialDay?: string }): JSX.Eleme
                 line
               </button>
               {adding && (
-                <div className="ml-7 mt-3">
+                <div className="ml-7 mt-3 max-md:ml-0">
                   <LineForm day={v.day} onDone={onView} onCancel={() => setAdding(false)} />
                 </div>
               )}

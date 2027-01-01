@@ -22,6 +22,7 @@ import { dayLabel } from '@/lib/attendance';
 import { LINE_TONE, lineTitle } from '@/lib/timesheet';
 import { ExpandToggle } from '@/components/inline-panel';
 import { Field, Input } from '@/components/form';
+import { ScrollTabs } from '@/components/phone';
 import { Badge, Button, Card, EmptyState, PageHeader, Spinner } from '@/components/ui';
 
 const INBOX = ['timesheet', 'approvals'] as const;
@@ -78,7 +79,7 @@ function ReviewRow({
         {line.canReview ? (
           <button
             type="button"
-            className="group mt-0.5"
+            className="tap group mt-0.5"
             aria-label={open ? 'Collapse' : 'Return or write off'}
             aria-expanded={open}
             onClick={() => setOpen((o) => !o)}
@@ -89,8 +90,10 @@ function ReviewRow({
           <span className="mt-0.5 w-5" aria-hidden />
         )}
         <div className="min-w-0 flex-1">
-          <p className="truncate text-sm font-medium text-ink">{lineTitle(line)}</p>
-          <p className="truncate text-xs text-ink-muted">
+          <p className="truncate text-sm font-medium text-ink max-md:whitespace-normal">
+            {lineTitle(line)}
+          </p>
+          <p className="truncate text-xs text-ink-muted max-md:whitespace-normal">
             {line.activityName} · {WORK_LOCATION_LABEL[line.location]} ·{' '}
             {BILLING_CLASS_LABEL[line.billingClass]}
             {line.unplanned && ' · not on the team'}
@@ -110,7 +113,7 @@ function ReviewRow({
         </div>
       </div>
       {open && line.canReview && (
-        <div className="ml-14 mt-3 grid gap-3 rounded-lg border border-line bg-surface-sunken/40 p-3 md:grid-cols-2">
+        <div className="ml-14 mt-3 grid gap-3 max-md:ml-0 rounded-lg border border-line bg-surface-sunken/40 p-3 md:grid-cols-2">
           <div className="space-y-2">
             <Field label="Return it — what to fix" hint="They see this on the line.">
               <Input
@@ -277,28 +280,30 @@ function Approvals(): JSX.Element {
           ) : undefined
         }
       />
-      <div className="mb-5 flex gap-1" role="tablist" aria-label="Approvals">
-        {(
-          [
-            ['lines', `To review${q.data ? ` (${q.data.lines.length})` : ''}`],
-            ...(q.data?.canSeeAll
-              ? [['reopen', `Reopen requests${pending ? ` (${pending})` : ''}`]]
-              : []),
-            ['recent', 'Recently reviewed'],
-          ] as [string, string][]
-        ).map(([id, label]) => (
-          <Button
-            key={id}
-            size="sm"
-            role="tab"
-            aria-selected={tab === id}
-            variant={tab === id ? 'primary' : 'secondary'}
-            onClick={() => go(id)}
-          >
-            {label}
-          </Button>
-        ))}
-      </div>
+      <ScrollTabs className="mb-5">
+        <div className="flex gap-1" role="tablist" aria-label="Approvals">
+          {(
+            [
+              ['lines', `To review${q.data ? ` (${q.data.lines.length})` : ''}`],
+              ...(q.data?.canSeeAll
+                ? [['reopen', `Reopen requests${pending ? ` (${pending})` : ''}`]]
+                : []),
+              ['recent', 'Recently reviewed'],
+            ] as [string, string][]
+          ).map(([id, label]) => (
+            <Button
+              key={id}
+              size="sm"
+              role="tab"
+              aria-selected={tab === id}
+              variant={tab === id ? 'primary' : 'secondary'}
+              onClick={() => go(id)}
+            >
+              {label}
+            </Button>
+          ))}
+        </div>
+      </ScrollTabs>
       {q.isLoading && <Spinner label="Loading the inbox…" />}
       {q.isError && (
         <EmptyState>
@@ -311,7 +316,7 @@ function Approvals(): JSX.Element {
             <EmptyState>Nothing waiting for you. Submitted lines show here.</EmptyState>
           ) : (
             <>
-              <div className="sticky top-0 z-10 flex flex-wrap items-center gap-2 rounded-lg border border-line bg-surface px-3 py-2">
+              <div className="sticky top-0 z-10 flex flex-wrap max-md:top-14 items-center gap-2 rounded-lg border border-line bg-surface px-3 py-2">
                 <Button
                   size="sm"
                   variant="secondary"
@@ -335,7 +340,7 @@ function Approvals(): JSX.Element {
                 >
                   <Check className="h-3.5 w-3.5" /> Approve {picked.size || ''}
                 </Button>
-                <span className="text-xs text-ink-muted">
+                <span className="text-xs text-ink-muted max-md:hidden">
                   Approved engagement time becomes billable. Nobody reviews their own time.
                 </span>
               </div>
@@ -401,7 +406,7 @@ function Approvals(): JSX.Element {
               {q.data.recent.map((l) => (
                 <li key={l.id} className="flex items-start justify-between gap-3 px-4 py-2.5">
                   <div className="min-w-0">
-                    <p className="truncate text-sm text-ink">
+                    <p className="truncate text-sm text-ink max-md:whitespace-normal">
                       <span className="font-medium">{l.employeeName}</span> · {dayLabel(l.day)} ·{' '}
                       {lineTitle(l)}
                     </p>
@@ -409,7 +414,7 @@ function Approvals(): JSX.Element {
                       <p className="text-xs text-ink-muted">“{l.reviewerComment}”</p>
                     )}
                   </div>
-                  <div className="flex shrink-0 items-center gap-2">
+                  <div className="flex shrink-0 items-center gap-2 max-md:flex-col max-md:items-end max-md:gap-1">
                     <span className="text-sm">{hoursText(l.minutes)}</span>
                     <Badge tone={LINE_TONE[l.status]}>{TS_LINE_STATUS_LABEL[l.status]}</Badge>
                   </div>

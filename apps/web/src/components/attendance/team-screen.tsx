@@ -89,9 +89,9 @@ export function TeamMonth({
     <div className="space-y-4">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <MonthPicker month={month} onChange={setMonth} />
-        <div className="flex flex-wrap items-center gap-2">
+        <div className="flex flex-wrap items-center gap-2 max-md:w-full">
           <Input
-            className="w-56"
+            className="w-56 max-md:w-full"
             placeholder="Find a person"
             aria-label="Find a person"
             value={find}
@@ -119,7 +119,7 @@ export function TeamMonth({
 function LeaveLine({ l, children }: { l: LeaveRequest; children?: React.ReactNode }): JSX.Element {
   return (
     <li className="flex flex-wrap items-center gap-3 px-4 py-3">
-      <div className="min-w-0 flex-1">
+      <div className="min-w-0 flex-1 max-md:basis-60">
         <p className="text-sm font-medium text-ink">
           {l.employeeName} · {LEAVE_TYPE_LABEL[l.type]} · {leaveDates(l)}
           <span className="ml-2 text-xs font-normal text-ink-muted">
@@ -180,7 +180,7 @@ export function LeaveApprovalsPanel(): JSX.Element {
                 {l.canDecide ? (
                   <div className="flex flex-wrap items-center gap-2">
                     <Input
-                      className="w-48 py-1.5 text-xs"
+                      className="w-48 py-1.5 text-xs max-md:w-full"
                       placeholder="Note (optional)"
                       aria-label={`Note for ${l.employeeName}`}
                       value={notes[l.id] ?? ''}
