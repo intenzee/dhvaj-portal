@@ -10,6 +10,7 @@ import {
   ALERT_PUSH_KIND,
   CHAT_LIVE_EVENT,
   CHAT_VOICE_MAX_MS,
+  NOTIFICATION_TYPE,
   baseContentType,
   chatAttachmentAllowed,
   chatTick,
@@ -96,6 +97,7 @@ export function chatPush(
   const text = [...m.body.replace(/\s+/g, ' ').trim()];
   return {
     employeeId: to,
+    type: NOTIFICATION_TYPE.chatMessage,
     kind: ALERT_PUSH_KIND.chatMessage,
     key: m.conversationId,
     title: fromName ?? 'New message',

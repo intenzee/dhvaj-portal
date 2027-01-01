@@ -1,10 +1,19 @@
-import { LIVE_EVENT, isPushEndpoint } from '@hsdg/contracts';
+import { generateVAPIDKeys } from 'web-push';
+import { LIVE_EVENT, isPushEndpoint, type NotificationType } from '@hsdg/contracts';
+import type { AppConfigService } from '../../config/config.module';
+import type { DatabaseService } from '../../database/database.service';
 import {
   productionConfigProblems,
   productionConfigWarnings,
   validateEnv,
 } from '../../config/env.validation';
-import { pushTopic, reminderPushAlert, taskPushAlert, type TaskPush } from './push.service';
+import {
+  PushService,
+  pushTopic,
+  reminderPushAlert,
+  taskPushAlert,
+  type TaskPush,
+} from './push.service';
 
 const at = new Date('2026-11-05T10:00:00.000Z');
 const task: TaskPush = {
@@ -137,4 +146,42 @@ describe('reminderPushAlert', () => {
     );
     expect(a).toMatchObject({ kind: 'approval.waiting', taskId: 'r1', urgent: true });
   });
+});
+
+describe('PushService.remind', () => {
+  it.each<NotificationType>(['chat_message', 'work_summary'])(
+    'leaves out who switched %s off, and no one else',
+    async (type) => {
+      const keys = generateVAPIDKeys();
+      const env: Record<string, string> = {
+        WEB_PUSH_PUBLIC_KEY: keys.publicKey,
+        WEB_PUSH_PRIVATE_KEY: keys.privateKey,
+        WEB_PUBLIC_URL: 'https://portal.test',
+      };
+      const device = (employee_id: string, off: string[] | null) => ({
+        employee_id,
+        endpoint: `https://fcm.googleapis.com/fcm/send/${employee_id}`,
+        p256dh: 'p',
+        auth: 'a',
+        off,
+      });
+      const rows = [device('off', [type]), device('other', ['team_changed']), device('none', null)];
+      const service = new PushService(
+        { get: (k: string) => env[k] } as unknown as AppConfigService,
+        {
+          withRlsContext: (_ctx: unknown, run: (c: unknown) => unknown) =>
+            run({ query: () => Promise.resolve({ rows }) }),
+        } as unknown as DatabaseService,
+      );
+      const reached: string[] = [];
+      service.transport = (target) => {
+        reached.push(target.endpoint.split('/').pop()!);
+        return Promise.resolve(201);
+      };
+      const alert = { type, key: 'k', title: 't', body: '', url: '/' };
+      const sent = await service.remind(rows.map((r) => ({ ...alert, employeeId: r.employee_id })));
+      expect(reached.sort()).toEqual(['none', 'other']);
+      expect(sent).toBe(2);
+    },
+  );
 });

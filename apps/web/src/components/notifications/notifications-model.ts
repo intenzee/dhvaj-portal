@@ -75,6 +75,7 @@ export function shiftDay(day: string, delta: number): string {
 export const DELIVERY_LABEL: Record<NotificationDelivery, string> = {
   [NOTIFICATION_DELIVERY.bell]: 'Bell',
   [NOTIFICATION_DELIVERY.digest]: 'Daily digest',
+  [NOTIFICATION_DELIVERY.phone]: 'Phone',
   [NOTIFICATION_DELIVERY.off]: 'Off',
 };
 

@@ -1,5 +1,10 @@
-import type { TodayItem, TodayView } from '@hsdg/contracts';
-import { workSummaryText } from './work-summary.service';
+import { PERMISSION, type TodayItem, type TodayView } from '@hsdg/contracts';
+import type { FeatureFlagsService } from '../../common/feature-flags/feature-flags.service';
+import type { DatabaseService } from '../../database/database.service';
+import type { IdentityService } from '../identity/identity.service';
+import type { PushService, ReminderPush } from '../live/push.service';
+import type { WorkTodayService } from '../tasks/work-today.service';
+import { WorkSummaryService, workSummaryText } from './work-summary.service';
 
 describe('workSummaryText', () => {
   const view = (dueToday: number, overdue: number): TodayView => {
@@ -30,4 +35,70 @@ describe('workSummaryText', () => {
   it('says nothing with nothing due', () => {
     expect(workSummaryText(view(0, 0))).toBeNull();
   });
+});
+
+describe('WorkSummaryService.run', () => {
+  const asked = jest.fn();
+  const sent: ReminderPush[] = [];
+  const service = new WorkSummaryService(
+    {
+      withRlsContext: (_ctx: unknown, run: (c: unknown) => unknown) => {
+        asked();
+        return run({ query: () => Promise.resolve({ rows: [{ email: 's@dhvaj.in' }] }) });
+      },
+    } as unknown as DatabaseService,
+    { isOnFor: () => true } as unknown as FeatureFlagsService,
+    {
+      loadPrincipalByEmail: () =>
+        Promise.resolve({
+          userId: 'u1',
+          employeeId: 'e1',
+          officeId: 'o1',
+          officeCode: 'NORTH',
+          roles: ['senior'],
+          permissions: [PERMISSION.engagementRead],
+        }),
+    } as unknown as IdentityService,
+    {
+      today: () =>
+        Promise.resolve({
+          today: '2026-12-31',
+          groups: [{ group: 'due_today', items: [], total: 1 }],
+        }),
+    } as unknown as WorkTodayService,
+    {
+      enabled: true,
+      remind: (items: ReminderPush[]) => {
+        sent.push(...items);
+        return Promise.resolve(items.length);
+      },
+    } as unknown as PushService,
+  );
+  const at = (ist: string) => service.run(new Date(`2026-12-31T${ist}+05:30`));
+
+  beforeEach(() => {
+    asked.mockClear();
+    sent.length = 0;
+  });
+
+  it.each(['09:30:00', '12:00:00'])('sends at %s, as a type people can switch off', async (ist) => {
+    expect(await at(ist)).toBe(1);
+    expect(sent).toEqual([
+      expect.objectContaining({
+        employeeId: 'e1',
+        type: 'work_summary',
+        kind: 'work.summary',
+        key: 'work-summary-2026-12-31',
+      }),
+    ]);
+  });
+
+  it.each(['09:29:59', '12:01:00', '21:00:00'])(
+    'at %s sends nothing and does not ask for the day’s people',
+    async (ist) => {
+      expect(await at(ist)).toBe(0);
+      expect(asked).not.toHaveBeenCalled();
+      expect(sent).toEqual([]);
+    },
+  );
 });

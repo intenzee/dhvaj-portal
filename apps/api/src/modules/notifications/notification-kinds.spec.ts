@@ -1,4 +1,5 @@
 import {
+  NOTIFICATION_CHOICES,
   NOTIFICATION_KIND,
   NOTIFICATION_TYPE_KIND,
   NOTIFICATION_TYPE_LABEL,
@@ -30,6 +31,20 @@ describe('notification kinds (WF-305)', () => {
     expect(notificationDelivery('filing_lodged')).toBe('digest');
     expect(notificationDelivery('filing_lodged', 'bell')).toBe('bell');
     expect(notificationDelivery('filing_lodged', 'off')).toBe('off');
+  });
+
+  it('chat and the morning summary go to the phone unless switched off, never the bell or digest', () => {
+    for (const t of ['chat_message', 'work_summary'] as const) {
+      expect(NOTIFICATION_TYPE_KIND[t]).toBe('phone');
+      expect(notificationDelivery(t)).toBe('phone');
+      expect(notificationDelivery(t, 'off')).toBe('off');
+      expect(notificationDelivery(t, 'digest')).toBe('phone');
+    }
+    expect(NOTIFICATION_CHOICES).toEqual({
+      actionable: [],
+      informational: ['bell', 'digest', 'off'],
+      phone: ['phone', 'off'],
+    });
   });
 
   it('digests the IST day before', () => {

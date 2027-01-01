@@ -2,6 +2,7 @@ import { Injectable, Logger } from '@nestjs/common';
 import {
   ALERT_PUSH_KIND,
   FEATURE_FLAG,
+  NOTIFICATION_TYPE,
   PERMISSION,
   SYSTEM_ROLE,
   TODAY_GROUP,
@@ -17,6 +18,9 @@ import { IdentityService } from '../identity/identity.service';
 import { PushService, type ReminderPush } from '../live/push.service';
 import { WorkTodayService } from '../tasks/work-today.service';
 import { MORNING_AT } from './automations.service';
+
+/** The last minute (IST) the morning alert may go; an API first up later skips the day. */
+export const MORNING_UNTIL = '12:00';
 
 const SYSTEM: RlsContext = { userId: '', role: SYSTEM_ROLE, officeId: '' };
 
@@ -44,7 +48,7 @@ export function workSummaryText(view: TodayView): { title: string; body: string 
 /**
  * The morning alert on people's phones: what is due today and overdue, counted
  * as their Today screen counts it — the same query, run as them. Once a working
- * day; a person with nothing due gets none. hsdg.work_summary_people hands out
+ * day, in the morning; a person with nothing due gets none. hsdg.work_summary_people hands out
  * a day's people only once, so a second run sends nothing (and a run cut short
  * is not repeated).
  */
@@ -63,7 +67,9 @@ export class WorkSummaryService {
   /** One pass; resolves with the pushes delivered. */
   async run(now: Date = new Date()): Promise<number> {
     const day = istDayOf(now);
-    if (!this.push.enabled || istTimeOf(now) < MORNING_AT) return 0;
+    const time = istTimeOf(now);
+    // Before asking for the people: asking marks the day as done.
+    if (!this.push.enabled || time < MORNING_AT || time > MORNING_UNTIL) return 0;
     const people = await this.db.withRlsContext(SYSTEM, async (client) => {
       const { rows } = await client.query<{ email: string }>(
         `SELECT p.email FROM hsdg.work_summary_people(
@@ -103,6 +109,7 @@ export class WorkSummaryService {
       text && {
         ...text,
         employeeId: p.employeeId,
+        type: NOTIFICATION_TYPE.workSummary,
         kind: ALERT_PUSH_KIND.workSummary,
         key: `work-summary-${day}`,
         url: this.flags.isOnFor(FEATURE_FLAG.todayView, p.officeCode) ? '/today' : '/my-work',

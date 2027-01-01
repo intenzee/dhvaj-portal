@@ -1,7 +1,7 @@
 import { clearPushEnv } from './push-env';
 import type { INestApplication } from '@nestjs/common';
 import request from 'supertest';
-import { createECDH, randomBytes } from 'node:crypto';
+import { createECDH, randomBytes, randomUUID } from 'node:crypto';
 import { Client } from 'pg';
 import type { ChatConversation, PushAlert, TodayView } from '@hsdg/contracts';
 import { seedIdentityFixtures } from './seed.helper';
@@ -190,6 +190,38 @@ describe('Phone alerts (e2e)', () => {
         }),
       }),
     ]);
+  });
+
+  it('chat alerts can be switched off and on again, and have no digest', async () => {
+    sent.length = 0;
+    const prefer = async (delivery: string, status = 200) =>
+      http()
+        .put('/api/v1/notifications/preferences')
+        .set(await as(S))
+        .send({ items: [{ type: 'chat_message', delivery }] })
+        .expect(status);
+    const chat = (
+      await http()
+        .post('/api/v1/chat/conversations')
+        .set(await as(P))
+        .send({ employeeId: S.id })
+        .expect(200)
+    ).body as ChatConversation;
+    const say = async (body: string) =>
+      http()
+        .post(`/api/v1/chat/conversations/${chat.id}/messages`)
+        .set(await as(P))
+        .send({ body, clientRef: randomUUID() })
+        .expect(201);
+    await prefer('digest', 400);
+    await prefer('off');
+    await say('While off');
+    await settle();
+    expect(sent).toEqual([]);
+    await prefer('phone');
+    await say('On again');
+    await settle();
+    expect(to(S, 'chat.message').map((s) => s.alert.body)).toEqual(['On again']);
   });
 
   it('a place given on many engagements at once is one alert', async () => {

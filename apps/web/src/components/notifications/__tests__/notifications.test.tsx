@@ -203,6 +203,35 @@ describe('Notifications page', () => {
     expect(screen.getByText('Returned with review points')).toBeInTheDocument();
   });
 
+  it('phone-only alerts are on or off, with no bell or digest choice', async () => {
+    const prefs: NotificationPreference[] = [
+      {
+        type: 'chat_message',
+        label: 'Chat messages',
+        kind: 'phone',
+        delivery: 'phone',
+        editable: true,
+      },
+    ];
+    apiFetch.mockResolvedValue(prefs);
+    query = 'tab=settings';
+    renderPage();
+    const group = await screen.findByRole('region', { name: 'Phone only' });
+    const select = within(group).getByLabelText('Chat messages');
+    expect(
+      within(select)
+        .getAllByRole('option')
+        .map((o) => o.textContent),
+    ).toEqual(['Phone', 'Off']);
+    fireEvent.change(select, { target: { value: 'off' } });
+    await waitFor(() =>
+      expect(apiFetch).toHaveBeenCalledWith('/notifications/preferences', {
+        method: 'PUT',
+        body: { items: [{ type: 'chat_message', delivery: 'off' }] },
+      }),
+    );
+  });
+
   it('without the flag it is the old all/unread list', async () => {
     flagOn = false;
     apiFetch.mockResolvedValue({ items: [], total: 0 });

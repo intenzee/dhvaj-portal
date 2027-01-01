@@ -130,6 +130,10 @@ export const NOTIFICATION_TYPE = {
   leaveHandover: 'leave_handover',
   /** Someone asks to sign in by approval (every administrator but themselves). */
   signInRequest: 'sign_in_request',
+  /** Phone only (never a notifications row): someone wrote to you in Chat. */
+  chatMessage: 'chat_message',
+  /** Phone only (never a notifications row): the morning's due today and overdue. */
+  workSummary: 'work_summary',
 } as const;
 export type NotificationType = (typeof NOTIFICATION_TYPE)[keyof typeof NOTIFICATION_TYPE];
 export const NOTIFICATION_TYPES: NotificationType[] = Object.values(NOTIFICATION_TYPE);
@@ -159,15 +163,19 @@ export const NOTIFICATION_CHANNELS: NotificationChannelName[] = Object.values(NO
  * Actionable: the recipient must do something (review, sign off, chase, file),
  * and it clears itself once that is done. Informational: worth knowing, nothing
  * to do — it goes to the daily digest unless the user asks for it in the bell.
+ * Phone: an alert on the person's phone only, with nothing in the bell or the
+ * digest — on unless they switch it off.
  */
 export const NOTIFICATION_KIND = {
   actionable: 'actionable',
   informational: 'informational',
+  phone: 'phone',
 } as const;
 export type NotificationKind = (typeof NOTIFICATION_KIND)[keyof typeof NOTIFICATION_KIND];
 
 const A = NOTIFICATION_KIND.actionable;
 const I = NOTIFICATION_KIND.informational;
+const P = NOTIFICATION_KIND.phone;
 
 /** Every type, classified. A Record, so a new type will not compile until it is. */
 export const NOTIFICATION_TYPE_KIND: Record<NotificationType, NotificationKind> = {
@@ -239,6 +247,8 @@ export const NOTIFICATION_TYPE_KIND: Record<NotificationType, NotificationKind> 
   engagement_letter_expiring: A,
   leave_handover: A,
   sign_in_request: A,
+  chat_message: P,
+  work_summary: P,
 };
 
 export function notificationKind(type: NotificationType): NotificationKind {
@@ -315,25 +325,50 @@ export const NOTIFICATION_TYPE_LABEL: Record<NotificationType, string> = {
   engagement_letter_expiring: 'Engagement letter expiring',
   leave_handover: 'Work to move for leave',
   sign_in_request: 'Sign-in to approve',
+  chat_message: 'Chat messages',
+  work_summary: 'Morning summary of your work',
 };
 
 /** Where a type reaches the user. Actionable types always reach the bell. */
-export const NOTIFICATION_DELIVERY = { bell: 'bell', digest: 'digest', off: 'off' } as const;
+export const NOTIFICATION_DELIVERY = {
+  bell: 'bell',
+  digest: 'digest',
+  phone: 'phone',
+  off: 'off',
+} as const;
 export type NotificationDelivery =
   (typeof NOTIFICATION_DELIVERY)[keyof typeof NOTIFICATION_DELIVERY];
 export const NOTIFICATION_DELIVERIES: NotificationDelivery[] = Object.values(NOTIFICATION_DELIVERY);
 
 /**
  * Where a type actually goes for a user: an actionable type always to the bell;
- * an informational one where they chose, the digest by default.
+ * an informational one where they chose, the digest by default; a phone-only
+ * one to the phone unless they switched it off.
  */
 export function notificationDelivery(
   type: NotificationType,
   chosen?: NotificationDelivery | null,
 ): NotificationDelivery {
-  if (notificationKind(type) === NOTIFICATION_KIND.actionable) return NOTIFICATION_DELIVERY.bell;
+  const kind = notificationKind(type);
+  if (kind === NOTIFICATION_KIND.actionable) return NOTIFICATION_DELIVERY.bell;
+  if (kind === NOTIFICATION_KIND.phone) {
+    return chosen === NOTIFICATION_DELIVERY.off
+      ? NOTIFICATION_DELIVERY.off
+      : NOTIFICATION_DELIVERY.phone;
+  }
   return chosen ?? NOTIFICATION_DELIVERY.digest;
 }
+
+/** What a user may choose for each kind of type; an actionable one is fixed. */
+export const NOTIFICATION_CHOICES: Record<NotificationKind, readonly NotificationDelivery[]> = {
+  actionable: [],
+  informational: [
+    NOTIFICATION_DELIVERY.bell,
+    NOTIFICATION_DELIVERY.digest,
+    NOTIFICATION_DELIVERY.off,
+  ],
+  phone: [NOTIFICATION_DELIVERY.phone, NOTIFICATION_DELIVERY.off],
+};
 
 /** One type's setting, as the profile shows it. */
 export interface NotificationPreference {
@@ -341,11 +376,11 @@ export interface NotificationPreference {
   label: string;
   kind: NotificationKind;
   delivery: NotificationDelivery;
-  /** Whether the user may change it (informational types only). */
+  /** Whether the user may change it (any type but an actionable one). */
   editable: boolean;
 }
 
-/** PUT /notifications/preferences — informational types only. */
+/** PUT /notifications/preferences — one of its kind's NOTIFICATION_CHOICES. */
 export interface NotificationPreferenceUpdate {
   type: NotificationType;
   delivery: NotificationDelivery;

@@ -1,6 +1,6 @@
 import type { PoolClient } from 'pg';
 import type { ClsService } from 'nestjs-cls';
-import { NOTIFICATION_TYPE } from '@hsdg/contracts';
+import { NOTIFICATION_TYPE, type NotificationPreferenceUpdate } from '@hsdg/contracts';
 import type { DatabaseService } from '../../database/database.service';
 import type { RlsContext } from '../../database/rls-context';
 import { NotificationsService } from './notifications.service';
@@ -247,5 +247,59 @@ describe('NotificationsService.emitWith', () => {
     expect(await run(true, NOTIFICATION_TYPE.filingLodged)).toBe(0);
     expect(await run(false, NOTIFICATION_TYPE.filingLodged)).toBe(1);
     expect(await run(true, NOTIFICATION_TYPE.taskReviewRequested)).toBe(1);
+  });
+});
+
+describe('NotificationsService preferences', () => {
+  const ctx: RlsContext = { userId: 'u1', role: 'senior', officeId: 'o1', employeeId: 'e1' };
+  /** The person's stored rows, as the three statements the service runs leave them. */
+  let stored: Map<string, string>;
+  const client = {
+    query: (sql: string, params: string[] = []) => {
+      if (sql.includes('INSERT INTO')) stored.set(params[0]!, params[1]!);
+      else if (sql.includes('DELETE FROM')) stored.delete(params[0]!);
+      else
+        return Promise.resolve({
+          rows: [...stored].map(([type, delivery]) => ({ type, delivery })),
+        });
+      return Promise.resolve({ rows: [] });
+    },
+  } as unknown as PoolClient;
+  const service = new NotificationsService(
+    {
+      withRlsContext: (_ctx: RlsContext, run: (c: PoolClient) => unknown) => run(client),
+    } as unknown as DatabaseService,
+    {} as ClsService,
+    [],
+    {} as FeatureFlagsService,
+    {} as PhoneAlertsService,
+  );
+  const set = (type: string, delivery: string) =>
+    service.setPreferences(ctx, [{ type, delivery } as NotificationPreferenceUpdate]);
+
+  beforeEach(() => {
+    stored = new Map();
+  });
+
+  it.each(['chat_message', 'work_summary'])(
+    'lists %s: on by default, off and on again',
+    async (type) => {
+      const row = (all: { type: string }[]) => all.find((p) => p.type === type);
+      const on = { kind: 'phone', delivery: 'phone', editable: true };
+      expect(row(await service.preferences(ctx))).toMatchObject(on);
+      expect(row(await set(type, 'off'))).toMatchObject({ delivery: 'off', editable: true });
+      // What hsdg.push_switched_off reads.
+      expect([...stored]).toEqual([[type, 'off']]);
+      expect(row(await set(type, 'phone'))).toMatchObject(on);
+      expect(stored.size).toBe(0);
+    },
+  );
+
+  it('refuses a delivery the type does not have', async () => {
+    await expect(set('chat_message', 'digest')).rejects.toThrow(/only go to your phone or be off/);
+    await expect(set('work_summary', 'bell')).rejects.toThrow(/only go to your phone or be off/);
+    await expect(set('filing_lodged', 'phone')).rejects.toThrow(/the bell, the daily digest/);
+    await expect(set('task_returned', 'off')).rejects.toThrow(/always reaches the bell/);
+    expect(stored.size).toBe(0);
   });
 });

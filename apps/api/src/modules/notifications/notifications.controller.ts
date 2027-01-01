@@ -100,7 +100,7 @@ export class NotificationsController {
 
   @Get('preferences')
   @RequirePermissions(PERMISSION.notificationRead)
-  @ApiOperation({ summary: 'Where each notification type reaches me (bell, digest, off)' })
+  @ApiOperation({ summary: 'Where each notification type reaches me (bell, digest, phone, off)' })
   preferences(@CurrentPrincipal() principal: Principal): Promise<NotificationPreference[]> {
     this.requireActionable(principal);
     return this.notifications.preferences(rlsContextFromPrincipal(principal));
@@ -108,7 +108,9 @@ export class NotificationsController {
 
   @Put('preferences')
   @RequirePermissions(PERMISSION.notificationRead)
-  @ApiOperation({ summary: 'Move informational types between the bell, the digest and off' })
+  @ApiOperation({
+    summary: 'Move informational types between bell, digest and off; phone-only ones on or off',
+  })
   setPreferences(
     @CurrentPrincipal() principal: Principal,
     @Body() body: NotificationPreferencesDto,

@@ -3,6 +3,7 @@ import { ClsService } from 'nestjs-cls';
 import type { PoolClient } from 'pg';
 import {
   FEATURE_FLAG,
+  NOTIFICATION_CHOICES,
   NOTIFICATION_DELIVERY,
   NOTIFICATION_KIND,
   NOTIFICATION_STATUS,
@@ -393,12 +394,15 @@ export class NotificationsService {
         label: NOTIFICATION_TYPE_LABEL[type],
         kind: notificationKind(type),
         delivery: notificationDelivery(type, chosen.get(type)),
-        editable: notificationKind(type) === NOTIFICATION_KIND.informational,
+        editable: NOTIFICATION_CHOICES[notificationKind(type)].length > 0,
       }));
     });
   }
 
-  /** Set informational types' delivery; an actionable type always reaches the bell. */
+  /**
+   * Set types' delivery, each to one its kind allows; an actionable type always
+   * reaches the bell. "On" for a phone-only type is having no row, its default.
+   */
   async setPreferences(
     ctx: RlsContext,
     items: NotificationPreferenceUpdate[],
@@ -409,8 +413,26 @@ export class NotificationsService {
         `${NOTIFICATION_TYPE_LABEL[fixed[0]!.type]} needs action, so it always reaches the bell.`,
       );
     }
+    const wrong = items.find(
+      (i) => !NOTIFICATION_CHOICES[notificationKind(i.type)].includes(i.delivery),
+    );
+    if (wrong) {
+      throw new BadRequestException(
+        notificationKind(wrong.type) === NOTIFICATION_KIND.phone
+          ? `${NOTIFICATION_TYPE_LABEL[wrong.type]} can only go to your phone or be off.`
+          : `${NOTIFICATION_TYPE_LABEL[wrong.type]} can go to the bell, the daily digest or be off.`,
+      );
+    }
     await this.db.withRlsContext(ctx, async (client) => {
       for (const i of items) {
+        if (i.delivery === NOTIFICATION_DELIVERY.phone) {
+          await client.query(
+            `DELETE FROM hsdg.notification_preferences
+              WHERE user_id = hsdg.ctx_user_id() AND type = $1`,
+            [i.type],
+          );
+          continue;
+        }
         await client.query(
           `INSERT INTO hsdg.notification_preferences (user_id, type, delivery)
            VALUES (hsdg.ctx_user_id(), $1, $2)

@@ -104,6 +104,7 @@ describe('chatPush', () => {
   it('names the sender and opens the chat, one notification a chat', () => {
     expect(push('Is the\n  GSTR-3B filed?')).toEqual({
       employeeId: 'e2',
+      type: 'chat_message',
       kind: 'chat.message',
       key: 'c1',
       title: 'Asha Rao',
