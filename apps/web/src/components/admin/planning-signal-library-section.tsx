@@ -180,7 +180,7 @@ function RuleDetail({ rule }: { rule: PlanningSignalRuleRecord }): JSX.Element {
 
 function VersionHistory({ versions }: { versions: PlanningSignalRuleRecord[] }): JSX.Element {
   return (
-    <TableCards>
+    <TableCards className="md:overflow-visible">
       <table className="w-full text-sm">
         <thead className="text-left text-[11px] uppercase tracking-wide text-ink-faint">
           <tr>

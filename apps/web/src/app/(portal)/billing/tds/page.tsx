@@ -88,7 +88,7 @@ export default function TdsPage(): JSX.Element {
         subtitle="TDS our clients deducted, matched to the firm’s 26AS by their TAN, the quarter and the amount."
       />
       <div className="flex flex-wrap items-center gap-2 text-sm">
-        <Link href="/billing" className="text-primary-700 hover:underline">
+        <Link href="/billing" className="max-md:hidden text-primary-700 hover:underline">
           ← Billing
         </Link>
         <div className="ml-auto flex flex-wrap items-center gap-2">

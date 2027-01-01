@@ -104,7 +104,7 @@ export function ScorecardView({ employeeId }: { employeeId?: string }): JSX.Elem
               <Badge tone={BAND_TONE[c.band]}>{SCORE_BAND_LABEL[c.band]}</Badge>
             </div>
           </div>
-          <TableCards className="max-md:p-3">
+          <TableCards>
             <table className="min-w-full text-sm">
               <thead>
                 <tr className="border-b border-line bg-surface-raised text-xs text-ink-muted">

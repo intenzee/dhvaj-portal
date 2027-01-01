@@ -33,7 +33,7 @@ export function StatutoryTable({ month, canRecord }: { month: string; canRecord:
   if (list.error) return <EmptyState>{errorText(list.error)}</EmptyState>;
   const today = new Date().toISOString().slice(0, 10);
   return (
-    <TableCards>
+    <TableCards className="md:overflow-visible">
       <table className="w-full text-sm">
         <thead className="border-b border-line text-left text-xs text-ink-muted">
           <tr>

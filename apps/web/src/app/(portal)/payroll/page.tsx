@@ -99,7 +99,7 @@ function Payroll({ prepares, approver }: { prepares: boolean; approver: boolean 
               <EmptyState>No payroll run yet. Start with this month’s salaries.</EmptyState>
             </div>
           ) : (
-            <TableCards className="max-md:p-3">
+            <TableCards className="md:overflow-visible max-md:p-3">
               <table className="w-full text-sm">
                 <thead className="border-b border-line text-left text-xs text-ink-muted">
                   <tr>

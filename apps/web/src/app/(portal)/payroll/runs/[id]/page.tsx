@@ -435,7 +435,7 @@ function Lines({ run }: { run: PayrollRunDetail }): JSX.Element {
         <CardTitle>People</CardTitle>
       </CardHeader>
       <CardBody className="p-0">
-        <TableCards className="max-md:p-3">
+        <TableCards className="md:overflow-visible max-md:p-3">
           <table className="w-full text-sm">
             <thead className="border-b border-line text-left text-xs text-ink-muted">
               <tr>

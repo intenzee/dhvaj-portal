@@ -474,7 +474,7 @@ export function FinancialReportingWorkspace({
         {(d?.group?.rows ?? []).length === 0 ? (
           <p className="text-sm text-ink-muted">No group companies on record in 02.1.</p>
         ) : (
-          <TableCards>
+          <TableCards className="md:overflow-visible">
             <table className="w-full text-sm">
               <thead className="text-left text-[11px] uppercase tracking-wide text-ink-faint">
                 <tr>
@@ -754,7 +754,7 @@ function RulesTable({
   const shown = (rules ?? []).filter((r) => !triggeredOnly || r.result !== 'not_triggered');
   if (shown.length === 0) return null;
   return (
-    <TableCards>
+    <TableCards className="md:overflow-visible">
       <table className="w-full text-sm">
         <thead className="text-left text-[11px] uppercase tracking-wide text-ink-faint">
           <tr>

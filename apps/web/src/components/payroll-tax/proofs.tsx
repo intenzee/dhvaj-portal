@@ -39,7 +39,7 @@ export function ProofList({
   const toast = useToast();
   if (proofs.length === 0) return <EmptyState>No proofs handed in yet.</EmptyState>;
   return (
-    <TableCards>
+    <TableCards className="md:overflow-visible">
       <table className="w-full text-sm">
         <thead className="border-b border-line text-left text-xs text-ink-muted">
           <tr>

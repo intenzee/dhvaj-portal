@@ -110,7 +110,7 @@ export default function EngagementCommercialPage(): JSX.Element {
             <p className="text-sm text-ink-faint">No fee milestones; any retainer or year fee shows under Unbilled fees.</p>
           </CardBody>
         ) : (
-          <TableCards className="max-md:p-3">
+          <TableCards className="md:overflow-visible max-md:p-3">
             <table className="w-full text-sm">
               <thead>
                 <tr className="border-b border-line text-left text-xs text-ink-faint">
@@ -146,7 +146,7 @@ export default function EngagementCommercialPage(): JSX.Element {
             <p className="text-sm text-ink-faint">No billable time logged.</p>
           </CardBody>
         ) : (
-          <TableCards className="max-md:p-3">
+          <TableCards className="md:overflow-visible max-md:p-3">
             <table className="w-full text-sm">
               <thead>
                 <tr className="border-b border-line text-left text-xs text-ink-faint">
@@ -188,7 +188,7 @@ export default function EngagementCommercialPage(): JSX.Element {
             <p className="text-sm text-ink-faint">No invoices yet.</p>
           </CardBody>
         ) : (
-          <TableCards className="max-md:p-3">
+          <TableCards className="md:overflow-visible max-md:p-3">
             <table className="w-full text-sm">
               <thead>
                 <tr className="border-b border-line text-left text-xs text-ink-faint">

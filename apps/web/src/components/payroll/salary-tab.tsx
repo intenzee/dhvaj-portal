@@ -206,7 +206,7 @@ export function StructureForm({
           <Input inputMode="decimal" value={ctc} onChange={(e) => setCtc(e.target.value)} />
         </Field>
       </div>
-      <TableCards>
+      <TableCards className="md:overflow-visible">
         <table className="w-full text-sm">
           <thead className="text-left text-xs text-ink-muted">
             <tr>

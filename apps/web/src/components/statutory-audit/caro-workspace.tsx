@@ -326,7 +326,7 @@ export function CaroWorkspace({
           Direct exemptions run first; once one is established the private-company limits are not
           tested (facts and rules stay traceable).
         </p>
-        <TableCards>
+        <TableCards className="md:overflow-visible">
           <table className="w-full text-sm" aria-label="Direct exemption tests">
             <thead className="text-left text-[11px] uppercase tracking-wide text-ink-faint">
               <tr>
@@ -381,7 +381,7 @@ export function CaroWorkspace({
             </p>
           ) : (
             <>
-              <TableCards>
+              <TableCards className="md:overflow-visible">
                 <table className="w-full text-sm" aria-label="Private company cumulative test">
                   <thead className="text-left text-[11px] uppercase tracking-wide text-ink-faint">
                     <tr>
@@ -449,7 +449,7 @@ export function CaroWorkspace({
             {d?.conclusion.directExemption ? ' (direct exemption)' : ''}.
           </p>
         ) : (
-          <TableCards>
+          <TableCards className="md:overflow-visible">
             <table className="w-full text-sm">
               <thead className="text-left text-[11px] uppercase tracking-wide text-ink-faint">
                 <tr>
@@ -774,7 +774,7 @@ function MeasurementForm({
             onChange={setPeak}
           />
         </div>
-        <TableCards>
+        <TableCards className="md:overflow-visible">
           <table className="w-full text-sm" aria-label="Borrowing balance schedule">
             <thead className="text-left text-[11px] uppercase tracking-wide text-ink-faint">
               <tr>

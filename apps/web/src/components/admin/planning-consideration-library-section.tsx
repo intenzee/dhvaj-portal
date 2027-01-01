@@ -151,7 +151,7 @@ function ConsiderationRow({
             <dt className="text-ink-muted">Basis</dt>
             <dd>{latest.basis}</dd>
           </dl>
-          <TableCards>
+          <TableCards className="md:overflow-visible">
             <table className="w-full text-sm">
               <thead className="text-left text-[11px] uppercase tracking-wide text-ink-faint">
                 <tr>

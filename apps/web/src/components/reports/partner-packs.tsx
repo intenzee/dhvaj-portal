@@ -147,7 +147,7 @@ export function PartnerPacks(): JSX.Element {
           ) : packs.length === 0 ? (
             <EmptyState>No packs yet. The first goes out on the 3rd of next month.</EmptyState>
           ) : (
-            <TableCards>
+            <TableCards className="md:overflow-visible">
               <table className="w-full text-sm">
                 <thead>
                   <tr className="border-b border-line-strong text-left text-xs text-ink-muted">

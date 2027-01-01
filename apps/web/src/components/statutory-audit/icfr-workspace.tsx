@@ -353,7 +353,7 @@ export function IcfrWorkspace({
           </p>
         ) : (
           <>
-            <TableCards>
+            <TableCards className="md:overflow-visible">
               <table className="w-full text-sm" aria-label="Exemption routes">
                 <thead className="text-left text-[11px] uppercase tracking-wide text-ink-faint">
                   <tr>
@@ -396,7 +396,7 @@ export function IcfrWorkspace({
               </table>
             </TableCards>
 
-            <TableCards>
+            <TableCards className="md:overflow-visible">
               <table className="w-full text-sm" aria-label="Exemption conditions">
                 <thead className="text-left text-[11px] uppercase tracking-wide text-ink-faint">
                   <tr>
@@ -464,7 +464,7 @@ export function IcfrWorkspace({
         {conditions.length === 0 ? (
           <p className="text-sm text-ink-muted">No exemption limit was used for this conclusion.</p>
         ) : (
-          <TableCards>
+          <TableCards className="md:overflow-visible">
             <table className="w-full text-sm">
               <thead className="text-left text-[11px] uppercase tracking-wide text-ink-faint">
                 <tr>
@@ -840,7 +840,7 @@ function CaptureForm({
             <Input type="date" value={peakDate} onChange={(e) => setPeakDate(e.target.value)} />
           </Field>
         </div>
-        <TableCards>
+        <TableCards className="md:overflow-visible">
           <table className="w-full text-sm" aria-label="Borrowing balance schedule">
             <thead className="text-left text-[11px] uppercase tracking-wide text-ink-faint">
               <tr>
@@ -955,7 +955,7 @@ function CaptureForm({
             team&rsquo;s own traceable records.
           </p>
         )}
-        <TableCards>
+        <TableCards className="md:overflow-visible">
           <table className="w-full text-sm" aria-label="Filing records">
             <thead className="text-left text-[11px] uppercase tracking-wide text-ink-faint">
               <tr>

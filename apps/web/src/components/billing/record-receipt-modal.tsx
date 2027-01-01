@@ -248,7 +248,7 @@ export function RecordReceiptModal({
               </p>
             )}
             {openInvoices.length > 0 && (
-              <TableCards>
+              <TableCards className="md:overflow-visible">
                 <table className="w-full text-sm">
                   <thead>
                     <tr className="text-left text-xs text-ink-faint">

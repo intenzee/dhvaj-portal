@@ -21,7 +21,7 @@ import { useFeatureFlags } from '@/lib/feature-flags';
 import { cn } from '@/lib/cn';
 import { WorkflowMeasures } from '@/components/reports/workflow-measures';
 import { WorkflowPractice } from '@/components/reports/workflow-practice';
-import { TableCards } from '@/components/phone';
+import { TableCards, ScrollTabs } from '@/components/phone';
 import {
   PageHeader,
   Card,
@@ -96,11 +96,12 @@ export default function ReportsPage(): JSX.Element {
           ) : undefined
         }
       />
-      <div className="mb-4 flex gap-1 border-b border-line-strong">
+      <ScrollTabs className="mb-4 flex gap-1 border-b border-line-strong">
         {tabs.map((t) => (
           <button
             key={t.id}
             onClick={() => setTab(t.id)}
+            data-active={tab === t.id}
             className={cn(
               'border-b-2 px-3 py-2 text-sm font-medium transition',
               tab === t.id
@@ -111,7 +112,7 @@ export default function ReportsPage(): JSX.Element {
             {t.label}
           </button>
         ))}
-      </div>
+      </ScrollTabs>
 
       {tab === 'engagements' && <EngagementsReport />}
       {tab === 'compliance' && <ComplianceReport />}

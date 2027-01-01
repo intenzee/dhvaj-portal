@@ -272,7 +272,7 @@ function InternalDueTable({ mayManage }: { mayManage: boolean }): JSX.Element {
           Changing one re-dates its open filings, except those with a date set by hand.
         </p>
       </div>
-      <TableCards>
+      <TableCards className="md:overflow-visible">
         <table className="w-full text-sm">
           <thead className="text-left text-xs uppercase tracking-wide text-ink-faint">
             <tr>

@@ -593,7 +593,7 @@ export function VersionHistory({ base, fileId }: { base: string; fileId: string 
       {h.entries.length === 0 ? (
         <p className="text-xs text-ink-muted">No versions yet.</p>
       ) : (
-        <TableCards>
+        <TableCards className="md:overflow-visible">
           <table className="w-full text-xs">
             <thead className="text-left text-ink-faint">
               <tr>

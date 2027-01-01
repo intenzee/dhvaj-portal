@@ -119,7 +119,7 @@ export function GstRegisterTab({ month }: { month: string }): JSX.Element {
           )}
         </CardHeader>
         <CardBody className="overflow-x-auto p-0">
-          <TableCards className="max-md:p-3">
+          <TableCards className="md:overflow-visible max-md:p-3">
             <table className="min-w-full text-sm">
               <thead>
                 <tr className="border-b border-line text-left text-xs text-ink-muted">
@@ -184,7 +184,7 @@ export function GstRegisterTab({ month }: { month: string }): JSX.Element {
             <CardTitle>B2B invoices</CardTitle>
           </CardHeader>
           <CardBody className="overflow-x-auto p-0">
-            <TableCards className="max-md:p-3">
+            <TableCards className="md:overflow-visible max-md:p-3">
               <table className="min-w-full text-sm">
                 <thead>
                   <tr className="border-b border-line text-left text-xs text-ink-muted">
@@ -222,7 +222,7 @@ export function GstRegisterTab({ month }: { month: string }): JSX.Element {
             <CardTitle>Documents issued (13)</CardTitle>
           </CardHeader>
           <CardBody className="overflow-x-auto p-0">
-            <TableCards className="max-md:p-3">
+            <TableCards className="md:overflow-visible max-md:p-3">
               <table className="min-w-full text-sm">
                 <thead>
                   <tr className="border-b border-line text-left text-xs text-ink-muted">

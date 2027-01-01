@@ -288,7 +288,7 @@ export function ScheduleIiiWorkspace({
         {(d?.rulesApplied ?? []).length === 0 ? (
           <p className="text-sm text-ink-muted">No Rules Library rule applied yet.</p>
         ) : (
-          <TableCards>
+          <TableCards className="md:overflow-visible">
             <table className="w-full text-sm">
               <thead className="text-left text-[11px] uppercase tracking-wide text-ink-faint">
                 <tr>

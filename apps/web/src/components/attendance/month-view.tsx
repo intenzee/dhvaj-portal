@@ -132,7 +132,12 @@ export function MonthCalendar({
               )}
             >
               <span className="text-xs font-semibold">{Number(d.day.slice(8))}</span>
-              <span className="mt-auto text-[11px] font-semibold">
+              <span
+                className={cn(
+                  'mt-auto text-[11px] font-semibold',
+                  d.status === 'upcoming' && 'max-md:hidden',
+                )}
+              >
                 {ATTENDANCE_STATUS_CODE[d.status]}
               </span>
               {d.workedSeconds > 0 && (

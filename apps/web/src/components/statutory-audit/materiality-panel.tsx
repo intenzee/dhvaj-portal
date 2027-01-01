@@ -889,7 +889,7 @@ function AdjustmentSchedule({
   return (
     <div className="space-y-2">
       {s.adjustments.length > 0 && (
-        <TableCards>
+        <TableCards className="md:overflow-visible">
           <table className="w-full text-xs">
             <thead className="text-left text-ink-muted">
               <tr>
@@ -1919,7 +1919,7 @@ function SensitivityTab({ s, canEdit, save, pending }: TabProps): JSX.Element {
         <p className="text-xs text-ink-muted">
           A challenge screen — there is no automatic pass / fail.
         </p>
-        <TableCards>
+        <TableCards className="md:overflow-visible">
           <table className="w-full text-xs">
             <thead className="text-left text-ink-muted">
               <tr>
@@ -2023,7 +2023,7 @@ function RevisionTab({
     <div className="space-y-3">
       <Card className="space-y-2 p-3">
         <div className="text-sm font-medium text-ink">Version history</div>
-        <TableCards>
+        <TableCards className="md:overflow-visible">
           <table className="w-full text-xs">
             <thead className="text-left text-ink-muted">
               <tr>

@@ -168,7 +168,7 @@ function Billing({ v2 }: { v2: boolean }): JSX.Element {
         }
         actions={
           v2 ? (
-            <div className="flex gap-2">
+            <div className="flex gap-2 max-md:flex-wrap">
               <Link href="/billing/receivables">
                 <Button variant="secondary">Receivables by age</Button>
               </Link>

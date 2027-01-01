@@ -384,7 +384,7 @@ function Deadlines({ deadlines }: { deadlines: FraudDeadline[] }): JSX.Element {
       </p>
     );
   return (
-    <TableCards>
+    <TableCards className="md:overflow-visible">
       <table className="w-full text-left" aria-label="Rule 13 deadlines">
         <thead className="text-ink-faint">
           <tr>

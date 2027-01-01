@@ -145,7 +145,7 @@ export function ClientStatement({
             <p className="text-sm text-ink-faint">No issued invoices or receipts yet.</p>
           </CardBody>
         ) : (
-          <TableCards className="max-md:p-3">
+          <TableCards className="md:overflow-visible max-md:p-3">
             <table className="w-full text-sm">
               <thead>
                 <tr className="border-b border-line text-left text-xs text-ink-faint">

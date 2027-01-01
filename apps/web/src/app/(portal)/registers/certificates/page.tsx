@@ -69,7 +69,7 @@ function CertificateRegisterScreen(): JSX.Element {
         subtitle="Every certificate the firm prepared or issued, with its number, signing partner and UDIN."
       />
       <div className="mb-4 flex flex-wrap items-center gap-2">
-        <div className="flex min-w-56 items-center gap-2 rounded-lg border border-line-strong bg-surface px-3 py-1.5">
+        <div className="flex min-w-56 items-center max-md:w-full gap-2 rounded-lg border border-line-strong bg-surface px-3 py-1.5">
           <Search className="h-4 w-4 text-ink-faint" aria-hidden />
           <input
             value={term}
@@ -80,7 +80,7 @@ function CertificateRegisterScreen(): JSX.Element {
           />
         </div>
         <Select
-          className="w-auto"
+          className="w-auto max-md:w-full"
           aria-label="Template"
           value={filters.template}
           onChange={(e) => url.set({ template: e.target.value })}
@@ -93,7 +93,7 @@ function CertificateRegisterScreen(): JSX.Element {
           ))}
         </Select>
         <Select
-          className="w-auto"
+          className="w-auto max-md:w-full"
           aria-label="Status"
           value={filters.status}
           onChange={(e) => url.set({ status: e.target.value })}

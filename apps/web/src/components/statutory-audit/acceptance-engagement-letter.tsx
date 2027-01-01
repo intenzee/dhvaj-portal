@@ -71,7 +71,7 @@ function FormatsCard({ view }: { view: AcceptanceFilesView }): JSX.Element {
       <p className="mb-2 text-xs text-ink-muted">
         Created from the firm&apos;s approved DHVAJ templates, prefilled from the masters and Section 01 answers.
       </p>
-      <TableCards>
+      <TableCards className="md:overflow-visible">
         <table className="w-full text-sm">
           <thead className="text-left text-xs text-ink-faint">
             <tr>

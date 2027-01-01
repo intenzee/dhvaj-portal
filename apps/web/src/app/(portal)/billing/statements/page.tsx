@@ -92,7 +92,7 @@ export default function StatementsPage(): JSX.Element {
           </p>
         )}
         {list.data && list.data.length > 0 && (
-          <TableCards className="max-md:p-3">
+          <TableCards className="md:overflow-visible">
             <table className="w-full text-sm">
               <thead>
                 <tr className="border-b border-line text-left text-xs text-ink-faint">

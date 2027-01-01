@@ -220,7 +220,7 @@ function RulesForm({ record, editable }: { record: PaySettingsRecord; editable: 
                   />
                 </Field>
                 <p className="text-xs font-semibold text-ink-muted">Professional tax slabs (monthly gross)</p>
-                <TableCards>
+                <TableCards className="md:overflow-visible">
                   <table className="text-sm">
                     <thead className="text-left text-xs text-ink-muted">
                       <tr>

@@ -170,7 +170,7 @@ function RuleRow({
 
 function VersionHistory({ rule }: { rule: AuditRuleRecord }): JSX.Element {
   return (
-    <TableCards>
+    <TableCards className="md:overflow-visible">
       <table className="w-full text-sm">
         <thead className="text-left text-[11px] uppercase tracking-wide text-ink-faint">
           <tr>

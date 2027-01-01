@@ -91,7 +91,7 @@ export function OtherReportingRemuneration({
         </p>
       )}
 
-      <TableCards>
+      <TableCards className="md:overflow-visible">
         <table className="w-full text-sm" aria-label="Managerial persons">
           <thead className="text-left text-[11px] uppercase tracking-wide text-ink-faint">
             <tr>
@@ -281,7 +281,7 @@ export function OtherReportingRemuneration({
       )}
 
       {result && result.categories.some((c) => c.applicable) && (
-        <TableCards>
+        <TableCards className="md:overflow-visible">
           <table className="w-full text-sm" aria-label="Section 197 limit tests">
             <thead className="text-left text-[11px] uppercase tracking-wide text-ink-faint">
               <tr>

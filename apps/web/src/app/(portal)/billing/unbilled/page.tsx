@@ -82,7 +82,7 @@ export default function UnbilledPage(): JSX.Element {
         }
       />
       <div className="flex items-center gap-2 text-sm">
-        <Link href="/billing" className="text-primary-700 hover:underline">
+        <Link href="/billing" className="max-md:hidden text-primary-700 hover:underline">
           ← Billing
         </Link>
         {partners.length > 1 && (

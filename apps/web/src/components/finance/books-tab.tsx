@@ -154,7 +154,7 @@ export function BooksTab({ month }: { month: string }): JSX.Element {
           {m.vouchers.length === 0 ? (
             <div className="p-4 text-sm text-ink-muted">No billing this month.</div>
           ) : (
-            <TableCards className="max-md:p-3">
+            <TableCards className="md:overflow-visible max-md:p-3">
               <table className="min-w-full text-sm">
                 <thead>
                   <tr className="border-b border-line text-left text-xs text-ink-muted">

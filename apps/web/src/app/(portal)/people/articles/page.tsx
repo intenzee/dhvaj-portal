@@ -194,7 +194,7 @@ function SchemesPanel(): JSX.Element {
       <p className="mb-3 text-sm text-ink-muted">
         The ICAI limits differ by scheme and change, so the firm enters them here.
       </p>
-      <TableCards>
+      <TableCards className="md:overflow-visible">
         <table className="w-full text-sm">
           <thead>
             <tr className="text-left text-xs text-ink-faint">

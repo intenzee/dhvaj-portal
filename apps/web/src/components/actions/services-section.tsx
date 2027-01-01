@@ -112,7 +112,7 @@ export function ServicesSection({
         )}
       </div>
       <Card className="overflow-hidden p-0">
-        <TableCards className="max-md:p-3">
+        <TableCards className="md:overflow-visible">
           <table className="w-full text-sm">
             <thead>
               <tr className="border-b border-line bg-surface-raised/70 text-left text-[11px] uppercase tracking-wide text-ink-faint">

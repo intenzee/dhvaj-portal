@@ -6,6 +6,7 @@ import { useAuth } from '@/lib/auth';
 import { can, hasRole } from '@/lib/principal';
 import { useFeatureFlags } from '@/lib/feature-flags';
 import { cn } from '@/lib/cn';
+import { ScrollTabs } from '@/components/phone';
 import { PageHeader, Card, CardBody, EmptyState } from '@/components/ui';
 import { UsersSection } from '@/components/admin/users-section';
 import { OfficesSection } from '@/components/admin/offices-section';
@@ -135,11 +136,12 @@ export default function AdministrationPage(): JSX.Element {
         title="Administration"
         subtitle="Manage portal users, role assignments, people (employee records), offices, firm templates, the Rules Library, the Planning Signal Library, the Analytics, Materiality and Scope & Approach Methodology Libraries, the Audit Area Library, the Form 3CD clause library, the firm’s workflow policy and checks, and the rollout of each phase. Every change is audited."
       />
-      <div className="mb-4 flex gap-1 border-b border-line-strong">
+      <ScrollTabs className="mb-4 flex gap-1 border-b border-line-strong">
         {tabs.map((t) => (
           <button
             key={t.id}
             onClick={() => setTab(t.id)}
+            data-active={tab === t.id}
             className={cn(
               'border-b-2 px-3 py-2 text-sm font-medium transition',
               tab === t.id
@@ -150,7 +152,7 @@ export default function AdministrationPage(): JSX.Element {
             {t.label}
           </button>
         ))}
-      </div>
+      </ScrollTabs>
 
       <Card>
         <CardBody>

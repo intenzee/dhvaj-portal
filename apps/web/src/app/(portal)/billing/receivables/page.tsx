@@ -64,7 +64,7 @@ export default function ReceivablesPage(): JSX.Element {
         }
       />
       <div className="flex items-center gap-2 text-sm">
-        <Link href="/billing" className="text-primary-700 hover:underline">
+        <Link href="/billing" className="max-md:hidden text-primary-700 hover:underline">
           ← Billing
         </Link>
         <div role="tablist" className="ml-auto flex rounded-lg border border-line p-0.5 max-md:ml-0 max-md:w-full max-md:[&>button]:min-h-10 max-md:[&>button]:flex-1">
@@ -97,7 +97,7 @@ export default function ReceivablesPage(): JSX.Element {
               Nothing is owed on the clients you bill.
             </p>
           ) : (
-            <TableCards className="max-md:p-3">
+            <TableCards className="md:overflow-visible">
               <table className="w-full min-w-[960px] text-sm">
                 <thead className="bg-surface-sunken text-xs uppercase tracking-wide text-ink-muted">
                   <tr>

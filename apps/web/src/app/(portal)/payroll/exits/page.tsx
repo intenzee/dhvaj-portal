@@ -60,7 +60,7 @@ export default function PayrollExitsPage(): JSX.Element {
       ) : (
         <Card>
           <CardBody className="p-0">
-            <TableCards className="max-md:p-3">
+            <TableCards className="md:overflow-visible max-md:p-3">
               <table className="w-full text-sm">
                 <thead className="border-b border-line text-left text-xs text-ink-muted">
                   <tr>

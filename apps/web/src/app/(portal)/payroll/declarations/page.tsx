@@ -123,7 +123,7 @@ function Declarations({ year, prepares }: { year: number; prepares: boolean }): 
             onChange={(e) => setQ(e.target.value)}
           />
         </div>
-        <TableCards className="max-md:p-3">
+        <TableCards className="md:overflow-visible max-md:p-3">
           <table className="w-full text-sm">
             <thead className="border-b border-line text-left text-xs text-ink-muted">
               <tr>
@@ -345,7 +345,7 @@ function Form138({ year, prepares }: { year: number; prepares: boolean }): JSX.E
             )}
             <div>
               <h3 className="mb-2 text-sm font-semibold text-ink">Challans</h3>
-              <TableCards>
+              <TableCards className="md:overflow-visible">
                 <table className="w-full text-sm">
                   <thead className="border-b border-line text-left text-xs text-ink-muted">
                     <tr>
@@ -374,7 +374,7 @@ function Form138({ year, prepares }: { year: number; prepares: boolean }): JSX.E
             </div>
             <div>
               <h3 className="mb-2 text-sm font-semibold text-ink">Deductees</h3>
-              <TableCards>
+              <TableCards className="md:overflow-visible">
                 <table className="w-full text-sm">
                   <thead className="border-b border-line text-left text-xs text-ink-muted">
                     <tr>
@@ -485,7 +485,7 @@ function Bonus({ year, prepares }: { year: number; prepares: boolean }): JSX.Ele
               Due by {formatDate(b.data.dueBy)}. Total {formatMoney(b.data.total)} at{' '}
               {b.data.ratePercent}%.
             </p>
-            <TableCards>
+            <TableCards className="md:overflow-visible">
               <table className="w-full text-sm">
                 <thead className="border-b border-line text-left text-xs text-ink-muted">
                   <tr>

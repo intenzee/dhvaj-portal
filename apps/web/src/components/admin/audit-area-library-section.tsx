@@ -103,7 +103,7 @@ export function AuditAreaLibrarySection(): JSX.Element {
         <p className="text-sm text-danger-600">Could not load the Audit Area Library.</p>
       ) : (
         <>
-          <TableCards>
+          <TableCards className="md:overflow-visible">
             <table className="w-full text-sm">
               <thead className="text-left text-xs text-ink-muted">
                 <tr>

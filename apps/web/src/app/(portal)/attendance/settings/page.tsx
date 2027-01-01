@@ -305,7 +305,7 @@ export default function TimesheetSettingsPage(): JSX.Element {
             Scorecard KPIs
           </h2>
           <div className="overflow-x-auto p-4">
-            <TableCards>
+            <TableCards className="md:overflow-visible">
               <table className="min-w-full text-sm">
                 <thead>
                   <tr className="text-xs text-ink-muted">

@@ -165,7 +165,7 @@ export function InvoicesSection({ engagementId }: { engagementId: string }): JSX
             </div>
           )}
           {items.length > 0 && (
-            <TableCards className="max-md:p-3">
+            <TableCards className="md:overflow-visible">
               <table className="w-full text-sm">
                 <thead>
                   <tr className="border-b border-line text-left text-xs uppercase tracking-wide text-ink-faint">
@@ -954,7 +954,7 @@ export function InvoiceDetailModal({
             </div>
           )}
 
-          <TableCards>
+          <TableCards className="md:overflow-visible">
             <table className="w-full text-sm">
               <thead>
                 <tr className="border-b border-line text-left text-xs uppercase tracking-wide text-ink-faint">

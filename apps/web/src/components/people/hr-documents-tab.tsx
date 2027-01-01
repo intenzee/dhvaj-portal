@@ -81,7 +81,7 @@ export function HrDocumentsTab({ employeeId }: { employeeId: string }): JSX.Elem
         {docs.isError && <EmptyState>Could not load the vault.</EmptyState>}
         {docs.data && docs.data.length === 0 && <EmptyState>No HR documents yet.</EmptyState>}
         {docs.data && docs.data.length > 0 && (
-          <TableCards>
+          <TableCards className="md:overflow-visible">
             <table className="w-full text-sm">
               <thead>
                 <tr className="text-left text-xs text-ink-faint">
