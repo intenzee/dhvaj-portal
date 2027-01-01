@@ -57,6 +57,7 @@ import {
 import { apiFetch, ApiError } from '@/lib/api';
 import { useToast } from '@/lib/toast';
 import type { TeamMember } from '@/lib/types';
+import { TableCards } from '@/components/phone';
 import { Badge, Button, Card, Spinner } from '@/components/ui';
 import { Field, Input, Select, Textarea } from '@/components/form';
 import { FrameworkReferences } from './framework-references';
@@ -645,7 +646,7 @@ function BenchmarksTab({
 
       <Card className="space-y-2 p-3">
         <div className="text-sm font-medium text-ink">03.3.4 Benchmark comparison</div>
-        <div className="overflow-x-auto">
+        <TableCards>
           <table className="w-full text-xs">
             <thead className="text-left text-ink-muted">
               <tr>
@@ -676,7 +677,7 @@ function BenchmarksTab({
               ))}
             </tbody>
           </table>
-        </div>
+        </TableCards>
         <p className="rounded-lg bg-primary-50 p-2 text-xs text-primary-700">
           {MATERIALITY_GUIDANCE_DISCLOSURE}
         </p>
@@ -888,52 +889,54 @@ function AdjustmentSchedule({
   return (
     <div className="space-y-2">
       {s.adjustments.length > 0 && (
-        <table className="w-full text-xs">
-          <thead className="text-left text-ink-muted">
-            <tr>
-              <th className="py-1 pr-2">#</th>
-              <th className="py-1 pr-2">Description</th>
-              <th className="py-1 pr-2">± Amount</th>
-              <th className="py-1 pr-2">Reason</th>
-              <th className="py-1 pr-2">Recurring?</th>
-              <th className="py-1 pr-2">Evidence</th>
-              <th />
-            </tr>
-          </thead>
-          <tbody>
-            {s.adjustments.map((a) => (
-              <tr key={a.id} className="border-t border-line">
-                <td className="py-1 pr-2 font-mono text-ink-faint">{a.code}</td>
-                <td className="py-1 pr-2 text-ink">{a.description}</td>
-                <td className="py-1 pr-2">{a.amount > 0 ? `+${a.amount}` : a.amount}</td>
-                <td className="py-1 pr-2">
-                  {a.reason ?? <span className="text-danger-600">Reason needed</span>}
-                </td>
-                <td className="py-1 pr-2">{a.recurring ? 'Recurring' : 'Non-recurring'}</td>
-                <td className="py-1 pr-2">
-                  {a.evidence && <div>{a.evidence}</div>}
-                  <PlanningEvidence
-                    targetType="materiality_adjustment"
-                    targetId={a.id}
-                    count={s.governance.evidenceCounts[a.id] ?? 0}
-                  />
-                </td>
-                <td className="py-1">
-                  {canEdit && (
-                    <button
-                      type="button"
-                      className="text-ink-faint hover:text-danger-600"
-                      onClick={() => remove.mutate(a.id)}
-                      title="Remove from draft"
-                    >
-                      <Trash2 className="h-3.5 w-3.5" />
-                    </button>
-                  )}
-                </td>
+        <TableCards>
+          <table className="w-full text-xs">
+            <thead className="text-left text-ink-muted">
+              <tr>
+                <th className="py-1 pr-2">#</th>
+                <th className="py-1 pr-2">Description</th>
+                <th className="py-1 pr-2">± Amount</th>
+                <th className="py-1 pr-2">Reason</th>
+                <th className="py-1 pr-2">Recurring?</th>
+                <th className="py-1 pr-2">Evidence</th>
+                <th />
               </tr>
-            ))}
-          </tbody>
-        </table>
+            </thead>
+            <tbody>
+              {s.adjustments.map((a) => (
+                <tr key={a.id} className="border-t border-line">
+                  <td className="py-1 pr-2 font-mono text-ink-faint">{a.code}</td>
+                  <td className="py-1 pr-2 text-ink">{a.description}</td>
+                  <td className="py-1 pr-2">{a.amount > 0 ? `+${a.amount}` : a.amount}</td>
+                  <td className="py-1 pr-2">
+                    {a.reason ?? <span className="text-danger-600">Reason needed</span>}
+                  </td>
+                  <td className="py-1 pr-2">{a.recurring ? 'Recurring' : 'Non-recurring'}</td>
+                  <td className="py-1 pr-2">
+                    {a.evidence && <div>{a.evidence}</div>}
+                    <PlanningEvidence
+                      targetType="materiality_adjustment"
+                      targetId={a.id}
+                      count={s.governance.evidenceCounts[a.id] ?? 0}
+                    />
+                  </td>
+                  <td className="py-1">
+                    {canEdit && (
+                      <button
+                        type="button"
+                        className="text-ink-faint hover:text-danger-600"
+                        onClick={() => remove.mutate(a.id)}
+                        title="Remove from draft"
+                      >
+                        <Trash2 className="h-3.5 w-3.5" />
+                      </button>
+                    )}
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </TableCards>
       )}
       {canEdit && (
         <div className="grid gap-2 sm:grid-cols-6">
@@ -1916,26 +1919,28 @@ function SensitivityTab({ s, canEdit, save, pending }: TabProps): JSX.Element {
         <p className="text-xs text-ink-muted">
           A challenge screen — there is no automatic pass / fail.
         </p>
-        <table className="w-full text-xs">
-          <thead className="text-left text-ink-muted">
-            <tr>
-              <th className="py-1 pr-2">Cross-check</th>
-              <th className="py-1 pr-2">Calculation</th>
-              <th className="py-1 pr-2">Result</th>
-              <th className="py-1">Note</th>
-            </tr>
-          </thead>
-          <tbody>
-            {s.sensitivity.map((r) => (
-              <tr key={r.key} className="border-t border-line">
-                <td className="py-1 pr-2 text-ink">{r.label}</td>
-                <td className="py-1 pr-2 text-ink-muted">{r.formula}</td>
-                <td className="py-1 pr-2 text-ink">{r.display}</td>
-                <td className="py-1 text-ink-faint">{r.note}</td>
+        <TableCards>
+          <table className="w-full text-xs">
+            <thead className="text-left text-ink-muted">
+              <tr>
+                <th className="py-1 pr-2">Cross-check</th>
+                <th className="py-1 pr-2">Calculation</th>
+                <th className="py-1 pr-2">Result</th>
+                <th className="py-1">Note</th>
               </tr>
-            ))}
-          </tbody>
-        </table>
+            </thead>
+            <tbody>
+              {s.sensitivity.map((r) => (
+                <tr key={r.key} className="border-t border-line">
+                  <td className="py-1 pr-2 text-ink">{r.label}</td>
+                  <td className="py-1 pr-2 text-ink-muted">{r.formula}</td>
+                  <td className="py-1 pr-2 text-ink">{r.display}</td>
+                  <td className="py-1 text-ink-faint">{r.note}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </TableCards>
       </Card>
       <Question
         code="MAT-07 — Sensitivity challenge"
@@ -2018,44 +2023,46 @@ function RevisionTab({
     <div className="space-y-3">
       <Card className="space-y-2 p-3">
         <div className="text-sm font-medium text-ink">Version history</div>
-        <table className="w-full text-xs">
-          <thead className="text-left text-ink-muted">
-            <tr>
-              <th className="py-1 pr-2">Version</th>
-              <th className="py-1 pr-2">Status</th>
-              <th className="py-1 pr-2">OM</th>
-              <th className="py-1 pr-2">PM</th>
-              <th className="py-1 pr-2">CTT</th>
-              <th className="py-1">Revision / completed</th>
-            </tr>
-          </thead>
-          <tbody>
-            {s.history.length === 0 && (
+        <TableCards>
+          <table className="w-full text-xs">
+            <thead className="text-left text-ink-muted">
               <tr>
-                <td colSpan={6} className="py-1 text-ink-faint">
-                  Nothing saved yet.
-                </td>
+                <th className="py-1 pr-2">Version</th>
+                <th className="py-1 pr-2">Status</th>
+                <th className="py-1 pr-2">OM</th>
+                <th className="py-1 pr-2">PM</th>
+                <th className="py-1 pr-2">CTT</th>
+                <th className="py-1">Revision / completed</th>
               </tr>
-            )}
-            {s.history.map((h) => (
-              <tr key={h.versionNo} className="border-t border-line">
-                <td className="py-1 pr-2 font-mono">{h.versionLabel}</td>
-                <td className="py-1 pr-2">{h.status}</td>
-                <td className="py-1 pr-2">{inr(h.overallMateriality)}</td>
-                <td className="py-1 pr-2">{inr(h.performanceMateriality)}</td>
-                <td className="py-1 pr-2">{inr(h.clearlyTrivial)}</td>
-                <td className="py-1 text-ink-muted">
-                  {h.revisionTrigger
-                    ? `${REVISION_TRIGGER_LABEL[h.revisionTrigger]}: ${h.revisionReason ?? ''}`
-                    : ''}
-                  {h.completedAt
-                    ? ` · completed ${new Date(h.completedAt).toLocaleDateString('en-IN')}${h.completedByName ? ` by ${h.completedByName}` : ''}`
-                    : ''}
-                </td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
+            </thead>
+            <tbody>
+              {s.history.length === 0 && (
+                <tr>
+                  <td colSpan={6} className="py-1 text-ink-faint">
+                    Nothing saved yet.
+                  </td>
+                </tr>
+              )}
+              {s.history.map((h) => (
+                <tr key={h.versionNo} className="border-t border-line">
+                  <td className="py-1 pr-2 font-mono">{h.versionLabel}</td>
+                  <td className="py-1 pr-2">{h.status}</td>
+                  <td className="py-1 pr-2">{inr(h.overallMateriality)}</td>
+                  <td className="py-1 pr-2">{inr(h.performanceMateriality)}</td>
+                  <td className="py-1 pr-2">{inr(h.clearlyTrivial)}</td>
+                  <td className="py-1 text-ink-muted">
+                    {h.revisionTrigger
+                      ? `${REVISION_TRIGGER_LABEL[h.revisionTrigger]}: ${h.revisionReason ?? ''}`
+                      : ''}
+                    {h.completedAt
+                      ? ` · completed ${new Date(h.completedAt).toLocaleDateString('en-IN')}${h.completedByName ? ` by ${h.completedByName}` : ''}`
+                      : ''}
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </TableCards>
       </Card>
 
       {d.status === 'complete' && editable && (

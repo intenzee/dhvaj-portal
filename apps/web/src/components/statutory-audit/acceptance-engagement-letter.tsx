@@ -1,6 +1,7 @@
 'use client';
 
 import { ACCEPTANCE_FILE_SLOT, ACCEPTANCE_FILE_STATUS_LABEL, type AcceptanceFilesView } from '@hsdg/contracts';
+import { TableCards } from '@/components/phone';
 import { Badge, Card } from '@/components/ui';
 import { AcceptanceFileCard } from './acceptance-file-card';
 import { useAcceptanceFiles } from './acceptance-files';
@@ -70,42 +71,44 @@ function FormatsCard({ view }: { view: AcceptanceFilesView }): JSX.Element {
       <p className="mb-2 text-xs text-ink-muted">
         Created from the firm&apos;s approved DHVAJ templates, prefilled from the masters and Section 01 answers.
       </p>
-      <table className="w-full text-sm">
-        <thead className="text-left text-xs text-ink-faint">
-          <tr>
-            <th className="py-1 font-medium">Format</th>
-            <th className="py-1 font-medium">Used in</th>
-            <th className="py-1 font-medium">Template</th>
-            <th className="py-1 font-medium">This engagement</th>
-          </tr>
-        </thead>
-        <tbody className="divide-y divide-line">
-          {view.templates.map((t) => {
-            const home = FORMAT_HOME[t.templateKey];
-            const file = home ? view.files.find((f) => f.slotKey === home.slot) : undefined;
-            return (
-              <tr key={t.templateKey}>
-                <td className="py-1.5 text-ink">{t.title}</td>
-                <td className="py-1.5 text-ink-muted">{home?.segment ?? '—'}</td>
-                <td className="py-1.5">
-                  {t.available ? (
-                    <span className="text-xs text-ink-muted">
-                      {t.variantKey && t.variantKey !== 'standard' ? `${t.variantKey} ` : ''}v{t.versionNo}
-                    </span>
-                  ) : (
-                    <Badge tone="warn" className="whitespace-nowrap">
-                      Not uploaded
-                    </Badge>
-                  )}
-                </td>
-                <td className="py-1.5 text-xs text-ink-muted">
-                  {file ? ACCEPTANCE_FILE_STATUS_LABEL[file.status] : 'Not Created'}
-                </td>
-              </tr>
-            );
-          })}
-        </tbody>
-      </table>
+      <TableCards>
+        <table className="w-full text-sm">
+          <thead className="text-left text-xs text-ink-faint">
+            <tr>
+              <th className="py-1 font-medium">Format</th>
+              <th className="py-1 font-medium">Used in</th>
+              <th className="py-1 font-medium">Template</th>
+              <th className="py-1 font-medium">This engagement</th>
+            </tr>
+          </thead>
+          <tbody className="divide-y divide-line">
+            {view.templates.map((t) => {
+              const home = FORMAT_HOME[t.templateKey];
+              const file = home ? view.files.find((f) => f.slotKey === home.slot) : undefined;
+              return (
+                <tr key={t.templateKey}>
+                  <td className="py-1.5 text-ink">{t.title}</td>
+                  <td className="py-1.5 text-ink-muted">{home?.segment ?? '—'}</td>
+                  <td className="py-1.5">
+                    {t.available ? (
+                      <span className="text-xs text-ink-muted">
+                        {t.variantKey && t.variantKey !== 'standard' ? `${t.variantKey} ` : ''}v{t.versionNo}
+                      </span>
+                    ) : (
+                      <Badge tone="warn" className="whitespace-nowrap">
+                        Not uploaded
+                      </Badge>
+                    )}
+                  </td>
+                  <td className="py-1.5 text-xs text-ink-muted">
+                    {file ? ACCEPTANCE_FILE_STATUS_LABEL[file.status] : 'Not Created'}
+                  </td>
+                </tr>
+              );
+            })}
+          </tbody>
+        </table>
+      </TableCards>
     </Card>
   );
 }

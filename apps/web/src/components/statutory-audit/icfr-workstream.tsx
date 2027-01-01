@@ -52,6 +52,7 @@ import { formatDate, humanize } from '@/lib/format';
 import { can } from '@/lib/principal';
 import { useToast } from '@/lib/toast';
 import type { DocumentRow } from '@/lib/types';
+import { TableScroll } from '@/components/phone';
 import { Badge, Button, Spinner } from '@/components/ui';
 import { Field, Input, Select, Textarea } from '@/components/form';
 import { DocumentPreview } from '@/components/document-preview';
@@ -1194,35 +1195,37 @@ function Deficiencies({ ctx }: { ctx: Ctx }): JSX.Element {
       {method && (
         <div className="rounded-md border border-line px-3 py-2 text-xs" aria-label="Methodology">
           <p className="text-ink-muted">{m.basis}</p>
-          <table className="mt-1 w-full text-left">
-            <thead>
-              <tr className="text-ink-faint">
-                <th className="font-medium">Magnitude</th>
-                {ICFR_LIKELIHOODS.map((l) => (
-                  <th key={l} className="font-medium">
-                    {ICFR_LIKELIHOOD_LABEL[l]}
-                  </th>
-                ))}
-              </tr>
-            </thead>
-            <tbody>
-              {ICFR_MAGNITUDES.map((mag) => (
-                <tr key={mag}>
-                  <td className="text-ink">{ICFR_MAGNITUDE_LABEL[mag]}</td>
-                  {ICFR_LIKELIHOODS.map((l) => {
-                    const cls = m.matrix.find(
-                      (x) => x.magnitude === mag && x.likelihood === l,
-                    )?.classification;
-                    return (
-                      <td key={l} className="text-ink-muted">
-                        {cls ? ICFR_DEFICIENCY_CLASS_LABEL[cls] : '—'}
-                      </td>
-                    );
-                  })}
+          <TableScroll>
+            <table className="mt-1 w-full text-left">
+              <thead>
+                <tr className="text-ink-faint">
+                  <th className="font-medium">Magnitude</th>
+                  {ICFR_LIKELIHOODS.map((l) => (
+                    <th key={l} className="font-medium">
+                      {ICFR_LIKELIHOOD_LABEL[l]}
+                    </th>
+                  ))}
                 </tr>
-              ))}
-            </tbody>
-          </table>
+              </thead>
+              <tbody>
+                {ICFR_MAGNITUDES.map((mag) => (
+                  <tr key={mag}>
+                    <td className="text-ink">{ICFR_MAGNITUDE_LABEL[mag]}</td>
+                    {ICFR_LIKELIHOODS.map((l) => {
+                      const cls = m.matrix.find(
+                        (x) => x.magnitude === mag && x.likelihood === l,
+                      )?.classification;
+                      return (
+                        <td key={l} className="text-ink-muted">
+                          {cls ? ICFR_DEFICIENCY_CLASS_LABEL[cls] : '—'}
+                        </td>
+                      );
+                    })}
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </TableScroll>
           <p className="mt-1 text-ink-faint">
             The Engagement Partner concludes on{' '}
             {m.partnerConclusionFor.map((c) => ICFR_DEFICIENCY_CLASS_LABEL[c]).join(' and ')}.

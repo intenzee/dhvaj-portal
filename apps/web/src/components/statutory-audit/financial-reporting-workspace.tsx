@@ -21,6 +21,7 @@ import {
 import { apiFetch, ApiError } from '@/lib/api';
 import { formatDate } from '@/lib/format';
 import { useToast } from '@/lib/toast';
+import { TableCards } from '@/components/phone';
 import { Badge, Button, Card } from '@/components/ui';
 import { Field, Input, Select, Textarea } from '@/components/form';
 import { ExpandToggle } from '@/components/inline-panel';
@@ -473,31 +474,33 @@ export function FinancialReportingWorkspace({
         {(d?.group?.rows ?? []).length === 0 ? (
           <p className="text-sm text-ink-muted">No group companies on record in 02.1.</p>
         ) : (
-          <table className="w-full text-sm">
-            <thead className="text-left text-[11px] uppercase tracking-wide text-ink-faint">
-              <tr>
-                <th>Related entity</th>
-                <th>Relationship</th>
-                <th>Framework / status</th>
-                <th>Effect on this company</th>
-              </tr>
-            </thead>
-            <tbody className="divide-y divide-line">
-              {d!.group!.rows.map((r) => (
-                <tr key={`${r.relatedEntity}-${r.relationship}`}>
-                  <td className="py-1">{r.relatedEntity}</td>
-                  <td>{REL_LABEL[r.relationship]}</td>
-                  <td>
-                    {FRAMEWORK_LABEL_SHORT[r.relatedFramework]}
-                    {r.relatedFrameworkSource && (
-                      <span className="text-xs text-ink-faint"> · {r.relatedFrameworkSource}</span>
-                    )}
-                  </td>
-                  <td>{EFFECT_LABEL[r.effect]}</td>
+          <TableCards>
+            <table className="w-full text-sm">
+              <thead className="text-left text-[11px] uppercase tracking-wide text-ink-faint">
+                <tr>
+                  <th>Related entity</th>
+                  <th>Relationship</th>
+                  <th>Framework / status</th>
+                  <th>Effect on this company</th>
                 </tr>
-              ))}
-            </tbody>
-          </table>
+              </thead>
+              <tbody className="divide-y divide-line">
+                {d!.group!.rows.map((r) => (
+                  <tr key={`${r.relatedEntity}-${r.relationship}`}>
+                    <td className="py-1">{r.relatedEntity}</td>
+                    <td>{REL_LABEL[r.relationship]}</td>
+                    <td>
+                      {FRAMEWORK_LABEL_SHORT[r.relatedFramework]}
+                      {r.relatedFrameworkSource && (
+                        <span className="text-xs text-ink-faint"> · {r.relatedFrameworkSource}</span>
+                      )}
+                    </td>
+                    <td>{EFFECT_LABEL[r.effect]}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </TableCards>
         )}
         {d?.group?.path && <p className="text-sm text-ink">Path: {d.group.path}</p>}
         <AnswerSelect
@@ -705,7 +708,7 @@ function Section({
         <ExpandToggle open={open} />
         <span className="text-sm font-semibold text-ink">{title}</span>
       </button>
-      {open && <div className="mt-3 space-y-3 pl-7">{children}</div>}
+      {open && <div className="mt-3 space-y-3 pl-7 max-md:pl-0">{children}</div>}
     </Card>
   );
 }
@@ -751,32 +754,34 @@ function RulesTable({
   const shown = (rules ?? []).filter((r) => !triggeredOnly || r.result !== 'not_triggered');
   if (shown.length === 0) return null;
   return (
-    <table className="w-full text-sm">
-      <thead className="text-left text-[11px] uppercase tracking-wide text-ink-faint">
-        <tr>
-          <th>Rule</th>
-          <th>Limit / condition</th>
-          <th>Effective</th>
-          <th>Result</th>
-        </tr>
-      </thead>
-      <tbody className="divide-y divide-line">
-        {shown.map((r) => (
-          <tr key={`${r.ruleCode}-${r.ruleVersionId}`}>
-            <td className="py-1 font-mono text-xs">{r.ruleCode}</td>
-            <td>{r.label}</td>
-            <td>{formatDate(r.effectiveFrom)}</td>
-            <td>
-              {r.result === 'triggered'
-                ? 'Applied'
-                : r.result === 'exception_applied'
-                  ? 'Exception applied'
-                  : 'Not met'}
-            </td>
+    <TableCards>
+      <table className="w-full text-sm">
+        <thead className="text-left text-[11px] uppercase tracking-wide text-ink-faint">
+          <tr>
+            <th>Rule</th>
+            <th>Limit / condition</th>
+            <th>Effective</th>
+            <th>Result</th>
           </tr>
-        ))}
-      </tbody>
-    </table>
+        </thead>
+        <tbody className="divide-y divide-line">
+          {shown.map((r) => (
+            <tr key={`${r.ruleCode}-${r.ruleVersionId}`}>
+              <td className="py-1 font-mono text-xs">{r.ruleCode}</td>
+              <td>{r.label}</td>
+              <td>{formatDate(r.effectiveFrom)}</td>
+              <td>
+                {r.result === 'triggered'
+                  ? 'Applied'
+                  : r.result === 'exception_applied'
+                    ? 'Exception applied'
+                    : 'Not met'}
+              </td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </TableCards>
   );
 }
 

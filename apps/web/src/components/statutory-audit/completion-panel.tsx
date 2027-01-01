@@ -576,7 +576,7 @@ function ItemRow({
   const isMemo = item.itemKey === 'completion_memo';
 
   return (
-    <li className="grid grid-cols-[1.4fr_0.9fr] items-start gap-3 px-4 py-2.5 text-sm">
+    <li className="grid grid-cols-[1.4fr_0.9fr] items-start gap-3 max-md:grid-cols-1 px-4 py-2.5 text-sm">
       <div>
         <div className="flex flex-wrap items-center gap-2">
           <p className="font-medium text-ink">{item.title}</p>
@@ -623,12 +623,12 @@ function ItemRow({
           </p>
         )}
       </div>
-      <div className="flex flex-col items-end gap-1.5">
+      <div className="flex flex-col items-end gap-1.5 max-md:items-stretch">
         {canManage ? (
           <Select
             value={item.state}
             onChange={(e) => update.mutate({ state: e.target.value as CompletionItemState })}
-            className="h-8 w-40 text-xs"
+            className="h-8 w-40 text-xs max-md:h-11 max-md:w-full"
           >
             {Object.values(COMPLETION_ITEM_STATE).map((s) => (
               <option key={s} value={s}>

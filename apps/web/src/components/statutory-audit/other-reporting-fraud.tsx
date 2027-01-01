@@ -23,6 +23,7 @@ import {
 } from '@hsdg/contracts';
 import { apiFetch, ApiError } from '@/lib/api';
 import { formatDate, formatMoney } from '@/lib/format';
+import { TableCards } from '@/components/phone';
 import { Badge, Button, Spinner } from '@/components/ui';
 import { Field, Input, Select, Textarea } from '@/components/form';
 import { FrameworkReferences } from './framework-references';
@@ -383,36 +384,38 @@ function Deadlines({ deadlines }: { deadlines: FraudDeadline[] }): JSX.Element {
       </p>
     );
   return (
-    <table className="w-full text-left" aria-label="Rule 13 deadlines">
-      <thead className="text-ink-faint">
-        <tr>
-          <th className="py-1 font-medium">Step</th>
-          <th className="py-1 font-medium">From</th>
-          <th className="py-1 font-medium">Due</th>
-          <th className="py-1 font-medium">Done</th>
-          <th className="py-1 font-medium">Status</th>
-        </tr>
-      </thead>
-      <tbody>
-        {deadlines.map((d) => (
-          <tr key={d.key} className="border-t border-line">
-            <td className="py-1 pr-2 text-ink">
-              {d.label}
-              {d.provisional && <span className="text-ink-faint"> (provisional)</span>}
-            </td>
-            <td className="py-1 pr-2 text-ink-muted">
-              {d.fromEvent} {formatDate(d.fromDate)}
-              {d.days > 0 ? ` + ${d.days} days` : ''}
-            </td>
-            <td className="py-1 pr-2 text-ink">{formatDate(d.dueDate)}</td>
-            <td className="py-1 pr-2 text-ink-muted">{d.metOn ? formatDate(d.metOn) : '—'}</td>
-            <td className="py-1">
-              <Badge tone={DEADLINE_TONE[d.status]}>{d.status.replace('_', ' ')}</Badge>
-            </td>
+    <TableCards>
+      <table className="w-full text-left" aria-label="Rule 13 deadlines">
+        <thead className="text-ink-faint">
+          <tr>
+            <th className="py-1 font-medium">Step</th>
+            <th className="py-1 font-medium">From</th>
+            <th className="py-1 font-medium">Due</th>
+            <th className="py-1 font-medium">Done</th>
+            <th className="py-1 font-medium">Status</th>
           </tr>
-        ))}
-      </tbody>
-    </table>
+        </thead>
+        <tbody>
+          {deadlines.map((d) => (
+            <tr key={d.key} className="border-t border-line">
+              <td className="py-1 pr-2 text-ink">
+                {d.label}
+                {d.provisional && <span className="text-ink-faint"> (provisional)</span>}
+              </td>
+              <td className="py-1 pr-2 text-ink-muted">
+                {d.fromEvent} {formatDate(d.fromDate)}
+                {d.days > 0 ? ` + ${d.days} days` : ''}
+              </td>
+              <td className="py-1 pr-2 text-ink">{formatDate(d.dueDate)}</td>
+              <td className="py-1 pr-2 text-ink-muted">{d.metOn ? formatDate(d.metOn) : '—'}</td>
+              <td className="py-1">
+                <Badge tone={DEADLINE_TONE[d.status]}>{d.status.replace('_', ' ')}</Badge>
+              </td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </TableCards>
   );
 }
 

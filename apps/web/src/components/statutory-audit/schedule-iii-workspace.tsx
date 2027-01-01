@@ -38,6 +38,7 @@ import {
 import { apiFetch, ApiError } from '@/lib/api';
 import { formatDate } from '@/lib/format';
 import { useToast } from '@/lib/toast';
+import { TableCards } from '@/components/phone';
 import { Badge, Button, Card } from '@/components/ui';
 import { Field, Input, Select, Textarea } from '@/components/form';
 import { ExpandToggle } from '@/components/inline-panel';
@@ -287,26 +288,28 @@ export function ScheduleIiiWorkspace({
         {(d?.rulesApplied ?? []).length === 0 ? (
           <p className="text-sm text-ink-muted">No Rules Library rule applied yet.</p>
         ) : (
-          <table className="w-full text-sm">
-            <thead className="text-left text-[11px] uppercase tracking-wide text-ink-faint">
-              <tr>
-                <th>Rule ID</th>
-                <th>Rule</th>
-                <th>Effective version</th>
-                <th>Triggered condition</th>
-              </tr>
-            </thead>
-            <tbody className="divide-y divide-line">
-              {d!.rulesApplied!.map((r) => (
-                <tr key={`${r.ruleCode}-${r.ruleVersionId}`}>
-                  <td className="py-1 font-mono text-xs">{r.ruleCode}</td>
-                  <td>{r.label}</td>
-                  <td>from {formatDate(r.effectiveFrom)}</td>
-                  <td>{r.condition}</td>
+          <TableCards>
+            <table className="w-full text-sm">
+              <thead className="text-left text-[11px] uppercase tracking-wide text-ink-faint">
+                <tr>
+                  <th>Rule ID</th>
+                  <th>Rule</th>
+                  <th>Effective version</th>
+                  <th>Triggered condition</th>
                 </tr>
-              ))}
-            </tbody>
-          </table>
+              </thead>
+              <tbody className="divide-y divide-line">
+                {d!.rulesApplied!.map((r) => (
+                  <tr key={`${r.ruleCode}-${r.ruleVersionId}`}>
+                    <td className="py-1 font-mono text-xs">{r.ruleCode}</td>
+                    <td>{r.label}</td>
+                    <td>from {formatDate(r.effectiveFrom)}</td>
+                    <td>{r.condition}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </TableCards>
         )}
         <FrameworkReferences
           contextKey={SCH_REFERENCE_CONTEXT}
@@ -1498,7 +1501,7 @@ function Section({
         <ExpandToggle open={open} />
         <span className="text-sm font-semibold text-ink">{title}</span>
       </button>
-      {open && <div className="mt-3 space-y-3 pl-7">{children}</div>}
+      {open && <div className="mt-3 space-y-3 pl-7 max-md:pl-0">{children}</div>}
     </Card>
   );
 }

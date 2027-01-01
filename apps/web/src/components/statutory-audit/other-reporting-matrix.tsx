@@ -176,7 +176,7 @@ function CardDetail({
   const disabled = !canManage || save.isPending;
 
   return (
-    <div className="space-y-3 border-t border-line bg-surface-sunken px-3 py-3 pl-10 text-sm">
+    <div className="space-y-3 border-t border-line bg-surface-sunken px-3 py-3 pl-10 text-sm max-md:pl-3">
       <dl className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
         <Fact label="Applicability source" value={card.applicabilitySource} />
         <Fact label="Work source" value={card.workSource} />

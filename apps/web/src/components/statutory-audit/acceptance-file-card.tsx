@@ -34,6 +34,7 @@ import { blobToBase64 } from '@/lib/file-kind';
 import { formatDate } from '@/lib/format';
 import { useToast } from '@/lib/toast';
 import type { DocumentRow } from '@/lib/types';
+import { TableCards } from '@/components/phone';
 import { Badge, Button, Spinner } from '@/components/ui';
 import { Field, Input, Select, Textarea } from '@/components/form';
 import { DocumentPreview } from '@/components/document-preview';
@@ -592,28 +593,30 @@ export function VersionHistory({ base, fileId }: { base: string; fileId: string 
       {h.entries.length === 0 ? (
         <p className="text-xs text-ink-muted">No versions yet.</p>
       ) : (
-        <table className="w-full text-xs">
-          <thead className="text-left text-ink-faint">
-            <tr>
-              <th className="py-1 font-medium">Version</th>
-              <th className="py-1 font-medium">Edited by</th>
-              <th className="py-1 font-medium">Saved</th>
-              <th className="py-1 text-right font-medium">Size</th>
-            </tr>
-          </thead>
-          <tbody className="divide-y divide-line">
-            {h.entries.map((e) => (
-              <tr key={e.id}>
-                <td className="py-1 text-ink">{e.label}</td>
-                <td className="py-1 text-ink-muted">{e.editedBy ?? '—'}</td>
-                <td className="py-1 text-ink-muted">{new Date(e.savedAt).toLocaleString()}</td>
-                <td className="py-1 text-right text-ink-muted">
-                  {e.sizeBytes == null ? '—' : `${Math.max(1, Math.round(e.sizeBytes / 1024))} KB`}
-                </td>
+        <TableCards>
+          <table className="w-full text-xs">
+            <thead className="text-left text-ink-faint">
+              <tr>
+                <th className="py-1 font-medium">Version</th>
+                <th className="py-1 font-medium">Edited by</th>
+                <th className="py-1 font-medium">Saved</th>
+                <th className="py-1 text-right font-medium">Size</th>
               </tr>
-            ))}
-          </tbody>
-        </table>
+            </thead>
+            <tbody className="divide-y divide-line">
+              {h.entries.map((e) => (
+                <tr key={e.id}>
+                  <td className="py-1 text-ink">{e.label}</td>
+                  <td className="py-1 text-ink-muted">{e.editedBy ?? '—'}</td>
+                  <td className="py-1 text-ink-muted">{new Date(e.savedAt).toLocaleString()}</td>
+                  <td className="py-1 text-right text-ink-muted">
+                    {e.sizeBytes == null ? '—' : `${Math.max(1, Math.round(e.sizeBytes / 1024))} KB`}
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </TableCards>
       )}
     </div>
   );

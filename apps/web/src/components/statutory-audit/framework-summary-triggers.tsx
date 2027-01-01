@@ -2,6 +2,7 @@
 
 import { useState } from 'react';
 import { BookOpen } from 'lucide-react';
+import { TableCards } from '@/components/phone';
 import { Card } from '@/components/ui';
 import { FrameworkReferences } from './framework-references';
 import { PanelHeading, SourceLink } from './framework-summary-shared';
@@ -25,7 +26,7 @@ export function FrameworkSummaryTriggers({ summary }: FrameworkSummaryPanelProps
       {rows.length === 0 ? (
         <p className="text-sm text-ink-muted">No additional auditing standard is triggered.</p>
       ) : (
-        <div className="overflow-x-auto">
+        <TableCards>
           <table className="w-full text-sm">
             <thead className="text-left text-xs text-ink-faint">
               <tr>
@@ -63,7 +64,7 @@ export function FrameworkSummaryTriggers({ summary }: FrameworkSummaryPanelProps
               ))}
             </tbody>
           </table>
-        </div>
+        </TableCards>
       )}
       {open &&
         (() => {

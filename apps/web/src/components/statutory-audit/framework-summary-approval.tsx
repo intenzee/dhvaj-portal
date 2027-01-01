@@ -202,7 +202,7 @@ function ReturnRow(
         </span>
       </button>
       {open && (
-        <div className="ml-7 mt-2 space-y-2">
+        <div className="ml-7 mt-2 space-y-2 max-md:ml-0">
           <Field label="How the source section addressed it" required>
             <Textarea
               rows={2}
@@ -686,7 +686,7 @@ function ApprovalRecord(props: FrameworkSummaryPanelProps): JSX.Element {
           Rule versions relied on ({a.ruleVersions.length})
         </button>
         {showRules && (
-          <ul className="ml-7 mt-2 grid gap-x-4 gap-y-0.5 text-xs text-ink-muted sm:grid-cols-2">
+          <ul className="ml-7 mt-2 grid gap-x-4 gap-y-0.5 text-xs text-ink-muted sm:grid-cols-2 max-md:ml-0">
             {a.ruleVersions.map((r) => (
               <li key={r.ruleVersionId}>
                 <span className="font-mono">{r.ruleCode}</span> {r.versionLabel} ·{' '}
@@ -858,7 +858,7 @@ function ReopenCard(props: FrameworkSummaryPanelProps & { people: EmployeeRow[] 
         <span className="text-sm font-semibold text-ink">Reopen the approved framework</span>
       </button>
       {open && (
-        <div className="ml-7 mt-3 space-y-3">
+        <div className="ml-7 mt-3 space-y-3 max-md:ml-0">
           <p className="text-xs text-ink-muted">
             v{summary.baseline?.version} stays on file unchanged; the affected sections are flagged
             for re-evaluation and the framework goes through AF-01 and AF-02 again.
@@ -992,7 +992,7 @@ function BaselineHistory({
         </span>
       </button>
       {open && (
-        <ul className="ml-7 mt-3 space-y-2">
+        <ul className="ml-7 mt-3 space-y-2 max-md:ml-0">
           {history.map((b) => (
             <li key={b.id} className="text-xs">
               <span className="font-medium text-ink">v{b.version}</span>{' '}

@@ -1,6 +1,7 @@
 'use client';
 
 import type { DownstreamPreviewItem } from '@hsdg/contracts';
+import { TableCards } from '@/components/phone';
 import { Badge, Card } from '@/components/ui';
 import { PanelHeading, SourceLink } from './framework-summary-shared';
 import type { FrameworkSummaryPanelProps } from './framework-summary-types';
@@ -30,7 +31,7 @@ export function FrameworkSummaryPreview({ summary }: FrameworkSummaryPanelProps)
             : 'Applied once the framework is approved. Correct a result in its source section.'
         }
       />
-      <div className="overflow-x-auto">
+      <TableCards>
         <table className="w-full text-sm">
           <thead className="text-left text-xs text-ink-faint">
             <tr>
@@ -55,7 +56,7 @@ export function FrameworkSummaryPreview({ summary }: FrameworkSummaryPanelProps)
             ))}
           </tbody>
         </table>
-      </div>
+      </TableCards>
     </Card>
   );
 }

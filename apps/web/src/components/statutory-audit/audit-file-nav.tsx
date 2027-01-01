@@ -204,7 +204,7 @@ export function AuditFileNav({
           {expandable && <ExpandToggle open={isOpen} />}
         </button>
         {isOpen && (
-          <div className="border-t border-line bg-surface px-4 py-4">{renderPhase!(key)}</div>
+          <div className="border-t border-line bg-surface px-4 py-4 max-md:px-2.5 max-md:py-3">{renderPhase!(key)}</div>
         )}
       </li>
     );

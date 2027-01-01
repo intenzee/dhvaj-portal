@@ -76,7 +76,7 @@ export function TeamPanel({ engagementId }: { engagementId: string }): JSX.Eleme
       )}
 
       <Card className="overflow-hidden p-0">
-        <div className="grid grid-cols-[1.6fr_0.9fr_0.7fr_0.8fr_0.8fr_0.6fr] gap-2 border-b border-line bg-surface-raised/60 px-4 py-2 text-[11px] font-semibold uppercase tracking-wide text-ink-faint">
+        <div className="grid grid-cols-[1.6fr_0.9fr_0.7fr_0.8fr_0.8fr_0.6fr] gap-2 border-b max-md:hidden border-line bg-surface-raised/60 px-4 py-2 text-[11px] font-semibold uppercase tracking-wide text-ink-faint">
           <span>Person</span>
           <span>Role</span>
           <span className="text-right">Work items</span>
@@ -101,12 +101,21 @@ export function TeamPanel({ engagementId }: { engagementId: string }): JSX.Eleme
             ))}
           </ul>
         )}
-        <div className="grid grid-cols-[1.6fr_0.9fr_0.7fr_0.8fr_0.8fr_0.6fr] gap-2 border-t border-line bg-surface-raised/40 px-4 py-2 text-xs font-semibold text-ink">
-          <span>Total</span>
-          <span />
-          <span className="text-right">{team.totals.workItems}</span>
-          <span className="text-right">{team.totals.plannedHours}</span>
-          <span className="text-right">{team.totals.actualHours}</span>
+        <div className="grid grid-cols-[1.6fr_0.9fr_0.7fr_0.8fr_0.8fr_0.6fr] gap-2 border-t max-md:grid-cols-3 border-line bg-surface-raised/40 px-4 py-2 text-xs font-semibold text-ink">
+          <span className="max-md:col-span-3">Total</span>
+          <span className="max-md:hidden" />
+          <span className="text-right max-md:text-left">
+            <span className="block text-[11px] font-normal text-ink-faint md:hidden">Work items</span>
+            {team.totals.workItems}
+          </span>
+          <span className="text-right max-md:text-left">
+            <span className="block text-[11px] font-normal text-ink-faint md:hidden">Planned hrs</span>
+            {team.totals.plannedHours}
+          </span>
+          <span className="text-right max-md:text-left">
+            <span className="block text-[11px] font-normal text-ink-faint md:hidden">Actual hrs</span>
+            {team.totals.actualHours}
+          </span>
           <span />
         </div>
       </Card>
@@ -163,12 +172,12 @@ function MemberRow({
 
   return (
     <li>
-      <div className="grid grid-cols-[1.6fr_0.9fr_0.7fr_0.8fr_0.8fr_0.6fr] items-center gap-2 px-4 py-2.5 text-sm">
+      <div className="grid grid-cols-[1.6fr_0.9fr_0.7fr_0.8fr_0.8fr_0.6fr] items-center gap-2 px-4 py-2.5 text-sm max-md:grid-cols-3 max-md:items-start max-md:gap-y-2">
         <button
           type="button"
           aria-expanded={open}
           onClick={() => setOpen(!open)}
-          className="group flex items-center gap-1.5 text-left text-ink hover:text-primary-700"
+          className="group flex items-center gap-1.5 text-left text-ink hover:text-primary-700 max-md:col-span-3 max-md:min-h-10 max-md:font-medium"
           title={open ? "Collapse this person's work" : "Open this person's work"}
         >
           <ExpandToggle open={open} />
@@ -186,13 +195,14 @@ function MemberRow({
           </span>
           <ChevronRight className="h-4 w-4 shrink-0 text-ink-faint" />
         </button>
-        <span className="text-ink-muted">
+        <span className="text-ink-muted max-md:col-span-3 max-md:-mt-2 max-md:pl-7">
           {member.role}
           {member.grade && member.grade !== member.role && (
             <span className="block text-[11px] text-ink-faint">{member.grade}</span>
           )}
         </span>
-        <span className="text-right tabular-nums text-ink">
+        <span className="text-right tabular-nums text-ink max-md:text-left">
+          <span className="block text-[11px] font-normal text-ink-faint md:hidden">Work items</span>
           {member.workItems}
           {member.progress && member.progress.total > 0 && (
             <span className="block text-[11px] text-ink-faint">
@@ -200,7 +210,8 @@ function MemberRow({
             </span>
           )}
         </span>
-        <span className="text-right tabular-nums">
+        <span className="text-right tabular-nums max-md:text-left">
+          <span className="block text-[11px] font-normal text-ink-faint md:hidden">Planned hrs</span>
           {canManage ? (
             <Input
               type="number"
@@ -210,7 +221,7 @@ function MemberRow({
               onChange={(e) => setPlanned(e.target.value)}
               onBlur={savePlanned}
               onKeyDown={(e) => e.key === 'Enter' && (e.target as HTMLInputElement).blur()}
-              className="h-7 w-20 text-right"
+              className="h-7 w-20 text-right max-md:h-10"
               aria-label={`Planned hours for ${member.name}`}
             />
           ) : (
@@ -242,8 +253,12 @@ function MemberRow({
             )
           )}
         </span>
-        <span className="text-right tabular-nums text-ink">{member.actualHours}</span>
-        <span className="text-center">
+        <span className="text-right tabular-nums text-ink max-md:text-left">
+          <span className="block text-[11px] font-normal text-ink-faint md:hidden">Actual hrs</span>
+          {member.actualHours}
+        </span>
+        <span className="text-center max-md:col-span-3 max-md:text-left">
+          <span className="mr-2 text-[11px] text-ink-faint md:hidden">Reviewer</span>
           <Badge tone={member.isReviewer ? 'info' : 'neutral'}>
             {member.isReviewer ? 'Yes' : 'No'}
           </Badge>

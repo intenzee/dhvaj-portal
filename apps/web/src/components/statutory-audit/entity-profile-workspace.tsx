@@ -55,6 +55,7 @@ import { blobToBase64 } from '@/lib/file-kind';
 import { formatDate, formatMoney } from '@/lib/format';
 import { useToast } from '@/lib/toast';
 import type { DocumentRow } from '@/lib/types';
+import { TableCards } from '@/components/phone';
 import { Badge, Button, Card } from '@/components/ui';
 import { Field, Input, Select, Textarea } from '@/components/form';
 import { ExpandToggle } from '@/components/inline-panel';
@@ -564,7 +565,7 @@ function ProfileCardFrame({
         </div>
       </div>
       {open && (
-        <div className="mt-3 space-y-3 pl-7">
+        <div className="mt-3 space-y-3 pl-7 max-md:pl-0">
           {children}
           {blockers.length > 0 && (
             <ul className="space-y-0.5 text-xs text-warning-700">
@@ -852,7 +853,7 @@ function CardC({ p }: { p: StatutoryAuditEntityProfile }): JSX.Element {
       {p.groupEntities.length === 0 ? (
         <p className="text-xs text-ink-muted">No group relationships on the client master.</p>
       ) : (
-        <div className="overflow-x-auto">
+        <TableCards>
           <table className="w-full text-xs">
             <thead className="text-left text-ink-faint">
               <tr>
@@ -877,7 +878,7 @@ function CardC({ p }: { p: StatutoryAuditEntityProfile }): JSX.Element {
               ))}
             </tbody>
           </table>
-        </div>
+        </TableCards>
       )}
       <p className="text-[11px] text-ink-faint">
         Group data is read from the relationships master — correct it there.
@@ -904,7 +905,7 @@ function CardD({
   const [editing, setEditing] = useState<string | null>(null);
   const [filesFor, setFilesFor] = useState<string | null>(null);
   return (
-    <div className="overflow-x-auto">
+    <TableCards>
       <table className="w-full text-xs">
         <thead className="text-left text-ink-faint">
           <tr>
@@ -950,7 +951,7 @@ function CardD({
           })}
         </tbody>
       </table>
-    </div>
+    </TableCards>
   );
 }
 

@@ -170,7 +170,7 @@ export function ConsolidationPerimeter({
                   )}
                 </button>
                 {isOpen && (
-                  <div className="mt-2 space-y-3 pl-7">
+                  <div className="mt-2 space-y-3 pl-7 max-md:pl-0">
                     {c && <Classification c={c} />}
                     <InvesteeEditor
                       key={JSON.stringify(inv)}

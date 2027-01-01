@@ -12,6 +12,7 @@ import {
   type RemunerationApprovals,
   type RemunerationResult,
 } from '@hsdg/contracts';
+import { TableCards } from '@/components/phone';
 import { Badge, Button } from '@/components/ui';
 import { Field, Input, Select } from '@/components/form';
 import { num, rupees, str, type FactsPatch } from './other-reporting-ui';
@@ -90,107 +91,109 @@ export function OtherReportingRemuneration({
         </p>
       )}
 
-      <table className="w-full text-sm" aria-label="Managerial persons">
-        <thead className="text-left text-[11px] uppercase tracking-wide text-ink-faint">
-          <tr>
-            <th className="py-1">Name</th>
-            <th>DIN</th>
-            <th>Category</th>
-            <th>Remuneration (₹)</th>
-            <th title="Section 196(3) — age at appointment">Age</th>
-            <th title="Section 196(2) — term of the appointment">Term (yrs)</th>
-            <th title="Section 196(3)(a) proviso — special resolution for 70 or above">SR 70+</th>
-            <th />
-          </tr>
-        </thead>
-        <tbody className="divide-y divide-line">
-          {persons.map((p, i) => (
-            <tr key={p.id ?? `new-${i}`}>
-              <td className="py-1 pr-2">
-                <Input
-                  aria-label="Name"
-                  value={p.name}
-                  disabled={disabled}
-                  onChange={(e) => setPerson(i, { name: e.target.value })}
-                />
-              </td>
-              <td className="pr-2">
-                <Input
-                  aria-label="DIN"
-                  value={p.din ?? ''}
-                  disabled={disabled}
-                  onChange={(e) => setPerson(i, { din: e.target.value || null })}
-                />
-              </td>
-              <td className="pr-2">
-                <Select
-                  aria-label="Category"
-                  value={p.category}
-                  disabled={disabled}
-                  onChange={(e) => setPerson(i, { category: e.target.value as ManagerialCategory })}
-                >
-                  {MANAGERIAL_CATEGORIES.map((c) => (
-                    <option key={c} value={c}>
-                      {MANAGERIAL_CATEGORY_LABEL[c]}
-                    </option>
-                  ))}
-                </Select>
-              </td>
-              <td className="pr-2">
-                <Input
-                  aria-label="Remuneration"
-                  inputMode="decimal"
-                  value={str(p.remuneration)}
-                  disabled={disabled}
-                  onChange={(e) => setPerson(i, { remuneration: num(e.target.value) })}
-                />
-              </td>
-              <td className="w-16 pr-2">
-                <Input
-                  aria-label="Age"
-                  inputMode="numeric"
-                  value={str(p.age ?? null)}
-                  disabled={disabled || p.category === 'non_executive_director'}
-                  onChange={(e) => {
-                    const n = num(e.target.value);
-                    setPerson(i, { age: n == null ? null : Math.trunc(n) });
-                  }}
-                />
-              </td>
-              <td className="w-16 pr-2">
-                <Input
-                  aria-label="Term (years)"
-                  inputMode="decimal"
-                  value={str(p.termYears ?? null)}
-                  disabled={disabled || p.category === 'non_executive_director'}
-                  onChange={(e) => setPerson(i, { termYears: num(e.target.value) })}
-                />
-              </td>
-              <td className="pr-2 text-center">
-                <input
-                  type="checkbox"
-                  aria-label="Special resolution (70 or above)"
-                  checked={!!p.ageSpecialResolution}
-                  disabled={disabled || p.category === 'non_executive_director'}
-                  onChange={(e) => setPerson(i, { ageSpecialResolution: e.target.checked })}
-                />
-              </td>
-              <td>
-                {!disabled && (
-                  <button
-                    type="button"
-                    aria-label={`Remove ${p.name || 'person'}`}
-                    className="text-ink-faint hover:text-danger-600"
-                    onClick={() => setPersons(persons.filter((_, j) => j !== i))}
-                  >
-                    <Trash2 className="h-4 w-4" />
-                  </button>
-                )}
-              </td>
+      <TableCards>
+        <table className="w-full text-sm" aria-label="Managerial persons">
+          <thead className="text-left text-[11px] uppercase tracking-wide text-ink-faint">
+            <tr>
+              <th className="py-1">Name</th>
+              <th>DIN</th>
+              <th>Category</th>
+              <th>Remuneration (₹)</th>
+              <th title="Section 196(3) — age at appointment">Age</th>
+              <th title="Section 196(2) — term of the appointment">Term (yrs)</th>
+              <th title="Section 196(3)(a) proviso — special resolution for 70 or above">SR 70+</th>
+              <th />
             </tr>
-          ))}
-        </tbody>
-      </table>
+          </thead>
+          <tbody className="divide-y divide-line">
+            {persons.map((p, i) => (
+              <tr key={p.id ?? `new-${i}`}>
+                <td className="py-1 pr-2">
+                  <Input
+                    aria-label="Name"
+                    value={p.name}
+                    disabled={disabled}
+                    onChange={(e) => setPerson(i, { name: e.target.value })}
+                  />
+                </td>
+                <td className="pr-2">
+                  <Input
+                    aria-label="DIN"
+                    value={p.din ?? ''}
+                    disabled={disabled}
+                    onChange={(e) => setPerson(i, { din: e.target.value || null })}
+                  />
+                </td>
+                <td className="pr-2">
+                  <Select
+                    aria-label="Category"
+                    value={p.category}
+                    disabled={disabled}
+                    onChange={(e) => setPerson(i, { category: e.target.value as ManagerialCategory })}
+                  >
+                    {MANAGERIAL_CATEGORIES.map((c) => (
+                      <option key={c} value={c}>
+                        {MANAGERIAL_CATEGORY_LABEL[c]}
+                      </option>
+                    ))}
+                  </Select>
+                </td>
+                <td className="pr-2">
+                  <Input
+                    aria-label="Remuneration"
+                    inputMode="decimal"
+                    value={str(p.remuneration)}
+                    disabled={disabled}
+                    onChange={(e) => setPerson(i, { remuneration: num(e.target.value) })}
+                  />
+                </td>
+                <td className="w-16 pr-2">
+                  <Input
+                    aria-label="Age"
+                    inputMode="numeric"
+                    value={str(p.age ?? null)}
+                    disabled={disabled || p.category === 'non_executive_director'}
+                    onChange={(e) => {
+                      const n = num(e.target.value);
+                      setPerson(i, { age: n == null ? null : Math.trunc(n) });
+                    }}
+                  />
+                </td>
+                <td className="w-16 pr-2">
+                  <Input
+                    aria-label="Term (years)"
+                    inputMode="decimal"
+                    value={str(p.termYears ?? null)}
+                    disabled={disabled || p.category === 'non_executive_director'}
+                    onChange={(e) => setPerson(i, { termYears: num(e.target.value) })}
+                  />
+                </td>
+                <td className="pr-2 text-center">
+                  <input
+                    type="checkbox"
+                    aria-label="Special resolution (70 or above)"
+                    checked={!!p.ageSpecialResolution}
+                    disabled={disabled || p.category === 'non_executive_director'}
+                    onChange={(e) => setPerson(i, { ageSpecialResolution: e.target.checked })}
+                  />
+                </td>
+                <td>
+                  {!disabled && (
+                    <button
+                      type="button"
+                      aria-label={`Remove ${p.name || 'person'}`}
+                      className="text-ink-faint hover:text-danger-600"
+                      onClick={() => setPersons(persons.filter((_, j) => j !== i))}
+                    >
+                      <Trash2 className="h-4 w-4" />
+                    </button>
+                  )}
+                </td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </TableCards>
 
       {result && result.appointmentFlags?.length > 0 && (
         <ul
@@ -278,43 +281,45 @@ export function OtherReportingRemuneration({
       )}
 
       {result && result.categories.some((c) => c.applicable) && (
-        <table className="w-full text-sm" aria-label="Section 197 limit tests">
-          <thead className="text-left text-[11px] uppercase tracking-wide text-ink-faint">
-            <tr>
-              <th className="py-1">Test</th>
-              <th>Limit</th>
-              <th>Permitted</th>
-              <th>Paid</th>
-              <th>Result</th>
-            </tr>
-          </thead>
-          <tbody className="divide-y divide-line">
-            {result.categories
-              .filter((c) => c.applicable)
-              .map((c) => (
-                <tr key={c.key}>
-                  <td className="py-1">{c.label}</td>
-                  <td>{c.limitPercent != null ? `${c.limitPercent}%` : '—'}</td>
-                  <td>{rupees(c.permittedAmount)}</td>
-                  <td>
-                    {rupees(c.paidAmount)}
-                    {c.paidPercent != null && ` (${c.paidPercent.toFixed(2)}%)`}
-                  </td>
-                  <td>
-                    {c.within == null ? (
-                      <Badge tone="warn">Pending</Badge>
-                    ) : c.within ? (
-                      <Badge tone="success">Within</Badge>
-                    ) : c.approvalRoute ? (
-                      <Badge tone="info">Exceeds — approved</Badge>
-                    ) : (
-                      <Badge tone="danger">Exceeds</Badge>
-                    )}
-                  </td>
-                </tr>
-              ))}
-          </tbody>
-        </table>
+        <TableCards>
+          <table className="w-full text-sm" aria-label="Section 197 limit tests">
+            <thead className="text-left text-[11px] uppercase tracking-wide text-ink-faint">
+              <tr>
+                <th className="py-1">Test</th>
+                <th>Limit</th>
+                <th>Permitted</th>
+                <th>Paid</th>
+                <th>Result</th>
+              </tr>
+            </thead>
+            <tbody className="divide-y divide-line">
+              {result.categories
+                .filter((c) => c.applicable)
+                .map((c) => (
+                  <tr key={c.key}>
+                    <td className="py-1">{c.label}</td>
+                    <td>{c.limitPercent != null ? `${c.limitPercent}%` : '—'}</td>
+                    <td>{rupees(c.permittedAmount)}</td>
+                    <td>
+                      {rupees(c.paidAmount)}
+                      {c.paidPercent != null && ` (${c.paidPercent.toFixed(2)}%)`}
+                    </td>
+                    <td>
+                      {c.within == null ? (
+                        <Badge tone="warn">Pending</Badge>
+                      ) : c.within ? (
+                        <Badge tone="success">Within</Badge>
+                      ) : c.approvalRoute ? (
+                        <Badge tone="info">Exceeds — approved</Badge>
+                      ) : (
+                        <Badge tone="danger">Exceeds</Badge>
+                      )}
+                    </td>
+                  </tr>
+                ))}
+            </tbody>
+          </table>
+        </TableCards>
       )}
 
       {sv?.triggered && (

@@ -98,7 +98,7 @@ export function OtherReportingAuditTrail({
                 )}
               </button>
               {open === i && (
-                <div className="space-y-2 border-t border-line bg-surface-sunken px-3 py-3 pl-10">
+                <div className="space-y-2 border-t border-line bg-surface-sunken px-3 py-3 pl-10 max-md:pl-3">
                   {r?.exceptions.length ? (
                     <ul className="ml-5 list-disc text-danger-700" aria-label="Audit-trail exceptions">
                       {r.exceptions.map((e) => (

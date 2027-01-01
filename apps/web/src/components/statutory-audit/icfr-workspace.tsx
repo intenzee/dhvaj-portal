@@ -29,6 +29,7 @@ import {
 import { apiFetch, ApiError } from '@/lib/api';
 import { formatDate } from '@/lib/format';
 import { useToast } from '@/lib/toast';
+import { TableCards } from '@/components/phone';
 import { Badge, Button, Card } from '@/components/ui';
 import { Field, Input, Select, Textarea } from '@/components/form';
 import { ExpandToggle } from '@/components/inline-panel';
@@ -352,90 +353,94 @@ export function IcfrWorkspace({
           </p>
         ) : (
           <>
-            <table className="w-full text-sm" aria-label="Exemption routes">
-              <thead className="text-left text-[11px] uppercase tracking-wide text-ink-faint">
-                <tr>
-                  <th className="py-1">Route</th>
-                  <th>Actual</th>
-                  <th>System</th>
-                  <th>Basis</th>
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-line align-top">
-                {(d?.routes ?? []).map((r) => (
-                  <tr key={r.key}>
-                    <td className="py-1.5">
-                      {r.label}
-                      {r.ruleCode && (
-                        <span className="block font-mono text-[11px] text-ink-faint">
-                          {r.ruleCode}
-                        </span>
-                      )}
-                    </td>
-                    <td className="pr-2">{r.actual}</td>
-                    <td>
-                      <Badge tone={ROUTE_RESULT[r.result].tone}>
-                        {ROUTE_RESULT[r.result].label}
-                      </Badge>
-                    </td>
-                    <td className="space-y-1 text-xs text-ink-muted">
-                      <p>{r.basis}</p>
-                      <button
-                        type="button"
-                        className="text-primary-600 underline"
-                        onClick={() => goTo(r.sourceSection)}
-                      >
-                        Open 02.1
-                      </button>
-                    </td>
+            <TableCards>
+              <table className="w-full text-sm" aria-label="Exemption routes">
+                <thead className="text-left text-[11px] uppercase tracking-wide text-ink-faint">
+                  <tr>
+                    <th className="py-1">Route</th>
+                    <th>Actual</th>
+                    <th>System</th>
+                    <th>Basis</th>
                   </tr>
-                ))}
-              </tbody>
-            </table>
+                </thead>
+                <tbody className="divide-y divide-line align-top">
+                  {(d?.routes ?? []).map((r) => (
+                    <tr key={r.key}>
+                      <td className="py-1.5">
+                        {r.label}
+                        {r.ruleCode && (
+                          <span className="block font-mono text-[11px] text-ink-faint">
+                            {r.ruleCode}
+                          </span>
+                        )}
+                      </td>
+                      <td className="pr-2">{r.actual}</td>
+                      <td>
+                        <Badge tone={ROUTE_RESULT[r.result].tone}>
+                          {ROUTE_RESULT[r.result].label}
+                        </Badge>
+                      </td>
+                      <td className="space-y-1 text-xs text-ink-muted">
+                        <p>{r.basis}</p>
+                        <button
+                          type="button"
+                          className="text-primary-600 underline"
+                          onClick={() => goTo(r.sourceSection)}
+                        >
+                          Open 02.1
+                        </button>
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </TableCards>
 
-            <table className="w-full text-sm" aria-label="Exemption conditions">
-              <thead className="text-left text-[11px] uppercase tracking-wide text-ink-faint">
-                <tr>
-                  <th className="py-1">Condition</th>
-                  <th>Requirement</th>
-                  <th>Actual</th>
-                  <th>Limit</th>
-                  <th>System output</th>
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-line align-top">
-                {conditions.map((c) => (
-                  <tr key={c.key}>
-                    <td className="py-1.5">
-                      {c.label}
-                      {c.ruleCode && (
-                        <span className="block font-mono text-[11px] text-ink-faint">
-                          {c.ruleCode}
-                          {c.ruleVersion != null && ` v${c.ruleVersion}`}
-                        </span>
-                      )}
-                    </td>
-                    <td className="pr-2 text-xs text-ink-muted">
-                      {c.requirement}
-                      {c.calculation && <span className="block">{c.calculation}</span>}
-                      {c.pendingReason && (
-                        <span className="block text-warning-700">{c.pendingReason}</span>
-                      )}
-                      <FrameworkReferences
-                        contextKey={ICFR_REFERENCE_CONTEXT}
-                        anchors={anchorsFor(c.provisionCodes)}
-                        effectiveOn={effectiveOn}
-                      />
-                    </td>
-                    <td>{c.actualDisplay}</td>
-                    <td>{c.limitDisplay ?? '—'}</td>
-                    <td>
-                      <Badge tone={CONDITION[c.result].tone}>{CONDITION[c.result].label}</Badge>
-                    </td>
+            <TableCards>
+              <table className="w-full text-sm" aria-label="Exemption conditions">
+                <thead className="text-left text-[11px] uppercase tracking-wide text-ink-faint">
+                  <tr>
+                    <th className="py-1">Condition</th>
+                    <th>Requirement</th>
+                    <th>Actual</th>
+                    <th>Limit</th>
+                    <th>System output</th>
                   </tr>
-                ))}
-              </tbody>
-            </table>
+                </thead>
+                <tbody className="divide-y divide-line align-top">
+                  {conditions.map((c) => (
+                    <tr key={c.key}>
+                      <td className="py-1.5">
+                        {c.label}
+                        {c.ruleCode && (
+                          <span className="block font-mono text-[11px] text-ink-faint">
+                            {c.ruleCode}
+                            {c.ruleVersion != null && ` v${c.ruleVersion}`}
+                          </span>
+                        )}
+                      </td>
+                      <td className="pr-2 text-xs text-ink-muted">
+                        {c.requirement}
+                        {c.calculation && <span className="block">{c.calculation}</span>}
+                        {c.pendingReason && (
+                          <span className="block text-warning-700">{c.pendingReason}</span>
+                        )}
+                        <FrameworkReferences
+                          contextKey={ICFR_REFERENCE_CONTEXT}
+                          anchors={anchorsFor(c.provisionCodes)}
+                          effectiveOn={effectiveOn}
+                        />
+                      </td>
+                      <td>{c.actualDisplay}</td>
+                      <td>{c.limitDisplay ?? '—'}</td>
+                      <td>
+                        <Badge tone={CONDITION[c.result].tone}>{CONDITION[c.result].label}</Badge>
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </TableCards>
             {d?.monetaryJoin && (
               <p className="text-xs text-ink-muted">
                 Monetary conditions are joined by{' '}
@@ -459,40 +464,42 @@ export function IcfrWorkspace({
         {conditions.length === 0 ? (
           <p className="text-sm text-ink-muted">No exemption limit was used for this conclusion.</p>
         ) : (
-          <table className="w-full text-sm">
-            <thead className="text-left text-[11px] uppercase tracking-wide text-ink-faint">
-              <tr>
-                <th className="py-1">Rule ID</th>
-                <th>Condition / threshold used</th>
-                <th>Measurement basis</th>
-                <th>Effective</th>
-                <th>Guidance</th>
-              </tr>
-            </thead>
-            <tbody className="divide-y divide-line align-top">
-              {conditions.map((c) => (
-                <tr key={c.key}>
-                  <td className="py-1 font-mono text-xs">
-                    {c.ruleCode ?? '—'}
-                    {c.ruleVersion != null && ` v${c.ruleVersion}`}
-                  </td>
-                  <td>
-                    {c.requirement}
-                    {c.operator && c.limitDisplay && (
-                      <span className="block text-xs text-ink-muted">
-                        {c.operator} {c.limitDisplay}
-                      </span>
-                    )}
-                  </td>
-                  <td className="text-xs">{c.measurementBasis?.replace(/_/g, ' ') ?? '—'}</td>
-                  <td className="text-xs">
-                    {c.ruleEffectiveFrom ? `from ${formatDate(c.ruleEffectiveFrom)}` : '—'}
-                  </td>
-                  <td className="text-xs text-ink-muted">{c.guidanceReference ?? '—'}</td>
+          <TableCards>
+            <table className="w-full text-sm">
+              <thead className="text-left text-[11px] uppercase tracking-wide text-ink-faint">
+                <tr>
+                  <th className="py-1">Rule ID</th>
+                  <th>Condition / threshold used</th>
+                  <th>Measurement basis</th>
+                  <th>Effective</th>
+                  <th>Guidance</th>
                 </tr>
-              ))}
-            </tbody>
-          </table>
+              </thead>
+              <tbody className="divide-y divide-line align-top">
+                {conditions.map((c) => (
+                  <tr key={c.key}>
+                    <td className="py-1 font-mono text-xs">
+                      {c.ruleCode ?? '—'}
+                      {c.ruleVersion != null && ` v${c.ruleVersion}`}
+                    </td>
+                    <td>
+                      {c.requirement}
+                      {c.operator && c.limitDisplay && (
+                        <span className="block text-xs text-ink-muted">
+                          {c.operator} {c.limitDisplay}
+                        </span>
+                      )}
+                    </td>
+                    <td className="text-xs">{c.measurementBasis?.replace(/_/g, ' ') ?? '—'}</td>
+                    <td className="text-xs">
+                      {c.ruleEffectiveFrom ? `from ${formatDate(c.ruleEffectiveFrom)}` : '—'}
+                    </td>
+                    <td className="text-xs text-ink-muted">{c.guidanceReference ?? '—'}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </TableCards>
         )}
         {d?.notificationVersion && (
           <p className="text-xs text-ink-muted">
@@ -833,93 +840,95 @@ function CaptureForm({
             <Input type="date" value={peakDate} onChange={(e) => setPeakDate(e.target.value)} />
           </Field>
         </div>
-        <table className="w-full text-sm" aria-label="Borrowing balance schedule">
-          <thead className="text-left text-[11px] uppercase tracking-wide text-ink-faint">
-            <tr>
-              <th className="py-1">As on</th>
-              <th>Lender</th>
-              <th>Source</th>
-              <th>Outstanding</th>
-              <th />
-            </tr>
-          </thead>
-          <tbody className="divide-y divide-line">
-            {schedule.map((p, i) => (
-              <tr key={`${p.asOn}-${p.lender}-${i}`}>
-                <td className="py-1">{formatDate(p.asOn)}</td>
-                <td>{p.lender}</td>
-                <td>{ICFR_BORROWING_SOURCE_LABEL[p.source]}</td>
-                <td>{rupees(p.amount)}</td>
-                <td>
-                  <button
-                    type="button"
-                    aria-label={`Remove ${p.lender} ${p.asOn}`}
-                    className="text-ink-faint hover:text-danger-600"
-                    onClick={() => setSchedule(schedule.filter((_, j) => j !== i))}
+        <TableCards>
+          <table className="w-full text-sm" aria-label="Borrowing balance schedule">
+            <thead className="text-left text-[11px] uppercase tracking-wide text-ink-faint">
+              <tr>
+                <th className="py-1">As on</th>
+                <th>Lender</th>
+                <th>Source</th>
+                <th>Outstanding</th>
+                <th />
+              </tr>
+            </thead>
+            <tbody className="divide-y divide-line">
+              {schedule.map((p, i) => (
+                <tr key={`${p.asOn}-${p.lender}-${i}`}>
+                  <td className="py-1">{formatDate(p.asOn)}</td>
+                  <td>{p.lender}</td>
+                  <td>{ICFR_BORROWING_SOURCE_LABEL[p.source]}</td>
+                  <td>{rupees(p.amount)}</td>
+                  <td>
+                    <button
+                      type="button"
+                      aria-label={`Remove ${p.lender} ${p.asOn}`}
+                      className="text-ink-faint hover:text-danger-600"
+                      onClick={() => setSchedule(schedule.filter((_, j) => j !== i))}
+                    >
+                      <Trash2 className="h-3.5 w-3.5" />
+                    </button>
+                  </td>
+                </tr>
+              ))}
+              <tr>
+                <td className="py-1 pr-1">
+                  <Input
+                    type="date"
+                    aria-label="As on"
+                    value={row.asOn}
+                    onChange={(e) => setRow({ ...row, asOn: e.target.value })}
+                  />
+                </td>
+                <td className="pr-1">
+                  <Input
+                    aria-label="Lender"
+                    value={row.lender}
+                    onChange={(e) => setRow({ ...row, lender: e.target.value })}
+                  />
+                </td>
+                <td className="pr-1">
+                  <Select
+                    aria-label="Borrowing source"
+                    value={row.source}
+                    onChange={(e) =>
+                      setRow({ ...row, source: e.target.value as IcfrBorrowingPoint['source'] })
+                    }
                   >
-                    <Trash2 className="h-3.5 w-3.5" />
-                  </button>
+                    {ICFR_BORROWING_SOURCES.map((s) => (
+                      <option key={s} value={s}>
+                        {ICFR_BORROWING_SOURCE_LABEL[s]}
+                      </option>
+                    ))}
+                  </Select>
+                </td>
+                <td className="pr-1">
+                  <Input
+                    type="number"
+                    min={0}
+                    aria-label="Outstanding (₹)"
+                    value={row.amount ? String(row.amount) : ''}
+                    onChange={(e) => setRow({ ...row, amount: Number(e.target.value) || 0 })}
+                  />
+                </td>
+                <td>
+                  <Button
+                    type="button"
+                    size="sm"
+                    variant="secondary"
+                    aria-label="Add balance"
+                    disabled={!row.asOn || !row.lender.trim()}
+                    onClick={() => {
+                      setSchedule([...schedule, { ...row, lender: row.lender.trim() }]);
+                      setRow({ ...BLANK_POINT, source: row.source });
+                    }}
+                  >
+                    <Plus className="h-3.5 w-3.5" />
+                  </Button>
                 </td>
               </tr>
-            ))}
-            <tr>
-              <td className="py-1 pr-1">
-                <Input
-                  type="date"
-                  aria-label="As on"
-                  value={row.asOn}
-                  onChange={(e) => setRow({ ...row, asOn: e.target.value })}
-                />
-              </td>
-              <td className="pr-1">
-                <Input
-                  aria-label="Lender"
-                  value={row.lender}
-                  onChange={(e) => setRow({ ...row, lender: e.target.value })}
-                />
-              </td>
-              <td className="pr-1">
-                <Select
-                  aria-label="Borrowing source"
-                  value={row.source}
-                  onChange={(e) =>
-                    setRow({ ...row, source: e.target.value as IcfrBorrowingPoint['source'] })
-                  }
-                >
-                  {ICFR_BORROWING_SOURCES.map((s) => (
-                    <option key={s} value={s}>
-                      {ICFR_BORROWING_SOURCE_LABEL[s]}
-                    </option>
-                  ))}
-                </Select>
-              </td>
-              <td className="pr-1">
-                <Input
-                  type="number"
-                  min={0}
-                  aria-label="Outstanding (₹)"
-                  value={row.amount ? String(row.amount) : ''}
-                  onChange={(e) => setRow({ ...row, amount: Number(e.target.value) || 0 })}
-                />
-              </td>
-              <td>
-                <Button
-                  type="button"
-                  size="sm"
-                  variant="secondary"
-                  aria-label="Add balance"
-                  disabled={!row.asOn || !row.lender.trim()}
-                  onClick={() => {
-                    setSchedule([...schedule, { ...row, lender: row.lender.trim() }]);
-                    setRow({ ...BLANK_POINT, source: row.source });
-                  }}
-                >
-                  <Plus className="h-3.5 w-3.5" />
-                </Button>
-              </td>
-            </tr>
-          </tbody>
-        </table>
+            </tbody>
+          </table>
+        </TableCards>
         <p className="text-xs text-ink-faint">
           Balances on the same date are added across covered sources; which sources count is set by
           the rule in force (other borrowings are shown but excluded unless the rule includes them).
@@ -946,136 +955,138 @@ function CaptureForm({
             team&rsquo;s own traceable records.
           </p>
         )}
-        <table className="w-full text-sm" aria-label="Filing records">
-          <thead className="text-left text-[11px] uppercase tracking-wide text-ink-faint">
-            <tr>
-              <th className="py-1">Form</th>
-              <th>Period</th>
-              <th>Due</th>
-              <th>Filed</th>
-              <th>SRN</th>
-              <th>Source</th>
-              <th />
-            </tr>
-          </thead>
-          <tbody className="divide-y divide-line">
-            {(filings.length ? filings : calendarRecords).map((r, i) => (
-              <tr key={`${r.form}-${r.period}-${i}`}>
-                <td className="py-1">
-                  {r.form} <span className="text-xs text-ink-faint">§{r.section}</span>
+        <TableCards>
+          <table className="w-full text-sm" aria-label="Filing records">
+            <thead className="text-left text-[11px] uppercase tracking-wide text-ink-faint">
+              <tr>
+                <th className="py-1">Form</th>
+                <th>Period</th>
+                <th>Due</th>
+                <th>Filed</th>
+                <th>SRN</th>
+                <th>Source</th>
+                <th />
+              </tr>
+            </thead>
+            <tbody className="divide-y divide-line">
+              {(filings.length ? filings : calendarRecords).map((r, i) => (
+                <tr key={`${r.form}-${r.period}-${i}`}>
+                  <td className="py-1">
+                    {r.form} <span className="text-xs text-ink-faint">§{r.section}</span>
+                  </td>
+                  <td>{r.period || '—'}</td>
+                  <td>{r.dueDate ? formatDate(r.dueDate) : '—'}</td>
+                  <td>{r.filedOn ? formatDate(r.filedOn) : 'Not filed'}</td>
+                  <td className="font-mono text-xs">{r.srn || '—'}</td>
+                  <td className="text-xs">{FILING_SOURCE[r.source] ?? r.source}</td>
+                  <td>
+                    {filings.length > 0 && (
+                      <button
+                        type="button"
+                        aria-label={`Remove ${r.form} ${r.period ?? ''}`}
+                        className="text-ink-faint hover:text-danger-600"
+                        onClick={() => setFilings(filings.filter((_, j) => j !== i))}
+                      >
+                        <Trash2 className="h-3.5 w-3.5" />
+                      </button>
+                    )}
+                  </td>
+                </tr>
+              ))}
+              <tr>
+                <td className="py-1 pr-1">
+                  <Select
+                    aria-label="Form"
+                    value={filing.form}
+                    onChange={(e) =>
+                      setFiling({
+                        ...filing,
+                        form: e.target.value,
+                        section: e.target.value === 'AOC-4' ? '137' : '92',
+                      })
+                    }
+                  >
+                    <option value="AOC-4">AOC-4 (§137)</option>
+                    <option value="MGT-7">MGT-7 (§92)</option>
+                    <option value="MGT-7A">MGT-7A (§92)</option>
+                  </Select>
                 </td>
-                <td>{r.period || '—'}</td>
-                <td>{r.dueDate ? formatDate(r.dueDate) : '—'}</td>
-                <td>{r.filedOn ? formatDate(r.filedOn) : 'Not filed'}</td>
-                <td className="font-mono text-xs">{r.srn || '—'}</td>
-                <td className="text-xs">{FILING_SOURCE[r.source] ?? r.source}</td>
+                <td className="pr-1">
+                  <Input
+                    aria-label="Period"
+                    placeholder="2023-24"
+                    value={filing.period ?? ''}
+                    onChange={(e) => setFiling({ ...filing, period: e.target.value })}
+                  />
+                </td>
+                <td className="pr-1">
+                  <Input
+                    type="date"
+                    aria-label="Due date"
+                    value={filing.dueDate ?? ''}
+                    onChange={(e) => setFiling({ ...filing, dueDate: e.target.value })}
+                  />
+                </td>
+                <td className="pr-1">
+                  <Input
+                    type="date"
+                    aria-label="Filed on"
+                    value={filing.filedOn ?? ''}
+                    onChange={(e) => setFiling({ ...filing, filedOn: e.target.value })}
+                  />
+                </td>
+                <td className="pr-1">
+                  <Input
+                    aria-label="SRN"
+                    value={filing.srn ?? ''}
+                    onChange={(e) => setFiling({ ...filing, srn: e.target.value })}
+                  />
+                </td>
+                <td className="pr-1">
+                  <Select
+                    aria-label="Filing source"
+                    value={filing.source}
+                    onChange={(e) =>
+                      setFiling({
+                        ...filing,
+                        source: e.target.value as IcfrFilingRecordInput['source'],
+                      })
+                    }
+                  >
+                    <option value="manual">Manual entry</option>
+                    <option value="mca">MCA record</option>
+                  </Select>
+                </td>
                 <td>
-                  {filings.length > 0 && (
-                    <button
-                      type="button"
-                      aria-label={`Remove ${r.form} ${r.period ?? ''}`}
-                      className="text-ink-faint hover:text-danger-600"
-                      onClick={() => setFilings(filings.filter((_, j) => j !== i))}
-                    >
-                      <Trash2 className="h-3.5 w-3.5" />
-                    </button>
-                  )}
+                  <Button
+                    type="button"
+                    size="sm"
+                    variant="secondary"
+                    aria-label="Add filing"
+                    disabled={!filing.dueDate}
+                    onClick={() => {
+                      setFilings([
+                        ...filings,
+                        {
+                          form: filing.form,
+                          section: filing.section,
+                          source: filing.source,
+                          period: blank(filing.period),
+                          dueDate: blank(filing.dueDate),
+                          filedOn: blank(filing.filedOn),
+                          srn: blank(filing.srn),
+                        },
+                      ]);
+                      setFiling(BLANK_FILING);
+                    }}
+                  >
+                    <Plus className="h-3.5 w-3.5" />
+                  </Button>
                 </td>
               </tr>
-            ))}
-            <tr>
-              <td className="py-1 pr-1">
-                <Select
-                  aria-label="Form"
-                  value={filing.form}
-                  onChange={(e) =>
-                    setFiling({
-                      ...filing,
-                      form: e.target.value,
-                      section: e.target.value === 'AOC-4' ? '137' : '92',
-                    })
-                  }
-                >
-                  <option value="AOC-4">AOC-4 (§137)</option>
-                  <option value="MGT-7">MGT-7 (§92)</option>
-                  <option value="MGT-7A">MGT-7A (§92)</option>
-                </Select>
-              </td>
-              <td className="pr-1">
-                <Input
-                  aria-label="Period"
-                  placeholder="2023-24"
-                  value={filing.period ?? ''}
-                  onChange={(e) => setFiling({ ...filing, period: e.target.value })}
-                />
-              </td>
-              <td className="pr-1">
-                <Input
-                  type="date"
-                  aria-label="Due date"
-                  value={filing.dueDate ?? ''}
-                  onChange={(e) => setFiling({ ...filing, dueDate: e.target.value })}
-                />
-              </td>
-              <td className="pr-1">
-                <Input
-                  type="date"
-                  aria-label="Filed on"
-                  value={filing.filedOn ?? ''}
-                  onChange={(e) => setFiling({ ...filing, filedOn: e.target.value })}
-                />
-              </td>
-              <td className="pr-1">
-                <Input
-                  aria-label="SRN"
-                  value={filing.srn ?? ''}
-                  onChange={(e) => setFiling({ ...filing, srn: e.target.value })}
-                />
-              </td>
-              <td className="pr-1">
-                <Select
-                  aria-label="Filing source"
-                  value={filing.source}
-                  onChange={(e) =>
-                    setFiling({
-                      ...filing,
-                      source: e.target.value as IcfrFilingRecordInput['source'],
-                    })
-                  }
-                >
-                  <option value="manual">Manual entry</option>
-                  <option value="mca">MCA record</option>
-                </Select>
-              </td>
-              <td>
-                <Button
-                  type="button"
-                  size="sm"
-                  variant="secondary"
-                  aria-label="Add filing"
-                  disabled={!filing.dueDate}
-                  onClick={() => {
-                    setFilings([
-                      ...filings,
-                      {
-                        form: filing.form,
-                        section: filing.section,
-                        source: filing.source,
-                        period: blank(filing.period),
-                        dueDate: blank(filing.dueDate),
-                        filedOn: blank(filing.filedOn),
-                        srn: blank(filing.srn),
-                      },
-                    ]);
-                    setFiling(BLANK_FILING);
-                  }}
-                >
-                  <Plus className="h-3.5 w-3.5" />
-                </Button>
-              </td>
-            </tr>
-          </tbody>
-        </table>
+            </tbody>
+          </table>
+        </TableCards>
         <div className="grid gap-3 sm:grid-cols-2">
           <Field
             label="Documented answer when no filing record exists"
@@ -1369,7 +1380,7 @@ function Section({
         <ExpandToggle open={open} />
         <span className="text-sm font-semibold text-ink">{title}</span>
       </button>
-      {open && <div className="mt-3 space-y-3 pl-7">{children}</div>}
+      {open && <div className="mt-3 space-y-3 pl-7 max-md:pl-0">{children}</div>}
     </Card>
   );
 }

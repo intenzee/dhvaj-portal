@@ -159,7 +159,7 @@ export function Section({
         <span className="text-sm font-semibold text-ink">{title}</span>
         {badge}
       </button>
-      {open && <div className="mt-3 space-y-3 pl-7">{children}</div>}
+      {open && <div className="mt-3 space-y-3 pl-7 max-md:pl-0">{children}</div>}
     </Card>
   );
 }

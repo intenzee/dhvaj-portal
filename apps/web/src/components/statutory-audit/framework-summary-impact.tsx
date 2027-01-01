@@ -7,6 +7,7 @@ import type { FrameworkImpactView } from '@hsdg/contracts';
 import { apiFetch, ApiError } from '@/lib/api';
 import { formatDate } from '@/lib/format';
 import { useToast } from '@/lib/toast';
+import { TableCards } from '@/components/phone';
 import { Badge, Button, Card } from '@/components/ui';
 import { Field, Textarea } from '@/components/form';
 import { PanelHeading } from './framework-summary-shared';
@@ -73,7 +74,7 @@ export function FrameworkSummaryImpact({
           reopened sections appear here.
         </p>
       ) : (
-        <div className="overflow-x-auto">
+        <TableCards>
           <table className="w-full text-xs">
             <thead className="text-left text-ink-faint">
               <tr>
@@ -111,7 +112,7 @@ export function FrameworkSummaryImpact({
               ))}
             </tbody>
           </table>
-        </div>
+        </TableCards>
       )}
 
       {a.confirmedAt ? (

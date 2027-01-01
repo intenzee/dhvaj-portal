@@ -54,6 +54,7 @@ import {
 import { apiFetch, ApiError } from '@/lib/api';
 import { useToast } from '@/lib/toast';
 import type { TeamMember } from '@/lib/types';
+import { TableCards } from '@/components/phone';
 import { Badge, Button, Card, Spinner } from '@/components/ui';
 import { Field, Input, Select, Textarea } from '@/components/form';
 import { Modal } from '@/components/modal';
@@ -391,7 +392,7 @@ function AreasTab({
         )}
       </div>
 
-      <div className="overflow-x-auto rounded border border-line">
+      <TableCards className="rounded border border-line max-md:border-0 max-md:bg-transparent">
         <table className="w-full text-sm">
           <thead className="bg-surface-raised text-left text-xs text-ink-muted">
             <tr>
@@ -426,7 +427,7 @@ function AreasTab({
             )}
           </tbody>
         </table>
-      </div>
+      </TableCards>
 
       {removing && (
         <RemoveModal a={removing} s={s} onClose={() => setRemoveId(null)} post={post} pending={pending} />
@@ -1532,7 +1533,7 @@ function SignalsTab({
 
 function MatrixTable({ rows }: { rows: AuditAreaReviewSummary['matrix'] }): JSX.Element {
   return (
-    <div className="overflow-x-auto rounded border border-line">
+    <TableCards className="rounded border border-line max-md:border-0 max-md:bg-transparent">
       <table className="w-full text-sm">
         <thead className="bg-surface-raised text-left text-xs text-ink-muted">
           <tr>
@@ -1565,7 +1566,7 @@ function MatrixTable({ rows }: { rows: AuditAreaReviewSummary['matrix'] }): JSX.
           ))}
         </tbody>
       </table>
-    </div>
+    </TableCards>
   );
 }
 

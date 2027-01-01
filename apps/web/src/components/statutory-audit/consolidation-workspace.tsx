@@ -1150,7 +1150,7 @@ function ConversionEditor({
   const readyToComplete = !!reviewer && !!cv.adjustedTbDocumentId;
 
   return (
-    <div className="mt-2 space-y-3 pl-7 text-sm">
+    <div className="mt-2 space-y-3 pl-7 text-sm max-md:pl-0">
       <div className="space-y-2">
         <p className="text-xs font-semibold uppercase tracking-wide text-ink-faint">
           GAAP / policy differences
@@ -1382,7 +1382,7 @@ function Section({
         <ExpandToggle open={open} />
         <span className="text-sm font-semibold text-ink">{title}</span>
       </button>
-      {open && <div className="mt-3 space-y-3 pl-7">{children}</div>}
+      {open && <div className="mt-3 space-y-3 pl-7 max-md:pl-0">{children}</div>}
     </Card>
   );
 }

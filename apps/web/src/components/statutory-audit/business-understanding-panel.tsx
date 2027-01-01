@@ -65,6 +65,7 @@ import {
 import { apiFetch, ApiError } from '@/lib/api';
 import { useToast } from '@/lib/toast';
 import type { TeamMember } from '@/lib/types';
+import { TableCards } from '@/components/phone';
 import { Badge, Button, Card, Spinner } from '@/components/ui';
 import { Field, Input, Select, Textarea } from '@/components/form';
 import { CompletionChecklist } from './planning-strategy-sections';
@@ -809,7 +810,7 @@ function FieldInput({
         onChange(rows.map((row, i) => (i === r ? row.map((cell, j) => (j === c ? v : cell)) : row)));
       return (
         <Field label={label} hint={field.hint}>
-          <div className="overflow-x-auto">
+          <TableCards>
             <table className="w-full text-xs">
               <thead>
                 <tr>
@@ -840,7 +841,7 @@ function FieldInput({
                 ))}
               </tbody>
             </table>
-          </div>
+          </TableCards>
           {!disabled && (
             <Button variant="ghost" onClick={() => onChange([...rows, cols.map(() => '')])}>
               <Plus className="mr-1 h-3.5 w-3.5" />
@@ -1147,7 +1148,7 @@ function DatasetSection({
         </p>
       ) : (
         <Card className="p-3">
-          <div className="overflow-x-auto">
+          <TableCards>
             <table className="w-full text-sm">
               <thead>
                 <tr className="text-left text-xs text-ink-muted">
@@ -1214,7 +1215,7 @@ function DatasetSection({
                 ))}
               </tbody>
             </table>
-          </div>
+          </TableCards>
           {editable && overridden.size > 0 && (
             <div className="mt-3 space-y-1 rounded-md bg-warning-50 p-2 text-xs text-warning-700">
               <p className="flex items-center gap-1.5">
@@ -1326,7 +1327,7 @@ function AnalyticsSection({
         {a.movements.length === 0 ? (
           <p className="text-sm text-ink-muted">No figures entered yet.</p>
         ) : (
-          <div className="overflow-x-auto">
+          <TableCards>
             <table className="w-full text-sm">
               <thead>
                 <tr className="text-left text-xs text-ink-muted">
@@ -1351,7 +1352,7 @@ function AnalyticsSection({
                 ))}
               </tbody>
             </table>
-          </div>
+          </TableCards>
         )}
       </Card>
       <Card className="p-3">
@@ -1398,7 +1399,7 @@ function AnalyticsSection({
           {showRules ? <ChevronDown className="h-4 w-4" /> : <ChevronRight className="h-4 w-4" />}
         </button>
         {showRules && (
-          <div className="mt-2 overflow-x-auto">
+          <TableCards className="mt-2">
             <table className="w-full text-xs">
               <thead>
                 <tr className="text-left text-ink-muted">
@@ -1427,7 +1428,7 @@ function AnalyticsSection({
                 ))}
               </tbody>
             </table>
-          </div>
+          </TableCards>
         )}
       </Card>
     </div>

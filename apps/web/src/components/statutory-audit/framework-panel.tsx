@@ -296,7 +296,7 @@ function FrameworkAreaCard({
         <Badge tone={STATE_TONE[assessment.state]}>{STATE_LABEL[assessment.state]}</Badge>
       </button>
       {assessment.fix && (
-        <p className="mt-1.5 pl-9 text-xs text-warning-700">
+        <p className="mt-1.5 pl-9 text-xs text-warning-700 max-md:pl-0">
           {assessment.systemBasis ?? 'Information missing on the client master.'}{' '}
           <FixLink fix={assessment.fix} missing />
         </p>

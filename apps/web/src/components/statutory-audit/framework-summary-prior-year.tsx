@@ -1,5 +1,6 @@
 'use client';
 
+import { TableCards } from '@/components/phone';
 import { Card } from '@/components/ui';
 import { PanelHeading, SourceLink } from './framework-summary-shared';
 import type { FrameworkSummaryPanelProps } from './framework-summary-types';
@@ -30,7 +31,7 @@ export function FrameworkSummaryPriorYear({ summary }: FrameworkSummaryPanelProp
           No meaningful change from the prior-year framework.
         </p>
       ) : (
-        <div className="overflow-x-auto">
+        <TableCards>
           <table className="w-full text-sm">
             <thead className="text-left text-xs text-ink-faint">
               <tr>
@@ -53,7 +54,7 @@ export function FrameworkSummaryPriorYear({ summary }: FrameworkSummaryPanelProp
               ))}
             </tbody>
           </table>
-        </div>
+        </TableCards>
       )}
     </Card>
   );

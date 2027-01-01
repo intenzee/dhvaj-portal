@@ -22,6 +22,7 @@ import {
 import { apiFetch, ApiError } from '@/lib/api';
 import { formatDate } from '@/lib/format';
 import { useToast } from '@/lib/toast';
+import { TableCards } from '@/components/phone';
 import { Badge, Button, Card } from '@/components/ui';
 import { Field, Input, Select, Textarea } from '@/components/form';
 import { ExpandToggle } from '@/components/inline-panel';
@@ -325,45 +326,47 @@ export function CaroWorkspace({
           Direct exemptions run first; once one is established the private-company limits are not
           tested (facts and rules stay traceable).
         </p>
-        <table className="w-full text-sm" aria-label="Direct exemption tests">
-          <thead className="text-left text-[11px] uppercase tracking-wide text-ink-faint">
-            <tr>
-              <th className="py-1">Test</th>
-              <th>Question</th>
-              <th>System</th>
-              <th>Basis</th>
-            </tr>
-          </thead>
-          <tbody className="divide-y divide-line align-top">
-            {(d?.directTests ?? []).map((t) => (
-              <tr key={t.code}>
-                <td className="py-1.5 font-mono text-xs">{t.code}</td>
-                <td className="pr-2">{t.question}</td>
-                <td>
-                  <Badge tone={ANSWER[t.answer].tone}>{ANSWER[t.answer].label}</Badge>
-                  {t.decisive && <span className="ml-1 text-xs text-success-700">decides</span>}
-                </td>
-                <td className="space-y-1 text-xs text-ink-muted">
-                  <p>{t.basis}</p>
-                  <FrameworkReferences
-                    contextKey={CARO_REFERENCE_CONTEXT}
-                    anchors={anchorsFor(t.provisionCodes)}
-                    effectiveOn={effectiveOn}
-                  />
-                  {t.key === 'small_company' && (
-                    <button
-                      type="button"
-                      className="text-primary-600 underline"
-                      onClick={() => goTo('02.1')}
-                    >
-                      Open 02.1 Small Company Assessment
-                    </button>
-                  )}
-                </td>
+        <TableCards>
+          <table className="w-full text-sm" aria-label="Direct exemption tests">
+            <thead className="text-left text-[11px] uppercase tracking-wide text-ink-faint">
+              <tr>
+                <th className="py-1">Test</th>
+                <th>Question</th>
+                <th>System</th>
+                <th>Basis</th>
               </tr>
-            ))}
-          </tbody>
-        </table>
+            </thead>
+            <tbody className="divide-y divide-line align-top">
+              {(d?.directTests ?? []).map((t) => (
+                <tr key={t.code}>
+                  <td className="py-1.5 font-mono text-xs">{t.code}</td>
+                  <td className="pr-2">{t.question}</td>
+                  <td>
+                    <Badge tone={ANSWER[t.answer].tone}>{ANSWER[t.answer].label}</Badge>
+                    {t.decisive && <span className="ml-1 text-xs text-success-700">decides</span>}
+                  </td>
+                  <td className="space-y-1 text-xs text-ink-muted">
+                    <p>{t.basis}</p>
+                    <FrameworkReferences
+                      contextKey={CARO_REFERENCE_CONTEXT}
+                      anchors={anchorsFor(t.provisionCodes)}
+                      effectiveOn={effectiveOn}
+                    />
+                    {t.key === 'small_company' && (
+                      <button
+                        type="button"
+                        className="text-primary-600 underline"
+                        onClick={() => goTo('02.1')}
+                      >
+                        Open 02.1 Small Company Assessment
+                      </button>
+                    )}
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </TableCards>
 
         <div className="space-y-2">
           <p className="text-sm font-medium text-ink">
@@ -378,41 +381,43 @@ export function CaroWorkspace({
             </p>
           ) : (
             <>
-              <table className="w-full text-sm" aria-label="Private company cumulative test">
-                <thead className="text-left text-[11px] uppercase tracking-wide text-ink-faint">
-                  <tr>
-                    <th className="py-1">Condition</th>
-                    <th>Current CARO 2020 test</th>
-                    <th>Actual</th>
-                    <th>Limit</th>
-                    <th>System output</th>
-                  </tr>
-                </thead>
-                <tbody className="divide-y divide-line align-top">
-                  {pt.conditions.map((c) => (
-                    <tr key={c.key}>
-                      <td className="py-1.5">
-                        {c.label}
-                        <span className="block font-mono text-[11px] text-ink-faint">
-                          {c.ruleCode} v{c.ruleVersion}
-                        </span>
-                      </td>
-                      <td className="pr-2 text-xs text-ink-muted">
-                        {c.requirement}
-                        {c.calculation && <span className="block">{c.calculation}</span>}
-                        {c.pendingReason && (
-                          <span className="block text-warning-700">{c.pendingReason}</span>
-                        )}
-                      </td>
-                      <td>{c.actualDisplay ?? '—'}</td>
-                      <td>{c.limitDisplay ?? '—'}</td>
-                      <td>
-                        <Badge tone={CONDITION[c.result].tone}>{CONDITION[c.result].label}</Badge>
-                      </td>
+              <TableCards>
+                <table className="w-full text-sm" aria-label="Private company cumulative test">
+                  <thead className="text-left text-[11px] uppercase tracking-wide text-ink-faint">
+                    <tr>
+                      <th className="py-1">Condition</th>
+                      <th>Current CARO 2020 test</th>
+                      <th>Actual</th>
+                      <th>Limit</th>
+                      <th>System output</th>
                     </tr>
-                  ))}
-                </tbody>
-              </table>
+                  </thead>
+                  <tbody className="divide-y divide-line align-top">
+                    {pt.conditions.map((c) => (
+                      <tr key={c.key}>
+                        <td className="py-1.5">
+                          {c.label}
+                          <span className="block font-mono text-[11px] text-ink-faint">
+                            {c.ruleCode} v{c.ruleVersion}
+                          </span>
+                        </td>
+                        <td className="pr-2 text-xs text-ink-muted">
+                          {c.requirement}
+                          {c.calculation && <span className="block">{c.calculation}</span>}
+                          {c.pendingReason && (
+                            <span className="block text-warning-700">{c.pendingReason}</span>
+                          )}
+                        </td>
+                        <td>{c.actualDisplay ?? '—'}</td>
+                        <td>{c.limitDisplay ?? '—'}</td>
+                        <td>
+                          <Badge tone={CONDITION[c.result].tone}>{CONDITION[c.result].label}</Badge>
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </TableCards>
               <p className="text-sm">
                 Private Company CARO Exemption ={' '}
                 <span className="font-semibold">
@@ -444,32 +449,34 @@ export function CaroWorkspace({
             {d?.conclusion.directExemption ? ' (direct exemption)' : ''}.
           </p>
         ) : (
-          <table className="w-full text-sm">
-            <thead className="text-left text-[11px] uppercase tracking-wide text-ink-faint">
-              <tr>
-                <th className="py-1">Rule ID</th>
-                <th>Condition / threshold used</th>
-                <th>Measurement basis</th>
-                <th>Effective</th>
-                <th>Guidance</th>
-              </tr>
-            </thead>
-            <tbody className="divide-y divide-line align-top">
-              {pt!.conditions.map((c) => (
-                <tr key={c.key}>
-                  <td className="py-1 font-mono text-xs">
-                    {c.ruleCode} v{c.ruleVersion}
-                  </td>
-                  <td>{c.requirement}</td>
-                  <td className="text-xs">{c.measurementBasis?.replace(/_/g, ' ') ?? '—'}</td>
-                  <td className="text-xs">
-                    {c.ruleEffectiveFrom ? `from ${formatDate(c.ruleEffectiveFrom)}` : '—'}
-                  </td>
-                  <td className="text-xs text-ink-muted">{c.guidanceReference ?? '—'}</td>
+          <TableCards>
+            <table className="w-full text-sm">
+              <thead className="text-left text-[11px] uppercase tracking-wide text-ink-faint">
+                <tr>
+                  <th className="py-1">Rule ID</th>
+                  <th>Condition / threshold used</th>
+                  <th>Measurement basis</th>
+                  <th>Effective</th>
+                  <th>Guidance</th>
                 </tr>
-              ))}
-            </tbody>
-          </table>
+              </thead>
+              <tbody className="divide-y divide-line align-top">
+                {pt!.conditions.map((c) => (
+                  <tr key={c.key}>
+                    <td className="py-1 font-mono text-xs">
+                      {c.ruleCode} v{c.ruleVersion}
+                    </td>
+                    <td>{c.requirement}</td>
+                    <td className="text-xs">{c.measurementBasis?.replace(/_/g, ' ') ?? '—'}</td>
+                    <td className="text-xs">
+                      {c.ruleEffectiveFrom ? `from ${formatDate(c.ruleEffectiveFrom)}` : '—'}
+                    </td>
+                    <td className="text-xs text-ink-muted">{c.guidanceReference ?? '—'}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </TableCards>
         )}
         <p className="text-xs text-ink-faint">
           Limits come from the versioned Rules Library for the audit period — none is hard-coded; a
@@ -767,93 +774,95 @@ function MeasurementForm({
             onChange={setPeak}
           />
         </div>
-        <table className="w-full text-sm" aria-label="Borrowing balance schedule">
-          <thead className="text-left text-[11px] uppercase tracking-wide text-ink-faint">
-            <tr>
-              <th className="py-1">As on</th>
-              <th>Lender</th>
-              <th>Type</th>
-              <th>Outstanding</th>
-              <th />
-            </tr>
-          </thead>
-          <tbody className="divide-y divide-line">
-            {schedule.map((p, i) => (
-              <tr key={`${p.asOn}-${p.lender}-${i}`}>
-                <td className="py-1">{formatDate(p.asOn)}</td>
-                <td>{p.lender}</td>
-                <td>{p.lenderType === 'bank' ? 'Bank' : 'Financial institution'}</td>
-                <td>{rupees(p.amount)}</td>
-                <td>
-                  <button
-                    type="button"
-                    aria-label={`Remove ${p.lender} ${p.asOn}`}
-                    className="text-ink-faint hover:text-danger-600"
-                    onClick={() => setSchedule(schedule.filter((_, j) => j !== i))}
+        <TableCards>
+          <table className="w-full text-sm" aria-label="Borrowing balance schedule">
+            <thead className="text-left text-[11px] uppercase tracking-wide text-ink-faint">
+              <tr>
+                <th className="py-1">As on</th>
+                <th>Lender</th>
+                <th>Type</th>
+                <th>Outstanding</th>
+                <th />
+              </tr>
+            </thead>
+            <tbody className="divide-y divide-line">
+              {schedule.map((p, i) => (
+                <tr key={`${p.asOn}-${p.lender}-${i}`}>
+                  <td className="py-1">{formatDate(p.asOn)}</td>
+                  <td>{p.lender}</td>
+                  <td>{p.lenderType === 'bank' ? 'Bank' : 'Financial institution'}</td>
+                  <td>{rupees(p.amount)}</td>
+                  <td>
+                    <button
+                      type="button"
+                      aria-label={`Remove ${p.lender} ${p.asOn}`}
+                      className="text-ink-faint hover:text-danger-600"
+                      onClick={() => setSchedule(schedule.filter((_, j) => j !== i))}
+                    >
+                      <Trash2 className="h-3.5 w-3.5" />
+                    </button>
+                  </td>
+                </tr>
+              ))}
+              <tr>
+                <td className="py-1 pr-1">
+                  <Input
+                    type="date"
+                    aria-label="As on"
+                    value={row.asOn}
+                    onChange={(e) => setRow({ ...row, asOn: e.target.value })}
+                  />
+                </td>
+                <td className="pr-1">
+                  <Input
+                    aria-label="Lender"
+                    value={row.lender}
+                    onChange={(e) => setRow({ ...row, lender: e.target.value })}
+                  />
+                </td>
+                <td className="pr-1">
+                  <Select
+                    aria-label="Lender type"
+                    value={row.lenderType}
+                    onChange={(e) =>
+                      setRow({
+                        ...row,
+                        lenderType: e.target.value as CaroBorrowingPoint['lenderType'],
+                      })
+                    }
                   >
-                    <Trash2 className="h-3.5 w-3.5" />
-                  </button>
+                    <option value="bank">Bank</option>
+                    <option value="financial_institution">Financial institution</option>
+                  </Select>
+                </td>
+                <td className="pr-1">
+                  <Input
+                    type="number"
+                    min={0}
+                    aria-label="Outstanding (₹)"
+                    value={row.amount ? String(row.amount) : ''}
+                    onChange={(e) => setRow({ ...row, amount: Number(e.target.value) || 0 })}
+                  />
+                </td>
+                <td>
+                  <Button
+                    type="button"
+                    size="sm"
+                    variant="secondary"
+                    aria-label="Add balance"
+                    disabled={!row.asOn || !row.lender.trim()}
+                    onClick={() => {
+                      setSchedule([...schedule, { ...row, lender: row.lender.trim() }]);
+                      setRow({ asOn: '', lender: '', lenderType: row.lenderType, amount: 0 });
+                    }}
+                  >
+                    <Plus className="h-3.5 w-3.5" />
+                  </Button>
                 </td>
               </tr>
-            ))}
-            <tr>
-              <td className="py-1 pr-1">
-                <Input
-                  type="date"
-                  aria-label="As on"
-                  value={row.asOn}
-                  onChange={(e) => setRow({ ...row, asOn: e.target.value })}
-                />
-              </td>
-              <td className="pr-1">
-                <Input
-                  aria-label="Lender"
-                  value={row.lender}
-                  onChange={(e) => setRow({ ...row, lender: e.target.value })}
-                />
-              </td>
-              <td className="pr-1">
-                <Select
-                  aria-label="Lender type"
-                  value={row.lenderType}
-                  onChange={(e) =>
-                    setRow({
-                      ...row,
-                      lenderType: e.target.value as CaroBorrowingPoint['lenderType'],
-                    })
-                  }
-                >
-                  <option value="bank">Bank</option>
-                  <option value="financial_institution">Financial institution</option>
-                </Select>
-              </td>
-              <td className="pr-1">
-                <Input
-                  type="number"
-                  min={0}
-                  aria-label="Outstanding (₹)"
-                  value={row.amount ? String(row.amount) : ''}
-                  onChange={(e) => setRow({ ...row, amount: Number(e.target.value) || 0 })}
-                />
-              </td>
-              <td>
-                <Button
-                  type="button"
-                  size="sm"
-                  variant="secondary"
-                  aria-label="Add balance"
-                  disabled={!row.asOn || !row.lender.trim()}
-                  onClick={() => {
-                    setSchedule([...schedule, { ...row, lender: row.lender.trim() }]);
-                    setRow({ asOn: '', lender: '', lenderType: row.lenderType, amount: 0 });
-                  }}
-                >
-                  <Plus className="h-3.5 w-3.5" />
-                </Button>
-              </td>
-            </tr>
-          </tbody>
-        </table>
+            </tbody>
+          </table>
+        </TableCards>
         <p className="text-xs text-ink-faint">
           Balances on the same date are added across banks and financial institutions; the peak
           aggregate is tested (fluctuating facilities included).
@@ -1151,7 +1160,7 @@ function Section({
         <ExpandToggle open={open} />
         <span className="text-sm font-semibold text-ink">{title}</span>
       </button>
-      {open && <div className="mt-3 space-y-3 pl-7">{children}</div>}
+      {open && <div className="mt-3 space-y-3 pl-7 max-md:pl-0">{children}</div>}
     </Card>
   );
 }
