@@ -82,8 +82,9 @@ describe('Quick tasks (e2e)', () => {
   it('lists the people a task can go to, for anyone on staff', async () => {
     const people = (await http().get('/api/v1/quick-tasks/people').set(bearer(sy)).expect(200))
       .body as QuickTaskPerson[];
-    senior = people.find((x) => x.name && x.role === 'senior')!;
-    expect(senior).toBeTruthy();
+    // Senior Y by code: other suites leave seniors of their own behind.
+    senior = people.find((x) => x.code === 'EMP006')!;
+    expect(senior).toMatchObject({ name: expect.stringMatching(/./), role: 'senior' });
     expect(people.map((x) => x.role)).toEqual(expect.arrayContaining(['partner', 'manager']));
   });
 

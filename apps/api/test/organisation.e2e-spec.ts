@@ -21,9 +21,40 @@ describe('Organisation & People (e2e)', () => {
   const codes = (items: Array<{ employeeCode: string }>): string[] =>
     items.map((e) => e.employeeCode).sort();
 
+  /** The codes of everyone this person can list, from every page. */
+  const everyCode = async (email: string): Promise<string[]> => {
+    const headers = bearer(await token(email));
+    const seen: string[] = [];
+    for (;;) {
+      const res = await request(app.getHttpServer())
+        .get('/api/v1/employees')
+        .query({ limit: 100, offset: seen.length })
+        .set(headers)
+        .expect(200);
+      seen.push(...codes(res.body.items));
+      if (res.body.items.length === 0 || seen.length >= res.body.total) return seen;
+    }
+  };
+
+  /** A new hire in SOUTH, on no engagement: nobody in NORTH shares work with them. */
+  let southHire: { id: string; employeeCode: string };
+
   beforeAll(async () => {
     await seedIdentityFixtures();
     app = await createTestApp();
+    southHire = (
+      await request(app.getHttpServer())
+        .post('/api/v1/employees')
+        .set(bearer(await token('admin@dhvaj.in')))
+        .send({
+          employeeCode: `EMPS${Date.now().toString().slice(-6)}`,
+          fullName: 'South Hire',
+          gradeSlug: 'senior',
+          officeCode: 'SOUTH',
+          dateOfJoining: '2024-03-01',
+        })
+        .expect(201)
+    ).body;
   });
 
   afterAll(async () => {
@@ -52,16 +83,15 @@ describe('Organisation & People (e2e)', () => {
       expect(res.body.total).toBeGreaterThanOrEqual(8); // total ignores the limit
     });
 
-    // A Partner also sees whoever shares an engagement with them, so these two
-    // hold only while no suite leaves Partner A and Partner B on one team.
+    // A Partner also sees whoever shares an engagement with them, and other
+    // suites put Partner B on Partner A's teams. So these two look for a new
+    // South hire, who is on no engagement.
     it('scopes a Partner to their office', async () => {
-      const res = await request(app.getHttpServer())
-        .get('/api/v1/employees?limit=100')
-        .set(bearer(await token('partner.a@dhvaj.in')))
-        .expect(200);
-      const c = codes(res.body.items);
+      const all = await everyCode('mp@dhvaj.in');
+      expect(all).toEqual(expect.arrayContaining(['EMP001', southHire.employeeCode]));
+      const c = await everyCode('partner.a@dhvaj.in');
       expect(c).toContain('EMP001'); // North
-      expect(c).not.toContain('EMP004'); // South
+      expect(c).not.toContain(southHire.employeeCode);
     });
 
     it('lists partners', async () => {
@@ -83,14 +113,13 @@ describe('Organisation & People (e2e)', () => {
     });
 
     it('returns 404 for a cross-office employee by id (scope not leaked)', async () => {
-      const all = await request(app.getHttpServer())
-        .get('/api/v1/employees?limit=100')
-        .set(bearer(await token('mp@dhvaj.in')));
-      const south = (all.body.items as Array<{ employeeCode: string; id: string }>).find(
-        (e) => e.employeeCode === 'EMP004',
-      )!;
+      // The person is there for the Managing Partner, who sees every office.
       await request(app.getHttpServer())
-        .get(`/api/v1/employees/${south.id}`)
+        .get(`/api/v1/employees/${southHire.id}`)
+        .set(bearer(await token('mp@dhvaj.in')))
+        .expect(200);
+      await request(app.getHttpServer())
+        .get(`/api/v1/employees/${southHire.id}`)
         .set(bearer(await token('partner.a@dhvaj.in')))
         .expect(404);
     });

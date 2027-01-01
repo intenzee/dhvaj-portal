@@ -1,3 +1,4 @@
+import type { Server } from 'node:http';
 import { VersioningType, type INestApplication } from '@nestjs/common';
 import type { NestExpressApplication } from '@nestjs/platform-express';
 import { Test } from '@nestjs/testing';
@@ -25,5 +26,8 @@ export async function createTestApp(): Promise<INestApplication> {
   // Listening once: supertest otherwise opens (and closes) a server per request,
   // which under load resets connections (read ECONNRESET / socket hang up).
   await app.listen(0, '127.0.0.1');
+  // A beforeAll that runs out of time leaves afterAll no app to close. The
+  // server must not then keep jest from exiting when the run is done.
+  (app.getHttpServer() as Server).unref();
   return app;
 }

@@ -742,10 +742,13 @@ describe('Client portal credentials (e2e)', () => {
     const named = async () =>
       (
         await su.query<{ legal_name: string }>(
-          `SELECT legal_name FROM hsdg.entities WHERE legal_name LIKE $1 ORDER BY legal_name`,
+          `SELECT legal_name FROM hsdg.entities WHERE legal_name LIKE $1`,
           [`${t} %`],
         )
-      ).rows.map((r) => r.legal_name.slice(t.length + 1));
+      ).rows
+        .map((r) => r.legal_name.slice(t.length + 1))
+        // Sorted here as the expected names are: databases differ on "Griid" and "GRIID".
+        .sort();
 
     await send('', [
       'aveer green',

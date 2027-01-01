@@ -19,6 +19,21 @@ describe('Audit file links (e2e)', () => {
   const bearer = (t: string) => ({ Authorization: `Bearer ${t}` });
   const stamp = () => `${Date.now()}-${Math.floor(Math.random() * 1e6)}`;
 
+  /** My Work's row for a task, from whichever page it is on: other suites leave many tasks. */
+  const myTask = async (id: string): Promise<{ id: string; link: WorkItemRef } | undefined> => {
+    for (let offset = 0; ; offset += 100) {
+      const { items } = (
+        await http()
+          .get('/api/v1/work/tasks')
+          .query({ limit: 100, offset })
+          .set(bearer(pa))
+          .expect(200)
+      ).body as { items: Array<{ id: string; link: WorkItemRef }> };
+      const found = items.find((t) => t.id === id);
+      if (found || items.length === 0) return found;
+    }
+  };
+
   beforeAll(async () => {
     await seedIdentityFixtures();
     app = await createTestApp();
@@ -101,9 +116,7 @@ describe('Audit file links (e2e)', () => {
     expect(item?.link.auditAreaId).toBe(areaId);
     expect(workItemHref(item!.link)).toBe(expected);
 
-    const mine = (await http().get('/api/v1/work/tasks?limit=100').set(bearer(pa)).expect(200))
-      .body as { items: Array<{ id: string; link: WorkItemRef }> };
-    expect(workItemHref(mine.items.find((t) => t.id === task.id)!.link)).toBe(expected);
+    expect(workItemHref((await myTask(task.id))!.link)).toBe(expected);
 
     // Cleared, the task opens the audit file at the top again.
     const cleared = (
@@ -114,9 +127,7 @@ describe('Audit file links (e2e)', () => {
         .expect(200)
     ).body as { auditAreaId: string | null };
     expect(cleared.auditAreaId).toBeNull();
-    const again = (await http().get('/api/v1/work/tasks?limit=100').set(bearer(pa)).expect(200))
-      .body as { items: Array<{ id: string; link: WorkItemRef }> };
-    expect(workItemHref(again.items.find((t) => t.id === task.id)!.link)).toBe(
+    expect(workItemHref((await myTask(task.id))!.link)).toBe(
       `/engagements/${engId}?tab=audit_file&task=${task.id}`,
     );
   });

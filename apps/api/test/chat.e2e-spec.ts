@@ -122,12 +122,18 @@ describe('Chat (e2e)', () => {
   it('lists the people you can message, never yourself', async () => {
     const people = (await http().get('/api/v1/chat/people').set(bearer(pa)).expect(200))
       .body as ChatPerson[];
-    senior = people.find((p) => p.role === 'senior')!;
-    expect(senior).toMatchObject({ name: expect.any(String), online: expect.any(Boolean) });
+    // Senior Y and Partner A by code: other suites leave people of their own behind.
+    senior = people.find((p) => p.code === 'EMP006')!;
+    expect(senior).toMatchObject({
+      name: expect.any(String),
+      role: 'senior',
+      online: expect.any(Boolean),
+    });
     const fromY = (await http().get('/api/v1/chat/people').set(bearer(sy)).expect(200))
       .body as ChatPerson[];
-    partner = fromY.find((p) => p.role === 'partner' && people.every((q) => q.id !== p.id))!;
-    expect(partner).toBeTruthy();
+    partner = fromY.find((p) => p.code === 'EMP003')!;
+    expect(partner?.role).toBe('partner');
+    expect(people.map((p) => p.id)).not.toContain(partner.id);
     expect(fromY.map((p) => p.id)).not.toContain(senior.id);
   });
 

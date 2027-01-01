@@ -29,6 +29,7 @@ describe('Tax audit milestones and board (e2e)', () => {
   let auditId: string;
   let instanceId: string;
   const FY = '2026-27';
+  let reportsBefore: number;
   const emp: Record<'a' | 'mx' | 'sy', string> = { a: '', mx: '', sy: '' };
   const http = () => request(app.getHttpServer());
   const base = () => `/api/v1/engagements/${eng}/tax-audits/${auditId}/milestones`;
@@ -75,6 +76,12 @@ describe('Tax audit milestones and board (e2e)', () => {
     emp.a = by.EMP003!;
     emp.mx = by.EMP005!;
     emp.sy = by.EMP006!;
+
+    // Other suites may have left reports Partner A signs this year.
+    const before = (
+      await http().get(`/api/v1/tax-audits/board?financialYear=${FY}`).set(mp).expect(200)
+    ).body as TaxAuditBoard;
+    reportsBefore = before.partners.find((p) => p.employeeId === emp.a)!.reports;
 
     const acme = await http().get('/api/v1/entities?search=Acme&limit=10').set(mp).expect(200);
     const client = await freshClient(acme.body.items[0].id as string);
@@ -261,7 +268,7 @@ describe('Tax audit milestones and board (e2e)', () => {
     });
     expect(row!.missed[0]).toMatchObject({ key: 'applicability', ownerName: 'Manager X' });
     expect(b.partners.find((p) => p.employeeId === emp.a)?.summary).toBe(
-      `Partner A: 0 of ${b.limit} for FY ${FY}`,
+      `Partner A: ${reportsBefore} of ${b.limit} for FY ${FY}`,
     );
     await http().get(`/api/v1/tax-audits/board?financialYear=${FY}`).set(pa).expect(200);
     const refused = await http()

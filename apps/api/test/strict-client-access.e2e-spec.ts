@@ -94,13 +94,23 @@ describe('Strict client access (e2e)', () => {
     return res.body.id as string;
   }
 
-  async function clientIdsSeen(who: Person, query = ''): Promise<string[]> {
-    const res = await http()
-      .get(`/api/v1/entities?limit=100&search=E2E${query}`)
-      .set(await as(who))
-      .expect(200);
-    return (res.body.items as { id: string }[]).map((r) => r.id);
+  /** Every page: other suites leave more than a page of clients and engagements behind. */
+  async function idsSeen(who: Person, path: string): Promise<string[]> {
+    const headers = await as(who);
+    const ids: string[] = [];
+    for (;;) {
+      const res = await http()
+        .get(path)
+        .query({ limit: 100, offset: ids.length })
+        .set(headers)
+        .expect(200);
+      const page = (res.body.items as { id: string }[]).map((r) => r.id);
+      ids.push(...page);
+      if (page.length === 0 || ids.length >= (res.body.total as number)) return ids;
+    }
   }
+  const clientIdsSeen = (who: Person, query = '') =>
+    idsSeen(who, `/api/v1/entities?search=E2E${query}`);
   const clientSeen = async (who: Person, id: string) =>
     (
       await http()
@@ -113,13 +123,7 @@ describe('Strict client access (e2e)', () => {
         .get(`/api/v1/engagements/${id}`)
         .set(await as(who))
     ).status === 200;
-  async function engagementIdsSeen(who: Person): Promise<string[]> {
-    const res = await http()
-      .get('/api/v1/engagements?limit=100')
-      .set(await as(who))
-      .expect(200);
-    return (res.body.items as { id: string }[]).map((r) => r.id);
-  }
+  const engagementIdsSeen = (who: Person) => idsSeen(who, '/api/v1/engagements');
 
   beforeAll(async () => {
     await seedIdentityFixtures();

@@ -90,7 +90,9 @@ describe('Live events (e2e)', () => {
     ]);
     const people = (await http().get('/api/v1/quick-tasks/people').set(bearer(pa)).expect(200))
       .body as QuickTaskPerson[];
-    senior = people.find((x) => x.role === 'senior')!;
+    // Senior Y by code: other suites leave seniors of their own behind.
+    senior = people.find((x) => x.code === 'EMP006')!;
+    expect(senior?.role).toBe('senior');
   });
 
   afterAll(async () => {
