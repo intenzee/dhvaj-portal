@@ -683,7 +683,7 @@ function UnitCard({
           <Input disabled={dis} value={f.finSource} onChange={(e) => set('finSource', e.target.value)} />
         </UnitField>
       </div>
-      {u.finPrompt && <p className="text-xs text-warn-700">{u.finPrompt}</p>}
+      {u.finPrompt && <p className="text-xs text-warning-700">{u.finPrompt}</p>}
       <div className="grid grid-cols-2 gap-2">
         <UnitField label="Employees">
           <Input disabled={dis} type="number" min={0} value={f.employees} onChange={(e) => set('employees', e.target.value)} />
@@ -890,7 +890,7 @@ function DecisionRow({
       </div>
       <div className="sm:col-span-5">
         <Options options={d.options} labels={DECISION_STATUS_LABEL} value={d.status} disabled={!canEdit || pending} onChange={(v) => send({ status: v })} />
-        {d.prompt && <div className="mt-1 text-warn-700">{d.prompt}</div>}
+        {d.prompt && <div className="mt-1 text-warning-700">{d.prompt}</div>}
       </div>
       {rollForward && (
         <Select className="sm:col-span-2" disabled={!canEdit || pending} value={d.rollForward ?? ''} onChange={(e) => send({ rollForward: e.target.value || null })}>
@@ -1459,7 +1459,7 @@ function MapTab({
       <Note>{MAP_DESTINATION_NOTE}</Note>
       <Card className="flex flex-wrap items-center justify-between gap-2 p-3 text-xs">
         {s.areaLink.available ? (
-          <span className={s.areaLink.unconverted ? 'text-warn-700' : 'text-ink-muted'}>
+          <span className={s.areaLink.unconverted ? 'text-warning-700' : 'text-ink-muted'}>
             {s.areaLink.unconverted
               ? `${s.areaLink.unconverted} included map area(s) not yet carried into 03.5 — link each to a 03.5 area or convert it into a custom area (03.5 VAL-11).`
               : 'Every included map area is carried into 03.5 Audit Areas & Assertions.'}
@@ -1592,7 +1592,7 @@ function MapRow({
               {m.linkedArea.origin === 'scope_map' && <span className="text-ink-faint"> (converted from this map area)</span>}
             </span>
           ) : (
-            <span className="text-warn-700">Not carried into 03.5 yet</span>
+            <span className="text-warning-700">Not carried into 03.5 yet</span>
           )}
           {canEdit && (
             <>
@@ -1622,7 +1622,7 @@ function MapRow({
           )}
         </div>
       )}
-      {m.specificMateriality.length > 0 && <p className="text-xs text-warn-700">Specific materiality: {m.specificMateriality.join('; ')}</p>}
+      {m.specificMateriality.length > 0 && <p className="text-xs text-warning-700">Specific materiality: {m.specificMateriality.join('; ')}</p>}
       <div className="grid gap-2 sm:grid-cols-2">
         <div className="space-y-1">
           <div className="text-[11px] text-ink-muted">Controls strategy</div>

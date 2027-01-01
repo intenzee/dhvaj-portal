@@ -136,6 +136,7 @@ describe('FilingDesk', () => {
         can: { ...NONE, file: true },
       }),
     );
+    const refreshed = jest.spyOn(QueryClient.prototype, 'invalidateQueries');
     render(wrap(<FilingDesk engagementId="g1" auditId="a1" />));
     expect(
       await screen.findByText(/This lodges the year’s tax audit report filing/),
@@ -151,6 +152,11 @@ describe('FilingDesk', () => {
         version: 4,
       }),
     );
+    // The year's filing on the Annual card below turns filed without a reload.
+    await waitFor(() =>
+      expect(refreshed).toHaveBeenCalledWith({ queryKey: ['filing', 'tree', 'g1'] }),
+    );
+    refreshed.mockRestore();
   });
 
   it('lists the year’s reports and starts a revision with a reason', async () => {

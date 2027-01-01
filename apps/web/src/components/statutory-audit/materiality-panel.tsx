@@ -1505,7 +1505,7 @@ function SpecificTab({
               <span className={p.present ? 'text-ink' : 'text-ink-muted'}>{p.label}</span>{' '}
               <span className="text-ink-faint">[{p.source}]</span>
               {p.present ? (
-                <span className="text-warn-700"> — {p.detail}</span>
+                <span className="text-warning-700"> — {p.detail}</span>
               ) : p.present === null ? (
                 <span className="text-ink-faint"> — consider</span>
               ) : null}

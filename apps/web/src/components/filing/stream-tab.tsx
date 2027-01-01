@@ -381,6 +381,7 @@ export function StreamTab({
           <Button
             size="sm"
             variant="ghost"
+            className="max-md:px-1"
             aria-expanded={priorOpen}
             onClick={() => setPriorOpen((o) => !o)}
           >
@@ -388,7 +389,7 @@ export function StreamTab({
           </Button>
         )}
         <Select
-          className="w-auto"
+          className="w-auto max-md:pr-3"
           aria-label="Financial year"
           value={fy ?? ''}
           onChange={(e) => url.set({ fy: e.target.value, m: null, p: null })}

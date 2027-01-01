@@ -345,7 +345,10 @@ function TaskAlertCard({
           ) : (
             <MessageSquareText className="h-5 w-5 shrink-0" aria-hidden />
           )}
-          <h2 id="task-alert-heading" className="min-w-0 flex-1 truncate text-sm font-semibold">
+          <h2
+            id="task-alert-heading"
+            className="min-w-0 flex-1 truncate text-sm font-semibold max-md:whitespace-normal max-md:break-words"
+          >
             {heading}
           </h2>
           <span className="text-xs text-white/80">{quickTime(alert.at)}</span>
@@ -425,7 +428,7 @@ function TaskAlertCard({
               </div>
             )}
 
-            <div className="flex flex-wrap items-center gap-2 border-t border-line bg-surface-raised px-5 py-3 max-md:px-3 max-md:[&>button]:flex-1">
+            <div className="flex flex-wrap items-center gap-2 border-t border-line bg-surface-raised px-5 py-3 max-md:px-3 max-md:[&>button]:flex-1 max-md:[&>button]:whitespace-nowrap">
               <Button
                 variant="ghost"
                 size="sm"

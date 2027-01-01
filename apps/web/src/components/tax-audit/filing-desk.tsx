@@ -17,6 +17,10 @@ import { Badge, Button, Spinner } from '@/components/ui';
 import { Field, Input, Textarea } from '@/components/form';
 import { TAX_AUDITS_KEY } from './keys';
 
+/** On a phone a file box keeps to its card, with a button big enough to tap. */
+const FILE_BOX =
+  'max-md:block max-md:w-full max-md:min-w-0 max-md:file:mr-3 max-md:file:rounded-md max-md:file:border-0 max-md:file:bg-primary-50 max-md:file:px-3 max-md:file:py-2.5 max-md:file:font-medium max-md:file:text-primary-700';
+
 type Act = { path: string; body: Record<string, unknown>; message: string };
 
 const fileBody = async (f: File | null): Promise<Record<string, string>> =>
@@ -76,6 +80,8 @@ export function FilingDesk({
     onSuccess: (next, { message }) => {
       if (next.auditId === auditId) qc.setQueryData(key, next);
       void qc.invalidateQueries({ queryKey: TAX_AUDITS_KEY });
+      // Filing lodges the year's filing, shown on the Annual card below.
+      void qc.invalidateQueries({ queryKey: ['filing', 'tree', engagementId] });
       toast(message);
     },
     onError: (err: unknown) =>
@@ -114,7 +120,7 @@ export function FilingDesk({
   );
   const rejectedBefore =
     f.clientRejectedOn && !['client_accepted', 'filed'].includes(f.stage) ? (
-      <p className="text-xs text-warn-700">
+      <p className="text-xs text-warning-700">
         The client rejected the report on {formatDate(f.clientRejectedOn)}:{' '}
         {f.clientRejectionReason}
       </p>
@@ -179,9 +185,10 @@ export function FilingDesk({
                   onChange={(e) => setUdin(e.target.value)}
                 />
               </Field>
-              <Field label="Signed report">
+              <Field label="Signed report" className="max-md:w-full">
                 <input
                   type="file"
+                  className={FILE_BOX}
                   accept="application/pdf"
                   aria-label="Signed report"
                   onChange={(e) => setReport(e.target.files?.[0] ?? null)}
@@ -295,9 +302,10 @@ export function FilingDesk({
               <Input value={ackNo} maxLength={60} onChange={(e) => setAckNo(e.target.value)} />
             </Field>
             {dateBox('Filed on')}
-            <Field label="Acknowledgement">
+            <Field label="Acknowledgement" className="max-md:w-full">
               <input
                 type="file"
+                className={FILE_BOX}
                 aria-label="Acknowledgement"
                 onChange={(e) => setAck(e.target.files?.[0] ?? null)}
               />

@@ -211,7 +211,7 @@ function TodayScreen(): JSX.Element {
                                 item.isOverdue
                                   ? 'font-medium text-danger-600'
                                   : item.group === TODAY_GROUP.dueToday
-                                    ? 'font-medium text-warn-700'
+                                    ? 'font-medium text-warning-700'
                                     : 'text-ink',
                               )}
                             >

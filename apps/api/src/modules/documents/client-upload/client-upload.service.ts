@@ -33,6 +33,8 @@ export interface ClientUploadLinkInfo {
   engagementCode: string | null;
   expiresAt: string | null;
   uploadsRemaining: number | null;
+  /** The largest file the portal takes, so the page can say so before sending. */
+  maxFileBytes: number | null;
 }
 
 function sha256Hex(value: string): string {
@@ -167,6 +169,7 @@ export class ClientUploadService {
         engagementCode: null,
         expiresAt: null,
         uploadsRemaining: null,
+        maxFileBytes: null,
       };
     }
     return {
@@ -177,6 +180,7 @@ export class ClientUploadService {
       engagementCode: row.engagement_code,
       expiresAt: row.expires_at ? row.expires_at.toISOString() : null,
       uploadsRemaining: row.uploads_remaining,
+      maxFileBytes: this.config.get('DOCUMENT_MAX_BYTES'),
     };
   }
 

@@ -205,10 +205,10 @@ export function TaxAuditTab({ engagementId }: { engagementId: string }): JSX.Ele
                       {dueText(a)}
                     </td>
                     <td className="whitespace-nowrap py-2 pr-3">
-                      {a.clientRejectedOn
-                        ? `Rejected ${formatDate(a.clientRejectedOn)}`
-                        : a.clientAcceptedOn
-                          ? `Accepted ${formatDate(a.clientAcceptedOn)}`
+                      {a.clientAcceptedOn
+                        ? `Accepted ${formatDate(a.clientAcceptedOn)}`
+                        : a.clientRejectedOn
+                          ? `Rejected ${formatDate(a.clientRejectedOn)}`
                           : '—'}
                     </td>
                     <td className="py-2 pr-3 font-mono text-xs">{a.udin ?? '—'}</td>

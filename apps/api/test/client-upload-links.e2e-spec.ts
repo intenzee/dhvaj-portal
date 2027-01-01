@@ -95,6 +95,7 @@ describe('Client upload links (e2e)', () => {
       requestedInfo: 'Sales register for April',
       entityName: expect.stringContaining('Uploaders Pvt Ltd'),
       uploadsRemaining: 20,
+      maxFileBytes: Number(process.env.DOCUMENT_MAX_BYTES),
     });
 
     await http()

@@ -27,7 +27,9 @@ export function decodeUpload(contentBase64: string, maxBytes: number): DecodedUp
     throw new BadRequestException('Document content is not valid base64.');
   }
   if (buffer.length > maxBytes) {
-    throw new PayloadTooLargeException(`Document exceeds the maximum size of ${maxBytes} bytes.`);
+    throw new PayloadTooLargeException(
+      `This file is larger than the ${Math.floor((maxBytes / 1048576) * 10) / 10} MB limit.`,
+    );
   }
 
   const checksumSha256 = createHash('sha256').update(buffer).digest('hex');

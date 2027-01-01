@@ -88,6 +88,19 @@ describe('TaxAuditTab', () => {
     expect(screen.getByText('Ack 987654321')).toBeInTheDocument();
   });
 
+  it('shows the client’s acceptance over an earlier rejection', async () => {
+    apiFetch.mockResolvedValue([
+      row({
+        stage: 'client_accepted',
+        clientRejectedOn: '2026-10-10',
+        clientAcceptedOn: '2026-10-15',
+      }),
+    ]);
+    render(wrap(<TaxAuditTab engagementId="g1" />));
+    expect(await screen.findByText('Accepted 15 Oct 2026')).toBeInTheDocument();
+    expect(screen.queryByText('Rejected 10 Oct 2026')).toBeNull();
+  });
+
   it('says when there is no audit yet', async () => {
     apiFetch.mockResolvedValue([]);
     render(wrap(<TaxAuditTab engagementId="g1" />));

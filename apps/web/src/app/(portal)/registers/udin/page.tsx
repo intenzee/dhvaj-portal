@@ -20,6 +20,7 @@ import { can } from '@/lib/principal';
 import { useFeatureFlags } from '@/lib/feature-flags';
 import { useUrlState } from '@/lib/url-state';
 import { downloadFile } from '@/lib/api';
+import { formatDate } from '@/lib/format';
 import {
   fetchUdinPending,
   fetchUdins,
@@ -335,9 +336,9 @@ function RegisterTable({
                   </td>
                   <td className="px-3 py-2">{e.entityName}</td>
                   <td className="px-3 py-2">{e.signingPartnerName ?? '—'}</td>
-                  <td className="px-3 py-2 tabular-nums">{e.signedOn}</td>
+                  <td className="px-3 py-2 tabular-nums">{formatDate(e.signedOn)}</td>
                   <td className="px-3 py-2 tabular-nums">
-                    {e.generatedOn}
+                    {formatDate(e.generatedOn)}
                     {e.late && (
                       <Badge tone="warn" className="ml-2">
                         Late
@@ -525,7 +526,7 @@ function PendingTable({
                     <span className="ml-1 text-xs text-ink-faint">{p.engagementCode}</span>
                   </td>
                   <td className="px-3 py-2">{p.signingPartnerName ?? '—'}</td>
-                  <td className="px-3 py-2 tabular-nums">{p.signedOn}</td>
+                  <td className="px-3 py-2 tabular-nums">{formatDate(p.signedOn)}</td>
                   <td className="px-3 py-2">
                     <Badge tone={p.overdue ? 'danger' : p.daysLeft <= 7 ? 'warn' : 'neutral'}>
                       {windowText(p.daysLeft)}

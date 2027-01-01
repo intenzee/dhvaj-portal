@@ -66,8 +66,10 @@ export function TaxAuditBoardPanel({ today }: { today: string }): JSX.Element {
                 ['completed', 'Completed'],
               ] as const
             ).map(([k, label]) => (
-              <div key={k} className="rounded border border-line bg-surface px-3 py-2">
-                <dt className="text-xs uppercase tracking-wide text-ink-faint">{label}</dt>
+              <div key={k} className="rounded border border-line bg-surface px-3 py-2 max-md:px-2">
+                <dt className="text-xs uppercase tracking-wide text-ink-faint max-md:tracking-normal">
+                  {label}
+                </dt>
                 <dd className="text-2xl font-semibold text-ink">{b.counts[k]}</dd>
               </div>
             ))}
