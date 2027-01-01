@@ -20,6 +20,9 @@ import {
 import { CHAT_TICK, type ChatAttachment } from '@hsdg/contracts';
 import { downloadFile, fetchBlob } from '@/lib/api';
 import { cn } from '@/lib/cn';
+import { useIsPhone } from '@/lib/use-is-phone';
+import { Modal } from '@/components/modal';
+import { PdfView } from '@/components/pdf-view';
 import { CHAT_KEYS, bubbleTime, formatBytes, formatDuration, type ShownMessage } from './chat-api';
 import { splitLinks } from './chat-links';
 
@@ -238,11 +241,19 @@ function Document({ m }: { m: ShownMessage }): JSX.Element {
   const [busy, setBusy] = useState(false);
   const ready = !m.pending && !m.failed;
   const isPdf = a.contentType === 'application/pdf';
+  const phone = useIsPhone();
+  const [pdfUrl, setPdfUrl] = useState<string | null>(null);
+  useEffect(() => (pdfUrl ? () => URL.revokeObjectURL(pdfUrl) : undefined), [pdfUrl]);
   const open = async (): Promise<void> => {
     setBusy(true);
     try {
       const { blob } = await fetchBlob(`/chat/messages/${m.id}/file`);
       const u = URL.createObjectURL(new Blob([blob], { type: 'application/pdf' }));
+      // A phone blocks a window opened after a wait, so the PDF opens here instead.
+      if (phone) {
+        setPdfUrl(u);
+        return;
+      }
       window.open(u, '_blank', 'noopener');
       setTimeout(() => URL.revokeObjectURL(u), 60_000);
     } finally {
@@ -282,6 +293,11 @@ function Document({ m }: { m: ShownMessage }): JSX.Element {
         >
           <Download className="h-4 w-4" />
         </button>
+      )}
+      {pdfUrl && (
+        <Modal open onClose={() => setPdfUrl(null)} title={a.fileName} size="workspace">
+          <PdfView title={a.fileName} url={pdfUrl} className="h-[70dvh] w-full" />
+        </Modal>
       )}
     </div>
   );
