@@ -20,6 +20,7 @@ import { formatDate, formatMoney } from '@/lib/format';
 import { errorText, monthLabel, monthOf, useIsPayApprover, usePayAction } from '@/lib/payroll';
 import { taxYearLabel, taxYearNow } from '@/lib/payroll-tax';
 import { useToast } from '@/lib/toast';
+import { TableCards, ScrollTabs } from '@/components/phone';
 import { Badge, Button, Card, CardBody, EmptyState, PageHeader, Spinner } from '@/components/ui';
 import { Field, Input, Select } from '@/components/form';
 import { ExpandToggle } from '@/components/inline-panel';
@@ -69,25 +70,27 @@ export default function TaxDeclarationsPage(): JSX.Element {
             ))}
           </Select>
         </Field>
-        <div className="flex gap-1" role="tablist">
-          {(
-            [
-              ['declarations', 'Declarations'],
-              ['form138', 'Form 138'],
-              ['bonus', 'Bonus'],
-            ] as const
-          ).map(([key, label]) => (
-            <Button
-              key={key}
-              role="tab"
-              aria-selected={tab === key}
-              variant={tab === key ? 'subtle' : 'ghost'}
-              onClick={() => setTab(key)}
-            >
-              {label}
-            </Button>
-          ))}
-        </div>
+        <ScrollTabs>
+          <div className="flex gap-1" role="tablist">
+            {(
+              [
+                ['declarations', 'Declarations'],
+                ['form138', 'Form 138'],
+                ['bonus', 'Bonus'],
+              ] as const
+            ).map(([key, label]) => (
+              <Button
+                key={key}
+                role="tab"
+                aria-selected={tab === key}
+                variant={tab === key ? 'subtle' : 'ghost'}
+                onClick={() => setTab(key)}
+              >
+                {label}
+              </Button>
+            ))}
+          </div>
+        </ScrollTabs>
       </div>
       {tab === 'declarations' && <Declarations year={year} prepares={prepares} />}
       {tab === 'form138' && <Form138 year={year} prepares={prepares} />}
@@ -120,67 +123,69 @@ function Declarations({ year, prepares }: { year: number; prepares: boolean }): 
             onChange={(e) => setQ(e.target.value)}
           />
         </div>
-        <table className="w-full text-sm">
-          <thead className="border-b border-line text-left text-xs text-ink-muted">
-            <tr>
-              <th className="w-8 px-3 py-2" />
-              <th className="py-2 font-medium">Name</th>
-              <th className="px-3 py-2 font-medium">Regime</th>
-              <th className="px-3 py-2 font-medium">Proofs</th>
-              <th className="px-3 py-2 text-right font-medium">Tax for the year</th>
-              <th className="px-3 py-2 text-right font-medium">TDS so far</th>
-            </tr>
-          </thead>
-          <tbody className="divide-y divide-line">
-            {rows.map((r) => {
-              const isOpen = open === r.employeeId;
-              return (
-                <Fragment key={r.employeeId}>
-                  <tr
-                    className="cursor-pointer hover:bg-surface-raised"
-                    onClick={() => setOpen(isOpen ? null : r.employeeId)}
-                  >
-                    <td className="px-3 py-2">
-                      <ExpandToggle open={isOpen} />
-                    </td>
-                    <td className="py-2">
-                      <span className="font-medium text-ink">{r.fullName}</span>{' '}
-                      <span className="text-xs text-ink-faint">{r.employeeCode}</span>
-                    </td>
-                    <td className="space-x-1 px-3 py-2">
-                      <span className="capitalize">{r.regime}</span>
-                      {!r.declared && <Badge tone="warn">Not declared</Badge>}
-                      {r.lockedAt && <Badge tone="neutral">Locked</Badge>}
-                    </td>
-                    <td className="space-x-1 px-3 py-2">
-                      {r.proofsPending > 0 && <Badge tone="warn">{r.proofsPending} to check</Badge>}
-                      {r.proofsAccepted > 0 && (
-                        <Badge tone="success">{r.proofsAccepted} accepted</Badge>
-                      )}
-                    </td>
-                    <td className="px-3 py-2 text-right tabular-nums">
-                      {formatMoney(r.projectedTax)}
-                    </td>
-                    <td className="px-3 py-2 text-right tabular-nums">
-                      {formatMoney(r.tdsToDate)}
-                    </td>
-                  </tr>
-                  {isOpen && (
-                    <tr>
-                      <td colSpan={6} className="bg-surface-sunken/40 px-5 py-4">
-                        <DeclarationDetail
-                          year={year}
-                          employeeId={r.employeeId}
-                          prepares={prepares}
-                        />
+        <TableCards className="max-md:p-3">
+          <table className="w-full text-sm">
+            <thead className="border-b border-line text-left text-xs text-ink-muted">
+              <tr>
+                <th className="w-8 px-3 py-2" />
+                <th className="py-2 font-medium">Name</th>
+                <th className="px-3 py-2 font-medium">Regime</th>
+                <th className="px-3 py-2 font-medium">Proofs</th>
+                <th className="px-3 py-2 text-right font-medium">Tax for the year</th>
+                <th className="px-3 py-2 text-right font-medium">TDS so far</th>
+              </tr>
+            </thead>
+            <tbody className="divide-y divide-line">
+              {rows.map((r) => {
+                const isOpen = open === r.employeeId;
+                return (
+                  <Fragment key={r.employeeId}>
+                    <tr
+                      className="cursor-pointer hover:bg-surface-raised"
+                      onClick={() => setOpen(isOpen ? null : r.employeeId)}
+                    >
+                      <td className="px-3 py-2">
+                        <ExpandToggle open={isOpen} />
+                      </td>
+                      <td className="py-2">
+                        <span className="font-medium text-ink">{r.fullName}</span>{' '}
+                        <span className="text-xs text-ink-faint">{r.employeeCode}</span>
+                      </td>
+                      <td className="space-x-1 px-3 py-2">
+                        <span className="capitalize">{r.regime}</span>
+                        {!r.declared && <Badge tone="warn">Not declared</Badge>}
+                        {r.lockedAt && <Badge tone="neutral">Locked</Badge>}
+                      </td>
+                      <td className="space-x-1 px-3 py-2">
+                        {r.proofsPending > 0 && <Badge tone="warn">{r.proofsPending} to check</Badge>}
+                        {r.proofsAccepted > 0 && (
+                          <Badge tone="success">{r.proofsAccepted} accepted</Badge>
+                        )}
+                      </td>
+                      <td className="px-3 py-2 text-right tabular-nums">
+                        {formatMoney(r.projectedTax)}
+                      </td>
+                      <td className="px-3 py-2 text-right tabular-nums">
+                        {formatMoney(r.tdsToDate)}
                       </td>
                     </tr>
-                  )}
-                </Fragment>
-              );
-            })}
-          </tbody>
-        </table>
+                    {isOpen && (
+                      <tr>
+                        <td colSpan={6} className="bg-surface-sunken/40 px-5 py-4">
+                          <DeclarationDetail
+                            year={year}
+                            employeeId={r.employeeId}
+                            prepares={prepares}
+                          />
+                        </td>
+                      </tr>
+                    )}
+                  </Fragment>
+                );
+              })}
+            </tbody>
+          </table>
+        </TableCards>
         {rows.length === 0 && (
           <div className="p-5">
             <EmptyState>No one on a salary this year.</EmptyState>
@@ -340,75 +345,79 @@ function Form138({ year, prepares }: { year: number; prepares: boolean }): JSX.E
             )}
             <div>
               <h3 className="mb-2 text-sm font-semibold text-ink">Challans</h3>
-              <table className="w-full text-sm">
-                <thead className="border-b border-line text-left text-xs text-ink-muted">
-                  <tr>
-                    <th className="py-2 font-medium">Month</th>
-                    <th className="px-3 py-2 text-right font-medium">TDS in the runs</th>
-                    <th className="px-3 py-2 text-right font-medium">Deposited</th>
-                    <th className="px-3 py-2 font-medium">Challan</th>
-                  </tr>
-                </thead>
-                <tbody className="divide-y divide-line">
-                  {q.data.challans.map((c) => (
-                    <tr key={c.month}>
-                      <td className="py-2">{monthLabel(c.month)}</td>
-                      <td className="px-3 py-2 text-right tabular-nums">
-                        {formatMoney(c.tdsInRuns)}
-                      </td>
-                      <td className="px-3 py-2 text-right tabular-nums">{formatMoney(c.amount)}</td>
-                      <td className="px-3 py-2">
-                        {c.challanNumber ? `${c.challanNumber} · ${formatDate(c.paidOn)}` : '—'}
-                      </td>
+              <TableCards>
+                <table className="w-full text-sm">
+                  <thead className="border-b border-line text-left text-xs text-ink-muted">
+                    <tr>
+                      <th className="py-2 font-medium">Month</th>
+                      <th className="px-3 py-2 text-right font-medium">TDS in the runs</th>
+                      <th className="px-3 py-2 text-right font-medium">Deposited</th>
+                      <th className="px-3 py-2 font-medium">Challan</th>
                     </tr>
-                  ))}
-                </tbody>
-              </table>
+                  </thead>
+                  <tbody className="divide-y divide-line">
+                    {q.data.challans.map((c) => (
+                      <tr key={c.month}>
+                        <td className="py-2">{monthLabel(c.month)}</td>
+                        <td className="px-3 py-2 text-right tabular-nums">
+                          {formatMoney(c.tdsInRuns)}
+                        </td>
+                        <td className="px-3 py-2 text-right tabular-nums">{formatMoney(c.amount)}</td>
+                        <td className="px-3 py-2">
+                          {c.challanNumber ? `${c.challanNumber} · ${formatDate(c.paidOn)}` : '—'}
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </TableCards>
             </div>
             <div>
               <h3 className="mb-2 text-sm font-semibold text-ink">Deductees</h3>
-              <table className="w-full text-sm">
-                <thead className="border-b border-line text-left text-xs text-ink-muted">
-                  <tr>
-                    <th className="py-2 font-medium">Name</th>
-                    <th className="px-3 py-2 font-medium">PAN</th>
-                    <th className="px-3 py-2 font-medium">Month</th>
-                    <th className="px-3 py-2 text-right font-medium">Paid</th>
-                    <th className="px-3 py-2 text-right font-medium">TDS</th>
-                  </tr>
-                </thead>
-                <tbody className="divide-y divide-line">
-                  {q.data.deductees.map((r) => (
-                    <tr key={`${r.employeeId}-${r.month}`}>
-                      <td className="py-2">
-                        {r.fullName}{' '}
-                        <span className="text-xs text-ink-faint">{r.employeeCode}</span>
-                      </td>
-                      <td className="px-3 py-2">
-                        {r.panMasked ?? <Badge tone="danger">No PAN</Badge>}
-                      </td>
-                      <td className="px-3 py-2">{monthLabel(r.month)}</td>
-                      <td className="px-3 py-2 text-right tabular-nums">
-                        {formatMoney(r.amountPaid)}
-                      </td>
-                      <td className="px-3 py-2 text-right tabular-nums">{formatMoney(r.tds)}</td>
+              <TableCards>
+                <table className="w-full text-sm">
+                  <thead className="border-b border-line text-left text-xs text-ink-muted">
+                    <tr>
+                      <th className="py-2 font-medium">Name</th>
+                      <th className="px-3 py-2 font-medium">PAN</th>
+                      <th className="px-3 py-2 font-medium">Month</th>
+                      <th className="px-3 py-2 text-right font-medium">Paid</th>
+                      <th className="px-3 py-2 text-right font-medium">TDS</th>
                     </tr>
-                  ))}
-                </tbody>
-                <tfoot className="border-t border-line font-medium">
-                  <tr>
-                    <td className="py-2" colSpan={3}>
-                      Total
-                    </td>
-                    <td className="px-3 py-2 text-right tabular-nums">
-                      {formatMoney(q.data.totals.amountPaid)}
-                    </td>
-                    <td className="px-3 py-2 text-right tabular-nums">
-                      {formatMoney(q.data.totals.tds)}
-                    </td>
-                  </tr>
-                </tfoot>
-              </table>
+                  </thead>
+                  <tbody className="divide-y divide-line">
+                    {q.data.deductees.map((r) => (
+                      <tr key={`${r.employeeId}-${r.month}`}>
+                        <td className="py-2">
+                          {r.fullName}{' '}
+                          <span className="text-xs text-ink-faint">{r.employeeCode}</span>
+                        </td>
+                        <td className="px-3 py-2">
+                          {r.panMasked ?? <Badge tone="danger">No PAN</Badge>}
+                        </td>
+                        <td className="px-3 py-2">{monthLabel(r.month)}</td>
+                        <td className="px-3 py-2 text-right tabular-nums">
+                          {formatMoney(r.amountPaid)}
+                        </td>
+                        <td className="px-3 py-2 text-right tabular-nums">{formatMoney(r.tds)}</td>
+                      </tr>
+                    ))}
+                  </tbody>
+                  <tfoot className="border-t border-line font-medium">
+                    <tr>
+                      <td className="py-2" colSpan={3}>
+                        Total
+                      </td>
+                      <td className="px-3 py-2 text-right tabular-nums">
+                        {formatMoney(q.data.totals.amountPaid)}
+                      </td>
+                      <td className="px-3 py-2 text-right tabular-nums">
+                        {formatMoney(q.data.totals.tds)}
+                      </td>
+                    </tr>
+                  </tfoot>
+                </table>
+              </TableCards>
             </div>
           </>
         )}
@@ -476,40 +485,42 @@ function Bonus({ year, prepares }: { year: number; prepares: boolean }): JSX.Ele
               Due by {formatDate(b.data.dueBy)}. Total {formatMoney(b.data.total)} at{' '}
               {b.data.ratePercent}%.
             </p>
-            <table className="w-full text-sm">
-              <thead className="border-b border-line text-left text-xs text-ink-muted">
-                <tr>
-                  <th className="py-2 font-medium">Name</th>
-                  <th className="px-3 py-2 font-medium">Eligible</th>
-                  <th className="px-3 py-2 text-right font-medium">Bonus wages</th>
-                  <th className="px-3 py-2 text-right font-medium">Bonus</th>
-                  <th className="px-3 py-2 font-medium">Paid with</th>
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-line">
-                {b.data.rows.map((r) => (
-                  <tr key={r.employeeId}>
-                    <td className="py-2">
-                      {r.fullName} <span className="text-xs text-ink-faint">{r.employeeCode}</span>
-                    </td>
-                    <td className="px-3 py-2">
-                      {r.eligible ? (
-                        <Badge tone="success">Yes</Badge>
-                      ) : (
-                        <span className="text-ink-muted">{r.reason}</span>
-                      )}
-                    </td>
-                    <td className="px-3 py-2 text-right tabular-nums">
-                      {formatMoney(r.bonusWages)}
-                    </td>
-                    <td className="px-3 py-2 text-right tabular-nums">{formatMoney(r.amount)}</td>
-                    <td className="px-3 py-2">
-                      {r.appliedMonth ? monthLabel(r.appliedMonth) : '—'}
-                    </td>
+            <TableCards>
+              <table className="w-full text-sm">
+                <thead className="border-b border-line text-left text-xs text-ink-muted">
+                  <tr>
+                    <th className="py-2 font-medium">Name</th>
+                    <th className="px-3 py-2 font-medium">Eligible</th>
+                    <th className="px-3 py-2 text-right font-medium">Bonus wages</th>
+                    <th className="px-3 py-2 text-right font-medium">Bonus</th>
+                    <th className="px-3 py-2 font-medium">Paid with</th>
                   </tr>
-                ))}
-              </tbody>
-            </table>
+                </thead>
+                <tbody className="divide-y divide-line">
+                  {b.data.rows.map((r) => (
+                    <tr key={r.employeeId}>
+                      <td className="py-2">
+                        {r.fullName} <span className="text-xs text-ink-faint">{r.employeeCode}</span>
+                      </td>
+                      <td className="px-3 py-2">
+                        {r.eligible ? (
+                          <Badge tone="success">Yes</Badge>
+                        ) : (
+                          <span className="text-ink-muted">{r.reason}</span>
+                        )}
+                      </td>
+                      <td className="px-3 py-2 text-right tabular-nums">
+                        {formatMoney(r.bonusWages)}
+                      </td>
+                      <td className="px-3 py-2 text-right tabular-nums">{formatMoney(r.amount)}</td>
+                      <td className="px-3 py-2">
+                        {r.appliedMonth ? monthLabel(r.appliedMonth) : '—'}
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </TableCards>
           </>
         )}
       </CardBody>

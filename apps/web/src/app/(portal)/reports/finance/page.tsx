@@ -6,6 +6,7 @@ import { FEATURE_FLAG } from '@hsdg/contracts';
 import { useAuth } from '@/lib/auth';
 import { useFeatureFlags } from '@/lib/feature-flags';
 import { cn } from '@/lib/cn';
+import { ScrollTabs } from '@/components/phone';
 import { EmptyState, PageHeader } from '@/components/ui';
 import { monthLabel } from '@/components/accounts/accounts';
 import { canReadFinance, currentMonth, shiftMonth } from '@/components/finance/finance';
@@ -76,25 +77,27 @@ export default function FinanceReportsPage(): JSX.Element {
           )
         }
       />
-      <div className="mb-4 flex gap-1 border-b border-line-strong" role="tablist">
-        {TABS.map((t) => (
-          <button
-            key={t.id}
-            type="button"
-            role="tab"
-            aria-selected={tab === t.id}
-            onClick={() => setTab(t.id)}
-            className={cn(
-              'border-b-2 px-3 py-2 text-sm font-medium transition',
-              tab === t.id
-                ? 'border-primary-600 text-primary-700'
-                : 'border-transparent text-ink-muted hover:text-ink',
-            )}
-          >
-            {t.label}
-          </button>
-        ))}
-      </div>
+      <ScrollTabs className="mb-4 border-b border-line-strong">
+        <div className="flex gap-1" role="tablist">
+          {TABS.map((t) => (
+            <button
+              key={t.id}
+              type="button"
+              role="tab"
+              aria-selected={tab === t.id}
+              onClick={() => setTab(t.id)}
+              className={cn(
+                'border-b-2 px-3 py-2 text-sm font-medium transition',
+                tab === t.id
+                  ? 'border-primary-600 text-primary-700'
+                  : 'border-transparent text-ink-muted hover:text-ink',
+              )}
+            >
+              {t.label}
+            </button>
+          ))}
+        </div>
+      </ScrollTabs>
       {tab === 'gst' && <GstRegisterTab month={month} />}
       {tab === 'books' && <BooksTab month={month} />}
       {tab === 'bank' && <BankMatchTab />}

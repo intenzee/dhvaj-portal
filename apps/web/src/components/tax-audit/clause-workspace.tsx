@@ -24,6 +24,7 @@ import { apiFetch, ApiError } from '@/lib/api';
 import { blobToBase64 } from '@/lib/file-kind';
 import { formatDate } from '@/lib/format';
 import { useToast } from '@/lib/toast';
+import { TableCards } from '@/components/phone';
 import { Badge, Button, Spinner } from '@/components/ui';
 import { Field, Input, Select, Textarea } from '@/components/form';
 import { TAX_AUDITS_KEY } from './keys';
@@ -207,7 +208,7 @@ export function ClauseWorkspace({
         <p className="text-xs text-ink-faint">
           Each package is a task: give it out from Assign work. It moves on as its clauses do.
         </p>
-        <div className="overflow-x-auto">
+        <TableCards>
           <table className="w-full">
             <thead className="text-left text-xs uppercase tracking-wide text-ink-faint">
               <tr>
@@ -223,7 +224,7 @@ export function ClauseWorkspace({
               ))}
             </tbody>
           </table>
-        </div>
+        </TableCards>
       </section>
 
       <section className="space-y-2">

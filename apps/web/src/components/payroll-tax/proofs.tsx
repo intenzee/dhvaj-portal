@@ -18,6 +18,7 @@ import {
   readFileBase64,
 } from '@/lib/payroll-tax';
 import { useToast } from '@/lib/toast';
+import { TableCards } from '@/components/phone';
 import { Badge, Button, EmptyState } from '@/components/ui';
 import { Field, Input, Select } from '@/components/form';
 
@@ -38,59 +39,61 @@ export function ProofList({
   const toast = useToast();
   if (proofs.length === 0) return <EmptyState>No proofs handed in yet.</EmptyState>;
   return (
-    <table className="w-full text-sm">
-      <thead className="border-b border-line text-left text-xs text-ink-muted">
-        <tr>
-          <th className="py-2 font-medium">Head</th>
-          <th className="px-3 py-2 text-right font-medium">Claimed</th>
-          <th className="px-3 py-2 text-right font-medium">Accepted</th>
-          <th className="px-3 py-2 font-medium">Status</th>
-          <th className="py-2" />
-        </tr>
-      </thead>
-      <tbody className="divide-y divide-line">
-        {proofs.map((p) => (
-          <tr key={p.id}>
-            <td className="py-2">
-              {PROOF_HEAD_LABEL[p.head]}
-              <div className="text-xs text-ink-faint">
-                {onDecide ? (
-                  <button
-                    type="button"
-                    className="underline"
-                    onClick={() =>
-                      void downloadFile(`/payroll/tax/proofs/${p.id}/file`, p.filename).catch((e) =>
-                        toast(errorText(e), 'error'),
-                      )
-                    }
-                  >
-                    {p.filename}
-                  </button>
-                ) : (
-                  p.filename
-                )}{' '}
-                · {formatDate(p.submittedAt)}
-              </div>
-            </td>
-            <td className="px-3 py-2 text-right tabular-nums">{formatMoney(p.amount)}</td>
-            <td className="px-3 py-2 text-right tabular-nums">
-              {p.acceptedAmount ? formatMoney(p.acceptedAmount) : '—'}
-            </td>
-            <td className="px-3 py-2">
-              <Badge tone={PROOF_STATUS_TONE[p.status]}>
-                {p.status === 'submitted' ? 'To check' : p.status}
-              </Badge>
-              {p.reason && <div className="text-xs text-ink-muted">{p.reason}</div>}
-            </td>
-            <td className="py-2 text-right">
-              {onDecide && p.status === 'submitted' && (
-                <Decide proof={p} onDecide={onDecide} busy={deciding} />
-              )}
-            </td>
+    <TableCards>
+      <table className="w-full text-sm">
+        <thead className="border-b border-line text-left text-xs text-ink-muted">
+          <tr>
+            <th className="py-2 font-medium">Head</th>
+            <th className="px-3 py-2 text-right font-medium">Claimed</th>
+            <th className="px-3 py-2 text-right font-medium">Accepted</th>
+            <th className="px-3 py-2 font-medium">Status</th>
+            <th className="py-2" />
           </tr>
-        ))}
-      </tbody>
-    </table>
+        </thead>
+        <tbody className="divide-y divide-line">
+          {proofs.map((p) => (
+            <tr key={p.id}>
+              <td className="py-2">
+                {PROOF_HEAD_LABEL[p.head]}
+                <div className="text-xs text-ink-faint">
+                  {onDecide ? (
+                    <button
+                      type="button"
+                      className="underline"
+                      onClick={() =>
+                        void downloadFile(`/payroll/tax/proofs/${p.id}/file`, p.filename).catch((e) =>
+                          toast(errorText(e), 'error'),
+                        )
+                      }
+                    >
+                      {p.filename}
+                    </button>
+                  ) : (
+                    p.filename
+                  )}{' '}
+                  · {formatDate(p.submittedAt)}
+                </div>
+              </td>
+              <td className="px-3 py-2 text-right tabular-nums">{formatMoney(p.amount)}</td>
+              <td className="px-3 py-2 text-right tabular-nums">
+                {p.acceptedAmount ? formatMoney(p.acceptedAmount) : '—'}
+              </td>
+              <td className="px-3 py-2">
+                <Badge tone={PROOF_STATUS_TONE[p.status]}>
+                  {p.status === 'submitted' ? 'To check' : p.status}
+                </Badge>
+                {p.reason && <div className="text-xs text-ink-muted">{p.reason}</div>}
+              </td>
+              <td className="py-2 text-right">
+                {onDecide && p.status === 'submitted' && (
+                  <Decide proof={p} onDecide={onDecide} busy={deciding} />
+                )}
+              </td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </TableCards>
   );
 }
 

@@ -17,6 +17,7 @@ import { humanize, formatDate } from '@/lib/format';
 import { useAuth } from '@/lib/auth';
 import { can } from '@/lib/principal';
 import { useToast } from '@/lib/toast';
+import { TableCards } from '@/components/phone';
 import { Card, EmptyState, Badge, Button } from '@/components/ui';
 import { Modal } from '@/components/modal';
 import { EditComponentModal } from '@/components/actions/edit-component-modal';
@@ -186,83 +187,85 @@ export function ComponentsSection({
           </div>
         )}
         {items.length > 0 && (
-          <table className="w-full text-sm">
-            <thead>
-              <tr className="border-b border-line bg-surface-raised/70 text-left text-[11px] uppercase tracking-wide text-ink-faint">
-                <th className="px-4 py-2.5 font-semibold">Component</th>
-                <th className="px-4 py-2.5 font-semibold">Applicability</th>
-                <th className="px-4 py-2.5 font-semibold">Frequency</th>
-                <th className="px-4 py-2.5 font-semibold">Owner</th>
-                <th className="px-4 py-2.5 font-semibold">Status</th>
-                <th className="px-4 py-2.5" />
-              </tr>
-            </thead>
-            <tbody>
-              {items.map((c) => {
-                const removed = c.status === 'cancelled' || c.status === 'superseded';
-                return (
-                  <tr key={c.id} className="border-b border-line last:border-0">
-                    <td className="px-4 py-2.5 text-ink">{c.componentName}</td>
-                    <td className="px-4 py-2.5">
-                      <Badge tone={CATEGORY_TONE[c.applicabilityStatus] ?? 'neutral'}>
-                        {humanize(c.applicabilityStatus)}
-                      </Badge>
-                    </td>
-                    <td className="px-4 py-2.5 text-ink-muted">{humanize(c.frequency)}</td>
-                    <td className="px-4 py-2.5 text-ink-muted">{c.ownerName ?? '—'}</td>
-                    <td className="px-4 py-2.5">
-                      <Badge tone={STATUS_TONE[c.status] ?? 'neutral'}>{humanize(c.status)}</Badge>
-                    </td>
-                    <td className="px-4 py-2.5 text-right">
-                        {!removed && (
-                          <div className="flex items-center justify-end gap-1">
-                            <button
-                              onClick={() => setChecklistFor(c)}
-                              className="rounded p-0.5 text-ink-faint hover:bg-surface-sunken hover:text-ink"
-                              aria-label={`Checklist for ${c.componentName}`}
-                              title="Checklist"
-                            >
-                              <ListChecks className="h-3.5 w-3.5" />
-                            </button>
-                            {canManage && (
-                            <button
-                              onClick={() => setFreqChanging(c)}
-                              className="rounded p-0.5 text-ink-faint hover:bg-surface-sunken hover:text-ink"
-                              aria-label={`Change frequency of ${c.componentName}`}
-                              title="Change frequency"
-                            >
-                              <Repeat className="h-3.5 w-3.5" />
-                            </button>
-                            )}
-                            {canManage && (
-                            <button
-                              onClick={() => setEditing(c)}
-                              className="rounded p-0.5 text-ink-faint hover:bg-surface-sunken hover:text-ink"
-                              aria-label={`Configure ${c.componentName}`}
-                              title="Configure"
-                            >
-                              <Pencil className="h-3.5 w-3.5" />
-                            </button>
-                            )}
-                            {canManage && (
-                            <button
-                              onClick={() => remove.mutate(c.id)}
-                              disabled={remove.isPending}
-                              className="rounded p-0.5 text-ink-faint hover:bg-surface-sunken hover:text-danger-600"
-                              aria-label={`Remove ${c.componentName}`}
-                              title="Remove from scope"
-                            >
-                              <X className="h-3.5 w-3.5" />
-                            </button>
-                            )}
-                          </div>
-                        )}
+          <TableCards className="max-md:p-3">
+            <table className="w-full text-sm">
+              <thead>
+                <tr className="border-b border-line bg-surface-raised/70 text-left text-[11px] uppercase tracking-wide text-ink-faint">
+                  <th className="px-4 py-2.5 font-semibold">Component</th>
+                  <th className="px-4 py-2.5 font-semibold">Applicability</th>
+                  <th className="px-4 py-2.5 font-semibold">Frequency</th>
+                  <th className="px-4 py-2.5 font-semibold">Owner</th>
+                  <th className="px-4 py-2.5 font-semibold">Status</th>
+                  <th className="px-4 py-2.5" />
+                </tr>
+              </thead>
+              <tbody>
+                {items.map((c) => {
+                  const removed = c.status === 'cancelled' || c.status === 'superseded';
+                  return (
+                    <tr key={c.id} className="border-b border-line last:border-0">
+                      <td className="px-4 py-2.5 text-ink">{c.componentName}</td>
+                      <td className="px-4 py-2.5">
+                        <Badge tone={CATEGORY_TONE[c.applicabilityStatus] ?? 'neutral'}>
+                          {humanize(c.applicabilityStatus)}
+                        </Badge>
                       </td>
-                  </tr>
-                );
-              })}
-            </tbody>
-          </table>
+                      <td className="px-4 py-2.5 text-ink-muted">{humanize(c.frequency)}</td>
+                      <td className="px-4 py-2.5 text-ink-muted">{c.ownerName ?? '—'}</td>
+                      <td className="px-4 py-2.5">
+                        <Badge tone={STATUS_TONE[c.status] ?? 'neutral'}>{humanize(c.status)}</Badge>
+                      </td>
+                      <td className="px-4 py-2.5 text-right">
+                          {!removed && (
+                            <div className="flex items-center justify-end gap-1">
+                              <button
+                                onClick={() => setChecklistFor(c)}
+                                className="rounded p-0.5 text-ink-faint hover:bg-surface-sunken hover:text-ink"
+                                aria-label={`Checklist for ${c.componentName}`}
+                                title="Checklist"
+                              >
+                                <ListChecks className="h-3.5 w-3.5" />
+                              </button>
+                              {canManage && (
+                              <button
+                                onClick={() => setFreqChanging(c)}
+                                className="rounded p-0.5 text-ink-faint hover:bg-surface-sunken hover:text-ink"
+                                aria-label={`Change frequency of ${c.componentName}`}
+                                title="Change frequency"
+                              >
+                                <Repeat className="h-3.5 w-3.5" />
+                              </button>
+                              )}
+                              {canManage && (
+                              <button
+                                onClick={() => setEditing(c)}
+                                className="rounded p-0.5 text-ink-faint hover:bg-surface-sunken hover:text-ink"
+                                aria-label={`Configure ${c.componentName}`}
+                                title="Configure"
+                              >
+                                <Pencil className="h-3.5 w-3.5" />
+                              </button>
+                              )}
+                              {canManage && (
+                              <button
+                                onClick={() => remove.mutate(c.id)}
+                                disabled={remove.isPending}
+                                className="rounded p-0.5 text-ink-faint hover:bg-surface-sunken hover:text-danger-600"
+                                aria-label={`Remove ${c.componentName}`}
+                                title="Remove from scope"
+                              >
+                                <X className="h-3.5 w-3.5" />
+                              </button>
+                              )}
+                            </div>
+                          )}
+                        </td>
+                    </tr>
+                  );
+                })}
+              </tbody>
+            </table>
+          </TableCards>
         )}
       </Card>
 

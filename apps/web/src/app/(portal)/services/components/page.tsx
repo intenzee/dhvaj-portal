@@ -18,6 +18,7 @@ import { useAuth } from '@/lib/auth';
 import { can } from '@/lib/principal';
 import { useToast } from '@/lib/toast';
 import type { ServiceRow } from '@/lib/types';
+import { TableCards } from '@/components/phone';
 import { PageHeader, Spinner, Card, EmptyState, Badge, Button } from '@/components/ui';
 import { Modal } from '@/components/modal';
 import { Field, Input, Select, Textarea } from '@/components/form';
@@ -88,60 +89,62 @@ export default function ComponentCataloguePage(): JSX.Element {
           </div>
         )}
         {items.length > 0 && (
-          <table className="w-full text-sm">
-            <thead>
-              <tr className="border-b border-line bg-surface-raised/70 text-left text-[11px] uppercase tracking-wide text-ink-faint">
-                <th className="px-4 py-2.5 font-semibold">Code</th>
-                <th className="px-4 py-2.5 font-semibold">Component</th>
-                <th className="px-4 py-2.5 font-semibold">Service</th>
-                <th className="px-4 py-2.5 font-semibold">Applicability</th>
-                <th className="px-4 py-2.5 font-semibold">Frequency</th>
-                <th className="px-4 py-2.5 font-semibold">Rule</th>
-                <th className="px-4 py-2.5 font-semibold">Status</th>
-                {canManage && <th className="px-4 py-2.5" />}
-              </tr>
-            </thead>
-            <tbody>
-              {items.map((c) => (
-                <tr key={c.id} className="border-b border-line last:border-0">
-                  <td className="px-4 py-2.5 font-medium text-primary-700">{c.code}</td>
-                  <td className="px-4 py-2.5 text-ink">{c.name}</td>
-                  <td className="px-4 py-2.5 text-ink-muted">{c.serviceCode}</td>
-                  <td className="px-4 py-2.5">
-                    <Badge tone={c.defaultApplicability === 'mandatory' ? 'info' : 'neutral'}>
-                      {humanize(c.defaultApplicability)}
-                    </Badge>
-                  </td>
-                  <td className="px-4 py-2.5 text-ink-muted">{humanize(c.defaultFrequency)}</td>
-                  <td className="px-4 py-2.5 text-ink-muted">{c.complianceRuleCode ?? '—'}</td>
-                  <td className="px-4 py-2.5">
-                    {c.isActive ? (
-                      <Badge tone="success">Active</Badge>
-                    ) : (
-                      <Badge tone="neutral">Inactive</Badge>
-                    )}
-                  </td>
-                  {canManage && (
-                    <td className="px-4 py-2.5 text-right">
-                      <div className="flex justify-end gap-1.5">
-                        <Button
-                          size="sm"
-                          variant="secondary"
-                          onClick={() => setChecklistFor(c)}
-                          title="Required-documents checklist"
-                        >
-                          Checklist
-                        </Button>
-                        <Button size="sm" variant="secondary" onClick={() => setEditing(c)}>
-                          Edit
-                        </Button>
-                      </div>
-                    </td>
-                  )}
+          <TableCards className="max-md:p-3">
+            <table className="w-full text-sm">
+              <thead>
+                <tr className="border-b border-line bg-surface-raised/70 text-left text-[11px] uppercase tracking-wide text-ink-faint">
+                  <th className="px-4 py-2.5 font-semibold">Code</th>
+                  <th className="px-4 py-2.5 font-semibold">Component</th>
+                  <th className="px-4 py-2.5 font-semibold">Service</th>
+                  <th className="px-4 py-2.5 font-semibold">Applicability</th>
+                  <th className="px-4 py-2.5 font-semibold">Frequency</th>
+                  <th className="px-4 py-2.5 font-semibold">Rule</th>
+                  <th className="px-4 py-2.5 font-semibold">Status</th>
+                  {canManage && <th className="px-4 py-2.5" />}
                 </tr>
-              ))}
-            </tbody>
-          </table>
+              </thead>
+              <tbody>
+                {items.map((c) => (
+                  <tr key={c.id} className="border-b border-line last:border-0">
+                    <td className="px-4 py-2.5 font-medium text-primary-700">{c.code}</td>
+                    <td className="px-4 py-2.5 text-ink">{c.name}</td>
+                    <td className="px-4 py-2.5 text-ink-muted">{c.serviceCode}</td>
+                    <td className="px-4 py-2.5">
+                      <Badge tone={c.defaultApplicability === 'mandatory' ? 'info' : 'neutral'}>
+                        {humanize(c.defaultApplicability)}
+                      </Badge>
+                    </td>
+                    <td className="px-4 py-2.5 text-ink-muted">{humanize(c.defaultFrequency)}</td>
+                    <td className="px-4 py-2.5 text-ink-muted">{c.complianceRuleCode ?? '—'}</td>
+                    <td className="px-4 py-2.5">
+                      {c.isActive ? (
+                        <Badge tone="success">Active</Badge>
+                      ) : (
+                        <Badge tone="neutral">Inactive</Badge>
+                      )}
+                    </td>
+                    {canManage && (
+                      <td className="px-4 py-2.5 text-right">
+                        <div className="flex justify-end gap-1.5">
+                          <Button
+                            size="sm"
+                            variant="secondary"
+                            onClick={() => setChecklistFor(c)}
+                            title="Required-documents checklist"
+                          >
+                            Checklist
+                          </Button>
+                          <Button size="sm" variant="secondary" onClick={() => setEditing(c)}>
+                            Edit
+                          </Button>
+                        </div>
+                      </td>
+                    )}
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </TableCards>
         )}
       </Card>
 

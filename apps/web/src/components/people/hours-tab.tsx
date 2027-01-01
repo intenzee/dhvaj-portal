@@ -7,6 +7,7 @@ import { apiFetch } from '@/lib/api';
 import { formatDate, formatDuration } from '@/lib/format';
 import { addDays, istTime, istToday } from '@/lib/people';
 import { Field, Input } from '@/components/form';
+import { TableCards } from '@/components/phone';
 import { Card, CardBody, EmptyState, Spinner } from '@/components/ui';
 
 /** One person's days: in, out and hours by kind. Never what the hours were on. */
@@ -51,12 +52,12 @@ export function AttendanceTable({
   if (rows.length === 0) return <EmptyState>No time logged in these dates.</EmptyState>;
   const total = rows.reduce((s, r) => s + r.totalSeconds, 0);
   return (
-    <div className="scroll-slim overflow-x-auto">
+    <TableCards>
       <table className="w-full text-sm">
         <thead>
           <tr className="text-left text-xs text-ink-faint">
             <th className="pb-1 font-medium">Day</th>
-            {showPerson && <th className="pb-1 font-medium">Person</th>}
+            {showPerson && <th data-cell="title" className="pb-1 font-medium">Person</th>}
             <th className="pb-1 font-medium">In</th>
             <th className="pb-1 font-medium">Out</th>
             <th className="pb-1 text-right font-medium">Work</th>
@@ -103,6 +104,6 @@ export function AttendanceTable({
           </tr>
         </tfoot>
       </table>
-    </div>
+    </TableCards>
   );
 }

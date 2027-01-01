@@ -29,6 +29,7 @@ import { useToast } from '@/lib/toast';
 import { istToday } from '@/lib/people';
 import type { OfficeRow } from '@/lib/types';
 import { cn } from '@/lib/cn';
+import { TableCards } from '@/components/phone';
 import { Badge, Button, EmptyState, Panel, Spinner } from '@/components/ui';
 import { Input, Select } from '@/components/form';
 import { MoveWorkForm } from './move-work';
@@ -175,7 +176,7 @@ function PeopleTable({
 }): JSX.Element {
   const [open, setOpen] = useState<string | null>(null);
   return (
-    <div className="overflow-x-auto rounded-xl border border-line-strong">
+    <TableCards className="rounded-xl border border-line-strong max-md:border-0 max-md:bg-transparent">
       <table className="min-w-full text-sm">
         <thead className="bg-surface-sunken text-left text-xs font-medium text-ink-muted">
           <tr>
@@ -216,7 +217,7 @@ function PeopleTable({
           ))}
         </tbody>
       </table>
-    </div>
+    </TableCards>
   );
 }
 

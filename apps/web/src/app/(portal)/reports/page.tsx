@@ -21,6 +21,7 @@ import { useFeatureFlags } from '@/lib/feature-flags';
 import { cn } from '@/lib/cn';
 import { WorkflowMeasures } from '@/components/reports/workflow-measures';
 import { WorkflowPractice } from '@/components/reports/workflow-practice';
+import { TableCards } from '@/components/phone';
 import {
   PageHeader,
   Card,
@@ -296,7 +297,7 @@ function EngagementsReport(): JSX.Element {
         {r.byPartner.length === 0 ? (
           <EmptyState>No engagements with an assigned partner.</EmptyState>
         ) : (
-          <div className="scroll-slim overflow-x-auto">
+          <TableCards>
             <table className="w-full text-sm">
               <thead>
                 <tr className="border-b border-line text-left text-[11px] uppercase tracking-wide text-ink-faint">
@@ -321,7 +322,7 @@ function EngagementsReport(): JSX.Element {
                 ))}
               </tbody>
             </table>
-          </div>
+          </TableCards>
         )}
       </Section>
     </div>
@@ -366,7 +367,7 @@ function ComplianceReport(): JSX.Element {
         {r.byCategory.length === 0 ? (
           <EmptyState>No compliance obligations in scope.</EmptyState>
         ) : (
-          <div className="scroll-slim overflow-x-auto">
+          <TableCards>
             <table className="w-full text-sm">
               <thead>
                 <tr className="border-b border-line text-left text-[11px] uppercase tracking-wide text-ink-faint">
@@ -399,7 +400,7 @@ function ComplianceReport(): JSX.Element {
                 ))}
               </tbody>
             </table>
-          </div>
+          </TableCards>
         )}
       </Section>
     </div>
@@ -464,7 +465,7 @@ function TimeReportView(): JSX.Element {
         {r.rows.length === 0 ? (
           <EmptyState>No time logged in your scope yet.</EmptyState>
         ) : (
-          <div className="scroll-slim overflow-x-auto">
+          <TableCards>
             <table className="w-full text-sm">
               <thead>
                 <tr className="border-b border-line text-left text-[11px] uppercase tracking-wide text-ink-faint">
@@ -497,7 +498,7 @@ function TimeReportView(): JSX.Element {
                 ))}
               </tbody>
             </table>
-          </div>
+          </TableCards>
         )}
       </Section>
     </div>
@@ -557,7 +558,7 @@ function UtilisationReportView(): JSX.Element {
       {rows.length === 0 ? (
         <EmptyState>No workload to show in your scope.</EmptyState>
       ) : (
-        <div className="scroll-slim overflow-x-auto">
+        <TableCards>
           <table className="w-full text-sm">
             <thead>
               <tr className="border-b border-line text-left text-[11px] uppercase tracking-wide text-ink-faint">
@@ -604,7 +605,7 @@ function UtilisationReportView(): JSX.Element {
               ))}
             </tbody>
           </table>
-        </div>
+        </TableCards>
       )}
     </Section>
   );

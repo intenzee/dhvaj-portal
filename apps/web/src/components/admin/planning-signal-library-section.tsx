@@ -18,6 +18,7 @@ import {
 import { apiFetch, ApiError } from '@/lib/api';
 import { formatDate } from '@/lib/format';
 import { useToast } from '@/lib/toast';
+import { TableCards } from '@/components/phone';
 import { Badge, Button, Spinner } from '@/components/ui';
 import { Field, Input, Select, Textarea } from '@/components/form';
 import { ExpandToggle } from '@/components/inline-panel';
@@ -179,38 +180,40 @@ function RuleDetail({ rule }: { rule: PlanningSignalRuleRecord }): JSX.Element {
 
 function VersionHistory({ versions }: { versions: PlanningSignalRuleRecord[] }): JSX.Element {
   return (
-    <table className="w-full text-sm">
-      <thead className="text-left text-[11px] uppercase tracking-wide text-ink-faint">
-        <tr>
-          <th>Version</th>
-          <th>Applies to periods ending</th>
-          <th>Condition</th>
-          <th>Methodology</th>
-          <th>Reason</th>
-          <th>By</th>
-        </tr>
-      </thead>
-      <tbody className="divide-y divide-line align-top">
-        {versions.map((v) => (
-          <tr key={v.id}>
-            <td className="py-1">
-              v{v.version}
-              {!v.active && ' (retired)'}
-            </td>
-            <td>
-              {formatDate(v.effectiveFrom)}
-              {v.effectiveTo ? ` – ${formatDate(v.effectiveTo)}` : ' onwards'}
-            </td>
-            <td>c{v.conditionVersion}</td>
-            <td className="font-mono text-xs">{v.methodologyVersion}</td>
-            <td className="text-xs text-ink-muted">{v.changeNote ?? '—'}</td>
-            <td className="text-xs text-ink-muted">
-              {v.createdByName ?? 'Seed'} · {formatDate(v.createdAt)}
-            </td>
+    <TableCards>
+      <table className="w-full text-sm">
+        <thead className="text-left text-[11px] uppercase tracking-wide text-ink-faint">
+          <tr>
+            <th>Version</th>
+            <th>Applies to periods ending</th>
+            <th>Condition</th>
+            <th>Methodology</th>
+            <th>Reason</th>
+            <th>By</th>
           </tr>
-        ))}
-      </tbody>
-    </table>
+        </thead>
+        <tbody className="divide-y divide-line align-top">
+          {versions.map((v) => (
+            <tr key={v.id}>
+              <td className="py-1">
+                v{v.version}
+                {!v.active && ' (retired)'}
+              </td>
+              <td>
+                {formatDate(v.effectiveFrom)}
+                {v.effectiveTo ? ` – ${formatDate(v.effectiveTo)}` : ' onwards'}
+              </td>
+              <td>c{v.conditionVersion}</td>
+              <td className="font-mono text-xs">{v.methodologyVersion}</td>
+              <td className="text-xs text-ink-muted">{v.changeNote ?? '—'}</td>
+              <td className="text-xs text-ink-muted">
+                {v.createdByName ?? 'Seed'} · {formatDate(v.createdAt)}
+              </td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </TableCards>
   );
 }
 

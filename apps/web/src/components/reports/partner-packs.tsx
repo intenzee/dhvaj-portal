@@ -16,6 +16,7 @@ import { can, hasRole } from '@/lib/principal';
 import { useFeatureFlags } from '@/lib/feature-flags';
 import { useToast } from '@/lib/toast';
 import { Select } from '@/components/form';
+import { TableCards } from '@/components/phone';
 import {
   Button,
   Card,
@@ -146,45 +147,47 @@ export function PartnerPacks(): JSX.Element {
           ) : packs.length === 0 ? (
             <EmptyState>No packs yet. The first goes out on the 3rd of next month.</EmptyState>
           ) : (
-            <table className="w-full text-sm">
-              <thead>
-                <tr className="border-b border-line-strong text-left text-xs text-ink-muted">
-                  <th className="py-2 pr-3 font-medium">Month</th>
-                  <th className="py-2 pr-3 font-medium">Partner</th>
-                  <th className="py-2 pr-3 font-medium">At a glance</th>
-                  <th className="py-2 pr-3 font-medium">Built</th>
-                  <th className="py-2" />
-                </tr>
-              </thead>
-              <tbody>
-                {packs.map((p) => (
-                  <tr key={p.id} className="border-b border-line last:border-0">
-                    <td className="py-2 pr-3 font-medium text-ink">
-                      {partnerPackMonthLabel(p.month)}
-                    </td>
-                    <td className="py-2 pr-3">{p.partnerName}</td>
-                    <td className="py-2 pr-3 tabular-nums text-ink-muted">{p.headline}</td>
-                    <td className="py-2 pr-3 text-ink-muted">
-                      {new Date(p.generatedAt).toLocaleString('en-IN', {
-                        dateStyle: 'medium',
-                        timeStyle: 'short',
-                      })}
-                    </td>
-                    <td className="py-2 text-right">
-                      <Button
-                        variant="secondary"
-                        size="sm"
-                        onClick={() => void download(p)}
-                        disabled={busy === p.id}
-                        aria-label={`Download the ${partnerPackMonthLabel(p.month)} pack for ${p.partnerName}`}
-                      >
-                        <Download className="h-4 w-4" aria-hidden /> PDF
-                      </Button>
-                    </td>
+            <TableCards>
+              <table className="w-full text-sm">
+                <thead>
+                  <tr className="border-b border-line-strong text-left text-xs text-ink-muted">
+                    <th className="py-2 pr-3 font-medium">Month</th>
+                    <th className="py-2 pr-3 font-medium">Partner</th>
+                    <th className="py-2 pr-3 font-medium">At a glance</th>
+                    <th className="py-2 pr-3 font-medium">Built</th>
+                    <th className="py-2" />
                   </tr>
-                ))}
-              </tbody>
-            </table>
+                </thead>
+                <tbody>
+                  {packs.map((p) => (
+                    <tr key={p.id} className="border-b border-line last:border-0">
+                      <td className="py-2 pr-3 font-medium text-ink">
+                        {partnerPackMonthLabel(p.month)}
+                      </td>
+                      <td className="py-2 pr-3">{p.partnerName}</td>
+                      <td className="py-2 pr-3 tabular-nums text-ink-muted">{p.headline}</td>
+                      <td className="py-2 pr-3 text-ink-muted">
+                        {new Date(p.generatedAt).toLocaleString('en-IN', {
+                          dateStyle: 'medium',
+                          timeStyle: 'short',
+                        })}
+                      </td>
+                      <td className="py-2 text-right">
+                        <Button
+                          variant="secondary"
+                          size="sm"
+                          onClick={() => void download(p)}
+                          disabled={busy === p.id}
+                          aria-label={`Download the ${partnerPackMonthLabel(p.month)} pack for ${p.partnerName}`}
+                        >
+                          <Download className="h-4 w-4" aria-hidden /> PDF
+                        </Button>
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </TableCards>
           )}
         </CardBody>
       </Card>

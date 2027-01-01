@@ -26,6 +26,7 @@ import {
   useIsPayApprover,
   usePayAction,
 } from '@/lib/payroll';
+import { TableCards } from '@/components/phone';
 import { Badge, Button, Card, CardBody, CardHeader, CardTitle, EmptyState, PageHeader, Spinner } from '@/components/ui';
 import { Input, Select } from '@/components/form';
 import { ExpandToggle } from '@/components/inline-panel';
@@ -434,66 +435,68 @@ function Lines({ run }: { run: PayrollRunDetail }): JSX.Element {
         <CardTitle>People</CardTitle>
       </CardHeader>
       <CardBody className="p-0">
-        <table className="w-full text-sm">
-          <thead className="border-b border-line text-left text-xs text-ink-muted">
-            <tr>
-              <th className="w-8 px-3 py-2" />
-              <th className="py-2 font-medium">Name</th>
-              <th className="px-3 py-2 text-right font-medium">Days</th>
-              <th className="px-3 py-2 text-right font-medium">Gross</th>
-              <th className="px-3 py-2 text-right font-medium">Deductions</th>
-              <th className="px-3 py-2 text-right font-medium">Net</th>
-              <th className="px-5 py-2 font-medium">Notes</th>
-            </tr>
-          </thead>
-          <tbody className="divide-y divide-line">
-            {run.lines.map((l) => (
-              <Fragment key={l.id}>
-                <tr className="group cursor-pointer hover:bg-surface-raised" onClick={() => setOpen(open === l.id ? null : l.id)}>
-                  <td className="px-3 py-2">
-                    <ExpandToggle open={open === l.id} />
-                  </td>
-                  <td className="py-2">
-                    <span className="font-medium text-ink">{l.displayName}</span>{' '}
-                    <span className="text-xs text-ink-faint">{l.employeeCode}</span>
-                  </td>
-                  <td className="px-3 py-2 text-right tabular-nums">
-                    {l.payableDays}/{l.daysInMonth}
-                  </td>
-                  <td className="px-3 py-2 text-right tabular-nums">{formatMoney(l.gross)}</td>
-                  <td className="px-3 py-2 text-right tabular-nums">{formatMoney(l.deductions)}</td>
-                  <td className="px-3 py-2 text-right font-medium tabular-nums">{formatMoney(l.net)}</td>
-                  <td className="px-5 py-2">
-                    {l.bankChanged && <Badge tone="danger">Bank changed</Badge>}{' '}
-                    {l.warnings.length > 0 && <Badge tone="warn">{l.warnings.length} note(s)</Badge>}
-                  </td>
-                </tr>
-                {open === l.id && (
-                  <tr>
-                    <td colSpan={7} className="bg-surface-sunken/40 px-5 py-3">
-                      <LineDetail line={l} />
-                      {run.status !== 'draft' && run.status !== 'computed' && (
-                        <Button
-                          size="sm"
-                          variant="secondary"
-                          className="mt-2"
-                          onClick={() =>
-                            void downloadFile(
-                              `/payroll/runs/${run.id}/lines/${l.employeeId}/payslip.pdf`,
-                              'payslip.pdf',
-                            ).catch((err) => toast(errorText(err), 'error'))
-                          }
-                        >
-                          <FileText className="h-3.5 w-3.5" /> Payslip
-                        </Button>
-                      )}
+        <TableCards className="max-md:p-3">
+          <table className="w-full text-sm">
+            <thead className="border-b border-line text-left text-xs text-ink-muted">
+              <tr>
+                <th className="w-8 px-3 py-2" />
+                <th className="py-2 font-medium">Name</th>
+                <th className="px-3 py-2 text-right font-medium">Days</th>
+                <th className="px-3 py-2 text-right font-medium">Gross</th>
+                <th className="px-3 py-2 text-right font-medium">Deductions</th>
+                <th className="px-3 py-2 text-right font-medium">Net</th>
+                <th className="px-5 py-2 font-medium">Notes</th>
+              </tr>
+            </thead>
+            <tbody className="divide-y divide-line">
+              {run.lines.map((l) => (
+                <Fragment key={l.id}>
+                  <tr className="group cursor-pointer hover:bg-surface-raised" onClick={() => setOpen(open === l.id ? null : l.id)}>
+                    <td className="px-3 py-2">
+                      <ExpandToggle open={open === l.id} />
+                    </td>
+                    <td className="py-2">
+                      <span className="font-medium text-ink">{l.displayName}</span>{' '}
+                      <span className="text-xs text-ink-faint">{l.employeeCode}</span>
+                    </td>
+                    <td className="px-3 py-2 text-right tabular-nums">
+                      {l.payableDays}/{l.daysInMonth}
+                    </td>
+                    <td className="px-3 py-2 text-right tabular-nums">{formatMoney(l.gross)}</td>
+                    <td className="px-3 py-2 text-right tabular-nums">{formatMoney(l.deductions)}</td>
+                    <td className="px-3 py-2 text-right font-medium tabular-nums">{formatMoney(l.net)}</td>
+                    <td className="px-5 py-2">
+                      {l.bankChanged && <Badge tone="danger">Bank changed</Badge>}{' '}
+                      {l.warnings.length > 0 && <Badge tone="warn">{l.warnings.length} note(s)</Badge>}
                     </td>
                   </tr>
-                )}
-              </Fragment>
-            ))}
-          </tbody>
-        </table>
+                  {open === l.id && (
+                    <tr>
+                      <td colSpan={7} className="bg-surface-sunken/40 px-5 py-3">
+                        <LineDetail line={l} />
+                        {run.status !== 'draft' && run.status !== 'computed' && (
+                          <Button
+                            size="sm"
+                            variant="secondary"
+                            className="mt-2"
+                            onClick={() =>
+                              void downloadFile(
+                                `/payroll/runs/${run.id}/lines/${l.employeeId}/payslip.pdf`,
+                                'payslip.pdf',
+                              ).catch((err) => toast(errorText(err), 'error'))
+                            }
+                          >
+                            <FileText className="h-3.5 w-3.5" /> Payslip
+                          </Button>
+                        )}
+                      </td>
+                    </tr>
+                  )}
+                </Fragment>
+              ))}
+            </tbody>
+          </table>
+        </TableCards>
       </CardBody>
     </Card>
   );

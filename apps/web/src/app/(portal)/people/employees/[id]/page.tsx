@@ -18,6 +18,7 @@ import { HrDocumentsTab } from '@/components/people/hr-documents-tab';
 import { PeopleSubnav } from '@/components/people/people-subnav';
 import { SalaryTab } from '@/components/payroll/salary-tab';
 import { BankIdsTab } from '@/components/payroll/bank-ids-tab';
+import { ScrollTabs } from '@/components/phone';
 import { Badge, EmptyState, PageHeader, Spinner } from '@/components/ui';
 import { PersonScreen } from '@/components/team-work/person-screen';
 import { TEAM_WORK_ROLES } from '@/lib/team-work';
@@ -150,24 +151,26 @@ export default function PersonPage(): JSX.Element {
         }
       />
       <PeopleSubnav />
-      <div role="tablist" className="mb-4 flex flex-wrap gap-1">
-        {tabs.map((t) => (
-          <button
-            key={t.id}
-            role="tab"
-            aria-selected={t.id === current.id}
-            onClick={() => setTab(t.id)}
-            className={cn(
-              'rounded-lg px-3 py-1.5 text-sm font-medium transition',
-              t.id === current.id
-                ? 'bg-primary-50 text-primary-700'
-                : 'text-ink-muted hover:bg-surface-sunken hover:text-ink',
-            )}
-          >
-            {t.label}
-          </button>
-        ))}
-      </div>
+      <ScrollTabs className="mb-4">
+        <div role="tablist" className="flex gap-1 md:flex-wrap">
+          {tabs.map((t) => (
+            <button
+              key={t.id}
+              role="tab"
+              aria-selected={t.id === current.id}
+              onClick={() => setTab(t.id)}
+              className={cn(
+                'rounded-lg px-3 py-1.5 text-sm font-medium transition',
+                t.id === current.id
+                  ? 'bg-primary-50 text-primary-700'
+                  : 'text-ink-muted hover:bg-surface-sunken hover:text-ink',
+              )}
+            >
+              {t.label}
+            </button>
+          ))}
+        </div>
+      </ScrollTabs>
       {current.render(e)}
     </div>
   );

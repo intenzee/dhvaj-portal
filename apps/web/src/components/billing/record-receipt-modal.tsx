@@ -16,6 +16,7 @@ import { formatDate, formatMoney, humanize } from '@/lib/format';
 import { useToast } from '@/lib/toast';
 import type { EntityRow } from '@/lib/types';
 import { Modal } from '@/components/modal';
+import { TableCards } from '@/components/phone';
 import { Button, Spinner } from '@/components/ui';
 import { Field, Input, Select } from '@/components/form';
 import { autoAllocate, checkAllocations, receiptGross, type AllocationDraft } from './receipts';
@@ -187,7 +188,7 @@ export function RecordReceiptModal({
           </Field>
         )}
 
-        <div className="grid grid-cols-3 gap-3">
+        <div className="grid grid-cols-3 gap-3 max-md:grid-cols-1">
           <Field label="Received on">
             <Input type="date" value={receivedOn} onChange={(e) => setReceivedOn(e.target.value)} />
           </Field>
@@ -247,48 +248,50 @@ export function RecordReceiptModal({
               </p>
             )}
             {openInvoices.length > 0 && (
-              <table className="w-full text-sm">
-                <thead>
-                  <tr className="text-left text-xs text-ink-faint">
-                    <th className="py-1">Invoice</th>
-                    <th className="py-1">Due</th>
-                    <th className="py-1 text-right">Balance</th>
-                    <th className="py-1 text-right">Allocate</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {openInvoices.map((inv) => {
-                    const row = rows.find((r) => r.invoiceId === inv.id);
-                    return (
-                      <tr key={inv.id} className="border-t border-line">
-                        <td className="py-1.5 font-medium tabular-nums text-ink">
-                          {inv.invoiceNumber}
-                        </td>
-                        <td className="py-1.5 text-ink-muted">{formatDate(inv.dueDate)}</td>
-                        <td className="py-1.5 text-right tabular-nums">
-                          {formatMoney(inv.balance, 'INR')}
-                        </td>
-                        <td className="py-1.5 text-right">
-                          <Input
-                            className="ml-auto w-32 text-right"
-                            inputMode="decimal"
-                            aria-label={`Allocate to ${inv.invoiceNumber ?? 'invoice'}`}
-                            value={row?.amount ?? ''}
-                            onChange={(e) => {
-                              setEdited(true);
-                              setRows((rs) =>
-                                rs.map((r) =>
-                                  r.invoiceId === inv.id ? { ...r, amount: e.target.value } : r,
-                                ),
-                              );
-                            }}
-                          />
-                        </td>
-                      </tr>
-                    );
-                  })}
-                </tbody>
-              </table>
+              <TableCards>
+                <table className="w-full text-sm">
+                  <thead>
+                    <tr className="text-left text-xs text-ink-faint">
+                      <th className="py-1">Invoice</th>
+                      <th className="py-1">Due</th>
+                      <th className="py-1 text-right">Balance</th>
+                      <th className="py-1 text-right">Allocate</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {openInvoices.map((inv) => {
+                      const row = rows.find((r) => r.invoiceId === inv.id);
+                      return (
+                        <tr key={inv.id} className="border-t border-line">
+                          <td className="py-1.5 font-medium tabular-nums text-ink">
+                            {inv.invoiceNumber}
+                          </td>
+                          <td className="py-1.5 text-ink-muted">{formatDate(inv.dueDate)}</td>
+                          <td className="py-1.5 text-right tabular-nums">
+                            {formatMoney(inv.balance, 'INR')}
+                          </td>
+                          <td className="py-1.5 text-right">
+                            <Input
+                              className="ml-auto w-32 text-right"
+                              inputMode="decimal"
+                              aria-label={`Allocate to ${inv.invoiceNumber ?? 'invoice'}`}
+                              value={row?.amount ?? ''}
+                              onChange={(e) => {
+                                setEdited(true);
+                                setRows((rs) =>
+                                  rs.map((r) =>
+                                    r.invoiceId === inv.id ? { ...r, amount: e.target.value } : r,
+                                  ),
+                                );
+                              }}
+                            />
+                          </td>
+                        </tr>
+                      );
+                    })}
+                  </tbody>
+                </table>
+              </TableCards>
             )}
             <div className="mt-2 flex justify-end gap-6 text-sm">
               <span className="text-ink-muted">

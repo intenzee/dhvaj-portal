@@ -12,6 +12,7 @@ import { formatDuration } from '@/lib/format';
 import { hours, istToday } from '@/lib/people';
 import { PeopleSubnav } from '@/components/people/people-subnav';
 import { Field, Input } from '@/components/form';
+import { TableCards } from '@/components/phone';
 import { Button, EmptyState, PageHeader, Panel, Spinner } from '@/components/ui';
 
 /** People reports: the monthly hours export, one row per person. */
@@ -84,7 +85,7 @@ export default function PeopleReportsPage(): JSX.Element {
         {report.isError && <EmptyState>Could not load the hours.</EmptyState>}
         {r && r.rows.length === 0 && <EmptyState>No one to show for this month.</EmptyState>}
         {r && r.rows.length > 0 && (
-          <div className="scroll-slim overflow-x-auto">
+          <TableCards>
             <table className="w-full text-sm">
               <thead>
                 <tr className="text-left text-xs text-ink-faint">
@@ -122,7 +123,7 @@ export default function PeopleReportsPage(): JSX.Element {
                 ))}
               </tbody>
             </table>
-          </div>
+          </TableCards>
         )}
       </Panel>
     </div>

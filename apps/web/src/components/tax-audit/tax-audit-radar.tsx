@@ -12,6 +12,7 @@ import {
 import { apiFetch, ApiError } from '@/lib/api';
 import { formatDate } from '@/lib/format';
 import { useToast } from '@/lib/toast';
+import { TableCards } from '@/components/phone';
 import { Badge, Button, EmptyState, Panel, Spinner } from '@/components/ui';
 import { Field, Select } from '@/components/form';
 import { ApplicabilityForm } from './applicability-form';
@@ -136,7 +137,7 @@ export function TaxAuditRadar({ today }: { today: string }): JSX.Element {
             No client on your engagements looks likely to need a tax audit for FY {fy}.
           </EmptyState>
         ) : (
-          <div className="overflow-x-auto">
+          <TableCards>
             <table className="w-full text-sm">
               <thead className="text-left text-xs uppercase tracking-wide text-ink-faint">
                 <tr>
@@ -231,7 +232,7 @@ export function TaxAuditRadar({ today }: { today: string }): JSX.Element {
                 ))}
               </tbody>
             </table>
-          </div>
+          </TableCards>
         )}
       </Panel>
     </div>

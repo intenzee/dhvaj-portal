@@ -23,6 +23,7 @@ import { PeopleSubnav } from '@/components/people/people-subnav';
 import { DataTable } from '@/components/data-table';
 import { Modal } from '@/components/modal';
 import { Field, Input, Select } from '@/components/form';
+import { TableCards } from '@/components/phone';
 import { Button, EmptyState, PageHeader, Panel, Spinner } from '@/components/ui';
 
 /** The articleship register (spec §4.7). Partners see their own articles. */
@@ -193,37 +194,39 @@ function SchemesPanel(): JSX.Element {
       <p className="mb-3 text-sm text-ink-muted">
         The ICAI limits differ by scheme and change, so the firm enters them here.
       </p>
-      <table className="w-full text-sm">
-        <thead>
-          <tr className="text-left text-xs text-ink-faint">
-            <th className="pb-1 font-medium">Scheme</th>
-            <th className="pb-1 text-right font-medium">Period (months)</th>
-            <th className="pb-1 text-right font-medium">Leave allowed (days)</th>
-            <th className="pb-1" />
-          </tr>
-        </thead>
-        <tbody>
-          {(schemes.data ?? []).map((s) => (
-            <tr key={s.code} className="border-t border-line">
-              <td className="py-1.5">
-                {s.label}
-                {!s.isActive && <span className="ml-2 text-xs text-ink-faint">(not in use)</span>}
-              </td>
-              <td className="py-1.5 text-right tabular-nums">{s.periodMonths}</td>
-              <td className="py-1.5 text-right tabular-nums">
-                {s.leaveEntitlementDays ?? <span className="text-ink-faint">not entered</span>}
-              </td>
-              <td className="py-1.5 text-right">
-                {mayEdit && (
-                  <Button size="sm" variant="ghost" onClick={() => setEditing(s)}>
-                    <Pencil className="h-3.5 w-3.5" /> Edit
-                  </Button>
-                )}
-              </td>
+      <TableCards>
+        <table className="w-full text-sm">
+          <thead>
+            <tr className="text-left text-xs text-ink-faint">
+              <th className="pb-1 font-medium">Scheme</th>
+              <th className="pb-1 text-right font-medium">Period (months)</th>
+              <th className="pb-1 text-right font-medium">Leave allowed (days)</th>
+              <th className="pb-1" />
             </tr>
-          ))}
-        </tbody>
-      </table>
+          </thead>
+          <tbody>
+            {(schemes.data ?? []).map((s) => (
+              <tr key={s.code} className="border-t border-line">
+                <td className="py-1.5">
+                  {s.label}
+                  {!s.isActive && <span className="ml-2 text-xs text-ink-faint">(not in use)</span>}
+                </td>
+                <td className="py-1.5 text-right tabular-nums">{s.periodMonths}</td>
+                <td className="py-1.5 text-right tabular-nums">
+                  {s.leaveEntitlementDays ?? <span className="text-ink-faint">not entered</span>}
+                </td>
+                <td className="py-1.5 text-right">
+                  {mayEdit && (
+                    <Button size="sm" variant="ghost" onClick={() => setEditing(s)}>
+                      <Pencil className="h-3.5 w-3.5" /> Edit
+                    </Button>
+                  )}
+                </td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </TableCards>
       {editing && <SchemeModal scheme={editing} onClose={() => setEditing(null)} />}
     </Panel>
   );

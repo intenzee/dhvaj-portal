@@ -16,6 +16,7 @@ import { can } from '@/lib/principal';
 import { useFeatureFlags } from '@/lib/feature-flags';
 import { useToast } from '@/lib/toast';
 import { cn } from '@/lib/cn';
+import { TableCards } from '@/components/phone';
 import {
   Badge,
   Button,
@@ -144,36 +145,38 @@ export function ClientStatement({
             <p className="text-sm text-ink-faint">No issued invoices or receipts yet.</p>
           </CardBody>
         ) : (
-          <table className="w-full text-sm">
-            <thead>
-              <tr className="border-b border-line text-left text-xs text-ink-faint">
-                <th className="px-4 py-2">Date</th>
-                <th className="px-4 py-2">Entry</th>
-                <th className="px-4 py-2">Reference</th>
-                <th className="px-4 py-2 text-right">Debit</th>
-                <th className="px-4 py-2 text-right">Credit</th>
-                <th className="px-4 py-2 text-right">Balance</th>
-              </tr>
-            </thead>
-            <tbody>
-              {s.lines.map((l, i) => (
-                <tr key={i} className="border-b border-line last:border-0">
-                  <td className="px-4 py-2 text-ink-muted">{formatDate(l.date)}</td>
-                  <td className="px-4 py-2">{statementKindLabel(l.kind)}</td>
-                  <td className="px-4 py-2 tabular-nums text-ink-muted">{l.reference ?? '—'}</td>
-                  <td className="px-4 py-2 text-right tabular-nums">
-                    {Number(l.debit) ? formatMoney(l.debit, 'INR') : ''}
-                  </td>
-                  <td className="px-4 py-2 text-right tabular-nums">
-                    {Number(l.credit) ? formatMoney(l.credit, 'INR') : ''}
-                  </td>
-                  <td className="px-4 py-2 text-right font-medium tabular-nums">
-                    {formatMoney(l.balance, 'INR')}
-                  </td>
+          <TableCards className="max-md:p-3">
+            <table className="w-full text-sm">
+              <thead>
+                <tr className="border-b border-line text-left text-xs text-ink-faint">
+                  <th className="px-4 py-2">Date</th>
+                  <th className="px-4 py-2">Entry</th>
+                  <th className="px-4 py-2">Reference</th>
+                  <th className="px-4 py-2 text-right">Debit</th>
+                  <th className="px-4 py-2 text-right">Credit</th>
+                  <th className="px-4 py-2 text-right">Balance</th>
                 </tr>
-              ))}
-            </tbody>
-          </table>
+              </thead>
+              <tbody>
+                {s.lines.map((l, i) => (
+                  <tr key={i} className="border-b border-line last:border-0">
+                    <td className="px-4 py-2 text-ink-muted">{formatDate(l.date)}</td>
+                    <td className="px-4 py-2">{statementKindLabel(l.kind)}</td>
+                    <td className="px-4 py-2 tabular-nums text-ink-muted">{l.reference ?? '—'}</td>
+                    <td className="px-4 py-2 text-right tabular-nums">
+                      {Number(l.debit) ? formatMoney(l.debit, 'INR') : ''}
+                    </td>
+                    <td className="px-4 py-2 text-right tabular-nums">
+                      {Number(l.credit) ? formatMoney(l.credit, 'INR') : ''}
+                    </td>
+                    <td className="px-4 py-2 text-right font-medium tabular-nums">
+                      {formatMoney(l.balance, 'INR')}
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </TableCards>
         )}
       </Card>
 

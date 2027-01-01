@@ -11,6 +11,7 @@ import {
 } from '@hsdg/contracts';
 import { apiFetch } from '@/lib/api';
 import { formatDate } from '@/lib/format';
+import { TableCards } from '@/components/phone';
 import { Badge, Button, EmptyState, Panel, Spinner } from '@/components/ui';
 import { AcceptanceDesk } from './acceptance-desk';
 import { ApplicabilityForm } from './applicability-form';
@@ -103,7 +104,7 @@ export function TaxAuditTab({ engagementId }: { engagementId: string }): JSX.Ele
           No tax audit on this engagement yet. A year gets one when the report is on its calendar.
         </EmptyState>
       ) : (
-        <div className="overflow-x-auto">
+        <TableCards>
           <table className="w-full text-sm">
             <thead className="text-left text-xs uppercase tracking-wide text-ink-faint">
               <tr>
@@ -251,7 +252,7 @@ export function TaxAuditTab({ engagementId }: { engagementId: string }): JSX.Ele
               ))}
             </tbody>
           </table>
-        </div>
+        </TableCards>
       )}
     </Panel>
   );

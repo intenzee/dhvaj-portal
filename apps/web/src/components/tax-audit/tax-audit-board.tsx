@@ -6,6 +6,7 @@ import { useQuery } from '@tanstack/react-query';
 import { TAX_AUDIT_STAGE_LABEL, formatInr, type TaxAuditBoard } from '@hsdg/contracts';
 import { apiFetch } from '@/lib/api';
 import { formatDate } from '@/lib/format';
+import { TableCards } from '@/components/phone';
 import { Badge, EmptyState, Panel, Spinner } from '@/components/ui';
 import { Field, Select } from '@/components/form';
 import { TAX_AUDITS_KEY } from './keys';
@@ -86,7 +87,7 @@ export function TaxAuditBoardPanel({ today }: { today: string }): JSX.Element {
                 Nothing at risk: every open audit is on its dates.
               </p>
             ) : (
-              <div className="overflow-x-auto">
+              <TableCards>
                 <table className="w-full text-sm">
                   <thead className="text-left text-xs uppercase tracking-wide text-ink-faint">
                     <tr>
@@ -157,7 +158,7 @@ export function TaxAuditBoardPanel({ today }: { today: string }): JSX.Element {
                     ))}
                   </tbody>
                 </table>
-              </div>
+              </TableCards>
             )}
           </section>
 

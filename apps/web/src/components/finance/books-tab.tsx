@@ -15,6 +15,7 @@ import { formatDate, formatMoney } from '@/lib/format';
 import { useToast } from '@/lib/toast';
 import { Modal } from '@/components/modal';
 import { Field, Input } from '@/components/form';
+import { TableCards } from '@/components/phone';
 import {
   Badge,
   Button,
@@ -153,43 +154,45 @@ export function BooksTab({ month }: { month: string }): JSX.Element {
           {m.vouchers.length === 0 ? (
             <div className="p-4 text-sm text-ink-muted">No billing this month.</div>
           ) : (
-            <table className="min-w-full text-sm">
-              <thead>
-                <tr className="border-b border-line text-left text-xs text-ink-muted">
-                  <th className="px-4 py-2 font-medium">Date</th>
-                  <th className="px-4 py-2 font-medium">Type</th>
-                  <th className="px-4 py-2 font-medium">Number</th>
-                  <th className="px-4 py-2 font-medium">Party</th>
-                  <th className="px-4 py-2 font-medium">Narration</th>
-                  <th className="px-4 py-2 text-right font-medium">Amount</th>
-                  <th className="px-4 py-2 font-medium">Books</th>
-                </tr>
-              </thead>
-              <tbody>
-                {m.vouchers.map((v) => (
-                  <tr
-                    key={`${v.source}-${v.sourceId}`}
-                    className="border-b border-line last:border-0"
-                  >
-                    <td className="whitespace-nowrap px-4 py-2">{formatDate(v.date)}</td>
-                    <td className="px-4 py-2">{v.type}</td>
-                    <td className="px-4 py-2 font-mono text-xs">{v.number}</td>
-                    <td className="px-4 py-2">{v.party}</td>
-                    <td className="px-4 py-2 text-ink-muted">{v.narration}</td>
-                    <td className="px-4 py-2 text-right tabular-nums">
-                      {formatMoney(voucherAmount(v))}
-                    </td>
-                    <td className="px-4 py-2">
-                      {v.exportedAt ? (
-                        <Badge tone="success">Exported {formatDate(v.exportedAt)}</Badge>
-                      ) : (
-                        <Badge tone="warn">Pending</Badge>
-                      )}
-                    </td>
+            <TableCards className="max-md:p-3">
+              <table className="min-w-full text-sm">
+                <thead>
+                  <tr className="border-b border-line text-left text-xs text-ink-muted">
+                    <th className="px-4 py-2 font-medium">Date</th>
+                    <th className="px-4 py-2 font-medium">Type</th>
+                    <th className="px-4 py-2 font-medium">Number</th>
+                    <th className="px-4 py-2 font-medium">Party</th>
+                    <th className="px-4 py-2 font-medium">Narration</th>
+                    <th className="px-4 py-2 text-right font-medium">Amount</th>
+                    <th className="px-4 py-2 font-medium">Books</th>
                   </tr>
-                ))}
-              </tbody>
-            </table>
+                </thead>
+                <tbody>
+                  {m.vouchers.map((v) => (
+                    <tr
+                      key={`${v.source}-${v.sourceId}`}
+                      className="border-b border-line last:border-0"
+                    >
+                      <td className="whitespace-nowrap px-4 py-2">{formatDate(v.date)}</td>
+                      <td className="px-4 py-2">{v.type}</td>
+                      <td className="px-4 py-2 font-mono text-xs">{v.number}</td>
+                      <td className="px-4 py-2">{v.party}</td>
+                      <td className="px-4 py-2 text-ink-muted">{v.narration}</td>
+                      <td className="px-4 py-2 text-right tabular-nums">
+                        {formatMoney(voucherAmount(v))}
+                      </td>
+                      <td className="px-4 py-2">
+                        {v.exportedAt ? (
+                          <Badge tone="success">Exported {formatDate(v.exportedAt)}</Badge>
+                        ) : (
+                          <Badge tone="warn">Pending</Badge>
+                        )}
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </TableCards>
           )}
         </CardBody>
       </Card>

@@ -26,6 +26,7 @@ import {
 import { apiFetch, ApiError } from '@/lib/api';
 import { formatDate } from '@/lib/format';
 import { useToast } from '@/lib/toast';
+import { TableCards } from '@/components/phone';
 import { Badge, Button, Spinner } from '@/components/ui';
 import { Field, Input, Select, Textarea } from '@/components/form';
 import { ExpandToggle } from '@/components/inline-panel';
@@ -105,56 +106,58 @@ export function TaxAuditClauseLibrarySection(): JSX.Element {
         <p className="text-sm text-danger-600">Could not load the Form 3CD Library.</p>
       ) : (
         <>
-          <table className="w-full text-sm">
-            <thead className="text-left text-xs text-ink-muted">
-              <tr>
-                <th className="py-1">Version</th>
-                <th>Name</th>
-                <th>Act</th>
-                <th>From</th>
-                <th>Clauses</th>
-                <th>Status</th>
-                <th />
-              </tr>
-            </thead>
-            <tbody className="divide-y divide-line">
-              {v.versions.map((r) => (
-                <tr
-                  key={r.versionNo}
-                  className={r.versionNo === sel?.versionNo ? 'bg-primary-50/40' : ''}
-                >
-                  <td className="py-1.5 font-mono text-xs">v{r.versionNo}</td>
-                  <td>
-                    {r.label}
-                    {r.basedOnVersionNo && (
-                      <span className="text-xs text-ink-faint"> (from v{r.basedOnVersionNo})</span>
-                    )}
-                  </td>
-                  <td className="text-xs">{ACT_LABEL[r.act]}</td>
-                  <td className="text-xs">FY {r.appliesFromFy}</td>
-                  <td>{r.clauseCount}</td>
-                  <td>
-                    <Badge tone={r.status === 'draft' ? 'warn' : 'success'}>
-                      {r.status === 'draft'
-                        ? 'Draft'
-                        : `Published ${r.publishedAt ? formatDate(r.publishedAt) : ''}`}
-                    </Badge>
-                  </td>
-                  <td className="text-right">
-                    {r.versionNo !== sel?.versionNo && (
-                      <button
-                        type="button"
-                        className="text-xs text-primary-700 hover:underline"
-                        onClick={() => setVersionNo(r.versionNo)}
-                      >
-                        View
-                      </button>
-                    )}
-                  </td>
+          <TableCards>
+            <table className="w-full text-sm">
+              <thead className="text-left text-xs text-ink-muted">
+                <tr>
+                  <th className="py-1">Version</th>
+                  <th>Name</th>
+                  <th>Act</th>
+                  <th>From</th>
+                  <th>Clauses</th>
+                  <th>Status</th>
+                  <th />
                 </tr>
-              ))}
-            </tbody>
-          </table>
+              </thead>
+              <tbody className="divide-y divide-line">
+                {v.versions.map((r) => (
+                  <tr
+                    key={r.versionNo}
+                    className={r.versionNo === sel?.versionNo ? 'bg-primary-50/40' : ''}
+                  >
+                    <td className="py-1.5 font-mono text-xs">v{r.versionNo}</td>
+                    <td>
+                      {r.label}
+                      {r.basedOnVersionNo && (
+                        <span className="text-xs text-ink-faint"> (from v{r.basedOnVersionNo})</span>
+                      )}
+                    </td>
+                    <td className="text-xs">{ACT_LABEL[r.act]}</td>
+                    <td className="text-xs">FY {r.appliesFromFy}</td>
+                    <td>{r.clauseCount}</td>
+                    <td>
+                      <Badge tone={r.status === 'draft' ? 'warn' : 'success'}>
+                        {r.status === 'draft'
+                          ? 'Draft'
+                          : `Published ${r.publishedAt ? formatDate(r.publishedAt) : ''}`}
+                      </Badge>
+                    </td>
+                    <td className="text-right">
+                      {r.versionNo !== sel?.versionNo && (
+                        <button
+                          type="button"
+                          className="text-xs text-primary-700 hover:underline"
+                          onClick={() => setVersionNo(r.versionNo)}
+                        >
+                          View
+                        </button>
+                      )}
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </TableCards>
 
           {!draft && (
             <NewDraftForm

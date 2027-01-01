@@ -28,6 +28,7 @@ import {
   recentFys,
 } from '@/lib/filing-figures';
 import { EntityPicker, type Picked } from '@/components/entity-picker';
+import { TableCards } from '@/components/phone';
 import {
   Badge,
   Button,
@@ -290,7 +291,7 @@ export default function FilingFiguresPage(): JSX.Element {
                     <span className="text-sm font-normal text-ink-muted">· {rows.length}</span>
                   </CardTitle>
                 </CardHeader>
-                <div className="overflow-x-auto">
+                <TableCards>
                   <table className="min-w-full text-sm">
                     <thead className="bg-surface-sunken text-left text-xs text-ink-muted">
                       <tr>
@@ -405,7 +406,7 @@ export default function FilingFiguresPage(): JSX.Element {
                       </tr>
                     </tbody>
                   </table>
-                </div>
+                </TableCards>
               </Card>
             );
           })}

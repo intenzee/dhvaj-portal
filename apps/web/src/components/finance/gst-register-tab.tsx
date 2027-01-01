@@ -7,6 +7,7 @@ import type { GstOutwardRegister, GstTotals } from '@hsdg/contracts';
 import { apiFetch, ApiError, downloadFile } from '@/lib/api';
 import { formatDate, formatMoney } from '@/lib/format';
 import { useToast } from '@/lib/toast';
+import { TableCards } from '@/components/phone';
 import {
   Badge,
   Button,
@@ -118,42 +119,44 @@ export function GstRegisterTab({ month }: { month: string }): JSX.Element {
           )}
         </CardHeader>
         <CardBody className="overflow-x-auto p-0">
-          <table className="min-w-full text-sm">
-            <thead>
-              <tr className="border-b border-line text-left text-xs text-ink-muted">
-                <th className="px-4 py-2 font-medium" />
-                {COLUMNS.map((c) => (
-                  <th key={c.key} className="px-4 py-2 text-right font-medium">
-                    {c.label}
-                  </th>
-                ))}
-              </tr>
-            </thead>
-            <tbody>
-              {(
-                [
-                  ['Invoices in the portal', t.invoices.portal],
-                  ['Invoices in the register', t.invoices.register],
-                  ['Difference', tieDifference(t.invoices.portal, t.invoices.register)],
-                  ['Credit notes in the portal', t.creditNotes.portal],
-                  ['Credit notes in the register', t.creditNotes.register],
-                  ['Difference', tieDifference(t.creditNotes.portal, t.creditNotes.register)],
-                ] as [string, GstTotals][]
-              ).map(([label, row], i) => (
-                <tr
-                  key={i}
-                  className={label === 'Difference' ? 'border-b border-line bg-surface-sunken' : ''}
-                >
-                  <td className="px-4 py-2 text-ink">{label}</td>
+          <TableCards className="max-md:p-3">
+            <table className="min-w-full text-sm">
+              <thead>
+                <tr className="border-b border-line text-left text-xs text-ink-muted">
+                  <th className="px-4 py-2 font-medium" />
                   {COLUMNS.map((c) => (
-                    <td key={c.key} className="px-4 py-2 text-right tabular-nums">
-                      {formatMoney(row[c.key])}
-                    </td>
+                    <th key={c.key} className="px-4 py-2 text-right font-medium">
+                      {c.label}
+                    </th>
                   ))}
                 </tr>
-              ))}
-            </tbody>
-          </table>
+              </thead>
+              <tbody>
+                {(
+                  [
+                    ['Invoices in the portal', t.invoices.portal],
+                    ['Invoices in the register', t.invoices.register],
+                    ['Difference', tieDifference(t.invoices.portal, t.invoices.register)],
+                    ['Credit notes in the portal', t.creditNotes.portal],
+                    ['Credit notes in the register', t.creditNotes.register],
+                    ['Difference', tieDifference(t.creditNotes.portal, t.creditNotes.register)],
+                  ] as [string, GstTotals][]
+                ).map(([label, row], i) => (
+                  <tr
+                    key={i}
+                    className={label === 'Difference' ? 'border-b border-line bg-surface-sunken' : ''}
+                  >
+                    <td className="px-4 py-2 text-ink">{label}</td>
+                    {COLUMNS.map((c) => (
+                      <td key={c.key} className="px-4 py-2 text-right tabular-nums">
+                        {formatMoney(row[c.key])}
+                      </td>
+                    ))}
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </TableCards>
         </CardBody>
       </Card>
 
@@ -181,32 +184,34 @@ export function GstRegisterTab({ month }: { month: string }): JSX.Element {
             <CardTitle>B2B invoices</CardTitle>
           </CardHeader>
           <CardBody className="overflow-x-auto p-0">
-            <table className="min-w-full text-sm">
-              <thead>
-                <tr className="border-b border-line text-left text-xs text-ink-muted">
-                  <th className="px-4 py-2 font-medium">Invoice</th>
-                  <th className="px-4 py-2 font-medium">Date</th>
-                  <th className="px-4 py-2 font-medium">Client</th>
-                  <th className="px-4 py-2 font-medium">GSTIN</th>
-                  <th className="px-4 py-2 font-medium">POS</th>
-                  <th className="px-4 py-2 text-right font-medium">Value</th>
-                </tr>
-              </thead>
-              <tbody>
-                {r.b2b.map((i) => (
-                  <tr key={i.invoiceId} className="border-b border-line last:border-0">
-                    <td className="px-4 py-2 font-mono text-xs">{i.invoiceNumber}</td>
-                    <td className="px-4 py-2">{formatDate(i.invoiceDate)}</td>
-                    <td className="px-4 py-2">{i.clientName}</td>
-                    <td className="px-4 py-2 font-mono text-xs">{i.clientGstin}</td>
-                    <td className="px-4 py-2">{i.placeOfSupply}</td>
-                    <td className="px-4 py-2 text-right tabular-nums">
-                      {formatMoney(i.invoiceValue)}
-                    </td>
+            <TableCards className="max-md:p-3">
+              <table className="min-w-full text-sm">
+                <thead>
+                  <tr className="border-b border-line text-left text-xs text-ink-muted">
+                    <th className="px-4 py-2 font-medium">Invoice</th>
+                    <th className="px-4 py-2 font-medium">Date</th>
+                    <th className="px-4 py-2 font-medium">Client</th>
+                    <th className="px-4 py-2 font-medium">GSTIN</th>
+                    <th className="px-4 py-2 font-medium">POS</th>
+                    <th className="px-4 py-2 text-right font-medium">Value</th>
                   </tr>
-                ))}
-              </tbody>
-            </table>
+                </thead>
+                <tbody>
+                  {r.b2b.map((i) => (
+                    <tr key={i.invoiceId} className="border-b border-line last:border-0">
+                      <td className="px-4 py-2 font-mono text-xs">{i.invoiceNumber}</td>
+                      <td className="px-4 py-2">{formatDate(i.invoiceDate)}</td>
+                      <td className="px-4 py-2">{i.clientName}</td>
+                      <td className="px-4 py-2 font-mono text-xs">{i.clientGstin}</td>
+                      <td className="px-4 py-2">{i.placeOfSupply}</td>
+                      <td className="px-4 py-2 text-right tabular-nums">
+                        {formatMoney(i.invoiceValue)}
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </TableCards>
           </CardBody>
         </Card>
       )}
@@ -217,35 +222,37 @@ export function GstRegisterTab({ month }: { month: string }): JSX.Element {
             <CardTitle>Documents issued (13)</CardTitle>
           </CardHeader>
           <CardBody className="overflow-x-auto p-0">
-            <table className="min-w-full text-sm">
-              <thead>
-                <tr className="border-b border-line text-left text-xs text-ink-muted">
-                  <th className="px-4 py-2 font-medium">Nature</th>
-                  <th className="px-4 py-2 font-medium">From</th>
-                  <th className="px-4 py-2 font-medium">To</th>
-                  <th className="px-4 py-2 text-right font-medium">Total</th>
-                  <th className="px-4 py-2 text-right font-medium">Cancelled</th>
-                  <th className="px-4 py-2 text-right font-medium">Net issued</th>
-                </tr>
-              </thead>
-              <tbody>
-                {r.docs.map((d) => (
-                  <tr
-                    key={`${d.nature}-${d.series}`}
-                    className="border-b border-line last:border-0"
-                  >
-                    <td className="px-4 py-2">
-                      {d.nature === 'invoices' ? 'Invoices' : 'Credit notes'}
-                    </td>
-                    <td className="px-4 py-2 font-mono text-xs">{d.from}</td>
-                    <td className="px-4 py-2 font-mono text-xs">{d.to}</td>
-                    <td className="px-4 py-2 text-right">{d.total}</td>
-                    <td className="px-4 py-2 text-right">{d.cancelled}</td>
-                    <td className="px-4 py-2 text-right">{d.netIssued}</td>
+            <TableCards className="max-md:p-3">
+              <table className="min-w-full text-sm">
+                <thead>
+                  <tr className="border-b border-line text-left text-xs text-ink-muted">
+                    <th className="px-4 py-2 font-medium">Nature</th>
+                    <th className="px-4 py-2 font-medium">From</th>
+                    <th className="px-4 py-2 font-medium">To</th>
+                    <th className="px-4 py-2 text-right font-medium">Total</th>
+                    <th className="px-4 py-2 text-right font-medium">Cancelled</th>
+                    <th className="px-4 py-2 text-right font-medium">Net issued</th>
                   </tr>
-                ))}
-              </tbody>
-            </table>
+                </thead>
+                <tbody>
+                  {r.docs.map((d) => (
+                    <tr
+                      key={`${d.nature}-${d.series}`}
+                      className="border-b border-line last:border-0"
+                    >
+                      <td className="px-4 py-2">
+                        {d.nature === 'invoices' ? 'Invoices' : 'Credit notes'}
+                      </td>
+                      <td className="px-4 py-2 font-mono text-xs">{d.from}</td>
+                      <td className="px-4 py-2 font-mono text-xs">{d.to}</td>
+                      <td className="px-4 py-2 text-right">{d.total}</td>
+                      <td className="px-4 py-2 text-right">{d.cancelled}</td>
+                      <td className="px-4 py-2 text-right">{d.netIssued}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </TableCards>
           </CardBody>
         </Card>
       )}

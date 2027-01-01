@@ -7,6 +7,7 @@ import { useAuth } from '@/lib/auth';
 import { can } from '@/lib/principal';
 import { readsPeople } from '@/lib/people';
 import { cn } from '@/lib/cn';
+import { ScrollTabs } from '@/components/phone';
 
 /**
  * The People area's own tabs, gated as the sidebar gates them (every role holds
@@ -55,25 +56,27 @@ export function PeopleSubnav(): JSX.Element {
     href === '/people' ? pathname === href : pathname === href || pathname.startsWith(`${href}/`);
 
   return (
-    <nav aria-label="People" className="mb-4 flex flex-wrap gap-1 border-b border-line-strong">
-      {links
-        .filter((l) => l.show)
-        .map((l) => (
-          <Link
-            key={l.href}
-            href={l.href}
-            aria-current={active(l.href) ? 'page' : undefined}
-            className={cn(
-              'border-b-2 px-3 py-2 text-sm font-medium transition',
-              active(l.href)
-                ? 'border-primary-600 text-primary-700'
-                : 'border-transparent text-ink-muted hover:text-ink',
-            )}
-          >
-            {l.label}
-          </Link>
-        ))}
-    </nav>
+    <ScrollTabs className="mb-4 border-b border-line-strong">
+      <nav aria-label="People" className="flex gap-1 md:flex-wrap">
+        {links
+          .filter((l) => l.show)
+          .map((l) => (
+            <Link
+              key={l.href}
+              href={l.href}
+              aria-current={active(l.href) ? 'page' : undefined}
+              className={cn(
+                'border-b-2 px-3 py-2 text-sm font-medium transition',
+                active(l.href)
+                  ? 'border-primary-600 text-primary-700'
+                  : 'border-transparent text-ink-muted hover:text-ink',
+              )}
+            >
+              {l.label}
+            </Link>
+          ))}
+      </nav>
+    </ScrollTabs>
   );
 }
 

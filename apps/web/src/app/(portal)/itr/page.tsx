@@ -50,6 +50,7 @@ import {
   remindersToSend,
   type ReminderToSend,
 } from '@/components/filing/client-chase';
+import { TableCards } from '@/components/phone';
 import { Badge, Button, EmptyState, PageHeader, Spinner } from '@/components/ui';
 import { Field, Input, Select } from '@/components/form';
 
@@ -309,7 +310,7 @@ function ItrSeasonScreen(): JSX.Element {
       )}
 
       {rows.length > 0 && (
-        <div className="overflow-x-auto rounded-lg border border-line bg-surface">
+        <TableCards className="rounded-lg border border-line bg-surface max-md:border-0 max-md:bg-transparent">
           <table className="min-w-full divide-y divide-line text-sm">
             <thead className="bg-surface-sunken text-left text-xs uppercase tracking-wide text-ink-muted">
               <tr>
@@ -418,7 +419,7 @@ function ItrSeasonScreen(): JSX.Element {
               ))}
             </tbody>
           </table>
-        </div>
+        </TableCards>
       )}
 
       <BulkAssignModal

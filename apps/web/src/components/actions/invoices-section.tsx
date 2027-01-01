@@ -36,6 +36,7 @@ import { useAuth } from '@/lib/auth';
 import { useFeatureFlags } from '@/lib/feature-flags';
 import { formatDate, humanize } from '@/lib/format';
 import { useToast } from '@/lib/toast';
+import { TableCards } from '@/components/phone';
 import { Card, EmptyState, Button, Spinner } from '@/components/ui';
 import { StatusBadge } from '@/components/status-badge';
 import { Modal } from '@/components/modal';
@@ -164,37 +165,39 @@ export function InvoicesSection({ engagementId }: { engagementId: string }): JSX
             </div>
           )}
           {items.length > 0 && (
-            <table className="w-full text-sm">
-              <thead>
-                <tr className="border-b border-line text-left text-xs uppercase tracking-wide text-ink-faint">
-                  <th className="px-4 py-2">Number</th>
-                  <th className="px-4 py-2">Status</th>
-                  <th className="px-4 py-2">Issued</th>
-                  <th className="px-4 py-2">Due</th>
-                  <th className="px-4 py-2 text-right">Total</th>
-                </tr>
-              </thead>
-              <tbody>
-                {items.map((inv) => (
-                  <tr
-                    key={inv.id}
-                    className="cursor-pointer border-b border-line last:border-0 hover:bg-surface-sunken"
-                    onClick={() => setOpenInvoiceId(inv.id)}
-                  >
-                    <td className="px-4 py-2 font-medium text-ink">
-                      <FileText className="mr-1.5 inline h-3.5 w-3.5 text-ink-faint" />
-                      {inv.invoiceNumber ?? <span className="font-normal italic text-ink-faint">Draft</span>}
-                    </td>
-                    <td className="px-4 py-2"><StatusBadge status={inv.status} /></td>
-                    <td className="px-4 py-2 text-ink-muted">{formatDate(inv.issueDate)}</td>
-                    <td className="px-4 py-2 text-ink-muted">{formatDate(inv.dueDate)}</td>
-                    <td className="px-4 py-2 text-right font-medium text-ink">
-                      {money(inv.total, inv.currency)}
-                    </td>
+            <TableCards className="max-md:p-3">
+              <table className="w-full text-sm">
+                <thead>
+                  <tr className="border-b border-line text-left text-xs uppercase tracking-wide text-ink-faint">
+                    <th className="px-4 py-2">Number</th>
+                    <th className="px-4 py-2">Status</th>
+                    <th className="px-4 py-2">Issued</th>
+                    <th className="px-4 py-2">Due</th>
+                    <th className="px-4 py-2 text-right">Total</th>
                   </tr>
-                ))}
-              </tbody>
-            </table>
+                </thead>
+                <tbody>
+                  {items.map((inv) => (
+                    <tr
+                      key={inv.id}
+                      className="cursor-pointer border-b border-line last:border-0 hover:bg-surface-sunken"
+                      onClick={() => setOpenInvoiceId(inv.id)}
+                    >
+                      <td className="px-4 py-2 font-medium text-ink">
+                        <FileText className="mr-1.5 inline h-3.5 w-3.5 text-ink-faint" />
+                        {inv.invoiceNumber ?? <span className="font-normal italic text-ink-faint">Draft</span>}
+                      </td>
+                      <td className="px-4 py-2"><StatusBadge status={inv.status} /></td>
+                      <td className="px-4 py-2 text-ink-muted">{formatDate(inv.issueDate)}</td>
+                      <td className="px-4 py-2 text-ink-muted">{formatDate(inv.dueDate)}</td>
+                      <td className="px-4 py-2 text-right font-medium text-ink">
+                        {money(inv.total, inv.currency)}
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </TableCards>
           )}
         </Card>
       </section>
@@ -415,7 +418,7 @@ export function CreateInvoiceModal({
       }
     >
       <div className="space-y-4">
-        <div className="grid grid-cols-3 gap-3">
+        <div className="grid grid-cols-3 gap-3 max-md:grid-cols-1">
           <Field label="Currency">
             <Input value={currency} onChange={(e) => setCurrency(e.target.value.toUpperCase())} maxLength={3} />
           </Field>
@@ -429,7 +432,7 @@ export function CreateInvoiceModal({
           )}
         </div>
         {gstMode && (
-          <div className="grid grid-cols-3 gap-3">
+          <div className="grid grid-cols-3 gap-3 max-md:grid-cols-1">
             <Field label="Client GSTIN" hint="Blank: the client's only GSTIN, if it has one.">
               <Input value={clientGstin} maxLength={15} onChange={(e) => setClientGstin(e.target.value)} />
             </Field>
@@ -768,7 +771,7 @@ export function InvoiceDetailModal({
       {invoice.isLoading && <Spinner />}
       {inv && (
         <div className="space-y-4">
-          <div className="grid grid-cols-3 gap-4 text-sm">
+          <div className="grid grid-cols-3 gap-4 text-sm max-md:grid-cols-2">
             <Fact label="Status" value={humanize(inv.status)} />
             <Fact label="Issued" value={formatDate(inv.issueDate)} />
             <Fact label="Due" value={formatDate(inv.dueDate)} />
@@ -951,149 +954,151 @@ export function InvoiceDetailModal({
             </div>
           )}
 
-          <table className="w-full text-sm">
-            <thead>
-              <tr className="border-b border-line text-left text-xs uppercase tracking-wide text-ink-faint">
-                <th className="px-2 py-1.5">Description</th>
-                <th className="px-2 py-1.5">{gstMode ? 'SAC · GST' : 'SAC'}</th>
-                <th className="px-2 py-1.5 text-right">Qty</th>
-                <th className="px-2 py-1.5 text-right">Unit</th>
-                <th className="px-2 py-1.5 text-right">Amount</th>
-                {editable && <th className="px-2 py-1.5" />}
-              </tr>
-            </thead>
-            <tbody>
-              {inv.lines.length === 0 && (
-                <tr><td colSpan={6} className="px-2 py-3 text-ink-faint">No lines yet.</td></tr>
-              )}
-              {inv.lines.map((l) =>
-                line?.id === l.id ? (
-                  <tr key={l.id} className="border-b border-line last:border-0" data-testid="invoice-line-edit">
-                    <td className="px-2 py-1.5">
-                      <Input
-                        aria-label="Description"
-                        value={line.description}
-                        onChange={(e) => setLine({ ...line, description: e.target.value })}
-                      />
-                    </td>
-                    <td className="px-2 py-1.5">
-                      {gstMode ? (
-                        <Select
-                          className="w-20"
-                          aria-label="GST rate"
-                          value={line.gstRate}
-                          onChange={(e) => setLine({ ...line, gstRate: e.target.value })}
-                        >
-                          {GST_RATES.map((r) => (
-                            <option key={r} value={String(r)}>{r}%</option>
-                          ))}
-                        </Select>
-                      ) : (
-                        <span className="text-ink-muted">{l.sacCode ?? '—'}</span>
-                      )}
-                    </td>
-                    <td className="px-2 py-1.5">
-                      <Input
-                        className="w-16 text-right"
-                        aria-label="Quantity"
-                        value={line.quantity}
-                        onChange={(e) => setLine({ ...line, quantity: e.target.value })}
-                      />
-                    </td>
-                    <td className="px-2 py-1.5">
-                      <Input
-                        className="w-28 text-right"
-                        aria-label="Unit amount"
-                        inputMode="decimal"
-                        value={line.unitAmount}
-                        onChange={(e) => setLine({ ...line, unitAmount: e.target.value })}
-                      />
-                    </td>
-                    <td className="px-2 py-1.5 text-right text-ink-faint">—</td>
-                    <td className="whitespace-nowrap px-2 py-1.5 text-right">
-                      <button
-                        type="button"
-                        className="rounded p-1 text-primary-600 hover:text-primary-700 disabled:opacity-50"
-                        onClick={() => saveLine.mutate(line)}
-                        disabled={!line.description.trim() || saveLine.isPending}
-                        aria-label="Save line"
-                      >
-                        <Check className="h-4 w-4" />
-                      </button>
-                      <button
-                        type="button"
-                        className="rounded p-1 text-ink-faint hover:text-ink"
-                        onClick={() => setLine(null)}
-                        aria-label="Cancel editing"
-                      >
-                        <X className="h-4 w-4" />
-                      </button>
-                    </td>
-                  </tr>
-                ) : (
-                <tr key={l.id} className="border-b border-line last:border-0">
-                  <td className="px-2 py-1.5 text-ink">
-                    {l.description}
-                    {l.componentName && <span className="ml-2 text-xs text-ink-faint">· {l.componentName}</span>}
-                  </td>
-                  <td className="px-2 py-1.5 text-ink-muted">
-                    {l.sacCode ?? '—'}
-                    {lineRateLabel(l.gstRate) && ` · ${lineRateLabel(l.gstRate)}`}
-                  </td>
-                  <td className="px-2 py-1.5 text-right text-ink-muted">{l.quantity}</td>
-                  <td className="px-2 py-1.5 text-right text-ink-muted">{money(l.unitAmount, inv.currency)}</td>
-                  <td className="px-2 py-1.5 text-right font-medium text-ink">{money(l.amount, inv.currency)}</td>
-                  {editable && (
-                    <td className="whitespace-nowrap px-2 py-1.5 text-right">
-                      <button
-                        type="button"
-                        className="rounded p-1 text-ink-faint hover:text-ink"
-                        onClick={() =>
-                          setLine({
-                            id: l.id,
-                            description: l.description,
-                            quantity: String(Number(l.quantity)),
-                            unitAmount: String(Number(l.unitAmount)),
-                            gstRate: String(Number(l.gstRate ?? 0)),
-                          })
-                        }
-                        aria-label="Edit line"
-                      >
-                        <Pencil className="h-4 w-4" />
-                      </button>
-                      {(isDraft || inv.lines.length > 1) && (
+          <TableCards>
+            <table className="w-full text-sm">
+              <thead>
+                <tr className="border-b border-line text-left text-xs uppercase tracking-wide text-ink-faint">
+                  <th className="px-2 py-1.5">Description</th>
+                  <th className="px-2 py-1.5">{gstMode ? 'SAC · GST' : 'SAC'}</th>
+                  <th className="px-2 py-1.5 text-right">Qty</th>
+                  <th className="px-2 py-1.5 text-right">Unit</th>
+                  <th className="px-2 py-1.5 text-right">Amount</th>
+                  {editable && <th className="px-2 py-1.5" />}
+                </tr>
+              </thead>
+              <tbody>
+                {inv.lines.length === 0 && (
+                  <tr><td colSpan={6} className="px-2 py-3 text-ink-faint">No lines yet.</td></tr>
+                )}
+                {inv.lines.map((l) =>
+                  line?.id === l.id ? (
+                    <tr key={l.id} className="border-b border-line last:border-0" data-testid="invoice-line-edit">
+                      <td className="px-2 py-1.5">
+                        <Input
+                          aria-label="Description"
+                          value={line.description}
+                          onChange={(e) => setLine({ ...line, description: e.target.value })}
+                        />
+                      </td>
+                      <td className="px-2 py-1.5">
+                        {gstMode ? (
+                          <Select
+                            className="w-20"
+                            aria-label="GST rate"
+                            value={line.gstRate}
+                            onChange={(e) => setLine({ ...line, gstRate: e.target.value })}
+                          >
+                            {GST_RATES.map((r) => (
+                              <option key={r} value={String(r)}>{r}%</option>
+                            ))}
+                          </Select>
+                        ) : (
+                          <span className="text-ink-muted">{l.sacCode ?? '—'}</span>
+                        )}
+                      </td>
+                      <td className="px-2 py-1.5">
+                        <Input
+                          className="w-16 text-right"
+                          aria-label="Quantity"
+                          value={line.quantity}
+                          onChange={(e) => setLine({ ...line, quantity: e.target.value })}
+                        />
+                      </td>
+                      <td className="px-2 py-1.5">
+                        <Input
+                          className="w-28 text-right"
+                          aria-label="Unit amount"
+                          inputMode="decimal"
+                          value={line.unitAmount}
+                          onChange={(e) => setLine({ ...line, unitAmount: e.target.value })}
+                        />
+                      </td>
+                      <td className="px-2 py-1.5 text-right text-ink-faint">—</td>
+                      <td className="whitespace-nowrap px-2 py-1.5 text-right">
                         <button
                           type="button"
-                          className="rounded p-1 text-ink-faint hover:text-danger-600"
-                          onClick={() => removeLine.mutate(l.id)}
-                          aria-label="Remove line"
+                          className="rounded p-1 text-primary-600 hover:text-primary-700 disabled:opacity-50"
+                          onClick={() => saveLine.mutate(line)}
+                          disabled={!line.description.trim() || saveLine.isPending}
+                          aria-label="Save line"
                         >
-                          <Trash2 className="h-4 w-4" />
+                          <Check className="h-4 w-4" />
                         </button>
-                      )}
+                        <button
+                          type="button"
+                          className="rounded p-1 text-ink-faint hover:text-ink"
+                          onClick={() => setLine(null)}
+                          aria-label="Cancel editing"
+                        >
+                          <X className="h-4 w-4" />
+                        </button>
+                      </td>
+                    </tr>
+                  ) : (
+                  <tr key={l.id} className="border-b border-line last:border-0">
+                    <td className="px-2 py-1.5 text-ink">
+                      {l.description}
+                      {l.componentName && <span className="ml-2 text-xs text-ink-faint">· {l.componentName}</span>}
                     </td>
-                  )}
+                    <td className="px-2 py-1.5 text-ink-muted">
+                      {l.sacCode ?? '—'}
+                      {lineRateLabel(l.gstRate) && ` · ${lineRateLabel(l.gstRate)}`}
+                    </td>
+                    <td className="px-2 py-1.5 text-right text-ink-muted">{l.quantity}</td>
+                    <td className="px-2 py-1.5 text-right text-ink-muted">{money(l.unitAmount, inv.currency)}</td>
+                    <td className="px-2 py-1.5 text-right font-medium text-ink">{money(l.amount, inv.currency)}</td>
+                    {editable && (
+                      <td className="whitespace-nowrap px-2 py-1.5 text-right">
+                        <button
+                          type="button"
+                          className="rounded p-1 text-ink-faint hover:text-ink"
+                          onClick={() =>
+                            setLine({
+                              id: l.id,
+                              description: l.description,
+                              quantity: String(Number(l.quantity)),
+                              unitAmount: String(Number(l.unitAmount)),
+                              gstRate: String(Number(l.gstRate ?? 0)),
+                            })
+                          }
+                          aria-label="Edit line"
+                        >
+                          <Pencil className="h-4 w-4" />
+                        </button>
+                        {(isDraft || inv.lines.length > 1) && (
+                          <button
+                            type="button"
+                            className="rounded p-1 text-ink-faint hover:text-danger-600"
+                            onClick={() => removeLine.mutate(l.id)}
+                            aria-label="Remove line"
+                          >
+                            <Trash2 className="h-4 w-4" />
+                          </button>
+                        )}
+                      </td>
+                    )}
+                  </tr>
+                  ),
+                )}
+              </tbody>
+              <tfoot>
+                <tr className="text-sm">
+                  <td className="px-2 pt-2 text-right text-ink-muted" colSpan={editable ? 5 : 4}>Subtotal</td>
+                  <td className="px-2 pt-2 text-right text-ink">{money(inv.subtotal, inv.currency)}</td>
                 </tr>
-                ),
-              )}
-            </tbody>
-            <tfoot>
-              <tr className="text-sm">
-                <td className="px-2 pt-2 text-right text-ink-muted" colSpan={editable ? 5 : 4}>Subtotal</td>
-                <td className="px-2 pt-2 text-right text-ink">{money(inv.subtotal, inv.currency)}</td>
-              </tr>
-              {taxRows(inv).map((t) => (
-                <tr key={t.label} className="text-sm">
-                  <td className="px-2 text-right text-ink-muted" colSpan={editable ? 5 : 4}>{t.label}</td>
-                  <td className="px-2 text-right text-ink">{money(t.amount, inv.currency)}</td>
+                {taxRows(inv).map((t) => (
+                  <tr key={t.label} className="text-sm">
+                    <td className="px-2 text-right text-ink-muted" colSpan={editable ? 5 : 4}>{t.label}</td>
+                    <td className="px-2 text-right text-ink">{money(t.amount, inv.currency)}</td>
+                  </tr>
+                ))}
+                <tr className="text-sm font-semibold">
+                  <td className="px-2 pb-1 text-right text-ink" colSpan={editable ? 5 : 4}>Total</td>
+                  <td className="px-2 pb-1 text-right text-ink">{money(inv.total, inv.currency)}</td>
                 </tr>
-              ))}
-              <tr className="text-sm font-semibold">
-                <td className="px-2 pb-1 text-right text-ink" colSpan={editable ? 5 : 4}>Total</td>
-                <td className="px-2 pb-1 text-right text-ink">{money(inv.total, inv.currency)}</td>
-              </tr>
-            </tfoot>
-          </table>
+              </tfoot>
+            </table>
+          </TableCards>
 
           {inv.hasPdf && inv.invoiceNumber && inv.status !== INVOICE_STATUS.draft && inv.status !== INVOICE_STATUS.void && (
             <div className="border-t border-line pt-3">

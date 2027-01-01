@@ -232,7 +232,7 @@ export function InvoiceAdjustments({
       ))}
       {asking && (
         <div className="space-y-3 rounded-md border border-line p-3">
-          <div className="grid grid-cols-3 gap-3">
+          <div className="grid grid-cols-3 gap-3 max-md:grid-cols-1">
             <Field label="Kind">
               <Select value={kind} onChange={(e) => setKind(e.target.value as AdjustmentKind)}>
                 <option value="write_off">Write-off</option>
@@ -258,7 +258,7 @@ export function InvoiceAdjustments({
               {invoice.lines.map((l) => {
                 const left = Number(l.taxableValue) - Number(credited.get(l.id)?.credited ?? 0);
                 return (
-                  <div key={l.id} className="grid grid-cols-[1fr_auto_8rem] items-center gap-3">
+                  <div key={l.id} className="grid grid-cols-[1fr_auto_8rem] items-center gap-3 max-md:grid-cols-[1fr_auto] max-md:gap-y-1.5">
                     <span className="truncate text-sm text-ink" title={l.description}>
                       {l.description}
                       <span className="block text-xs text-ink-faint">

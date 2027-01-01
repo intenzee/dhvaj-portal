@@ -19,6 +19,7 @@ import {
   rateProblem,
 } from '@/lib/practice-finance-api';
 import { Field, Input, Select } from '@/components/form';
+import { TableCards } from '@/components/phone';
 import { Button, Spinner } from '@/components/ui';
 import { ExpandToggle, InlinePanel } from '@/components/inline-panel';
 
@@ -56,7 +57,7 @@ export function RateCardsEditor({ today }: { today: string }): JSX.Element {
   return (
     <div className="space-y-5">
       <div>
-        <div className="scroll-slim overflow-x-auto">
+        <TableCards>
           <table className="w-full text-sm">
             <thead>
               <tr className="border-b border-line text-left text-[11px] uppercase tracking-wide text-ink-faint">
@@ -104,7 +105,7 @@ export function RateCardsEditor({ today }: { today: string }): JSX.Element {
               })}
             </tbody>
           </table>
-        </div>
+        </TableCards>
         <div className="mt-2">{toggle('grades', 'Set rates from a day')}</div>
         {open === 'grades' && (
           <GradeRatesForm
@@ -277,7 +278,7 @@ function GradeRatesForm({
       </Field>
       <div className="grid gap-2">
         {data.grades.map((g) => (
-          <div key={g.id} className="grid grid-cols-[8rem_1fr_1fr] items-center gap-2">
+          <div key={g.id} className="grid grid-cols-[8rem_1fr_1fr] items-center gap-2 max-md:grid-cols-[5.5rem_1fr_1fr]">
             <span className="text-sm font-medium text-ink">{g.name}</span>
             <Input
               inputMode="decimal"

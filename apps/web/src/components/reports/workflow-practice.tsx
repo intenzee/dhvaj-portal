@@ -5,6 +5,7 @@ import { useQuery } from '@tanstack/react-query';
 import type { Paginated, PracticePerson, PracticeReport } from '@hsdg/contracts';
 import { apiFetch, ApiError } from '@/lib/api';
 import type { EmployeeRow } from '@/lib/types';
+import { TableCards } from '@/components/phone';
 import { Card, CardBody, CardHeader, CardTitle, EmptyState, Spinner } from '@/components/ui';
 import { Field, Input } from '@/components/form';
 
@@ -181,7 +182,7 @@ export function WorkflowPractice(): JSX.Element {
         ) : report.data.people.length === 0 ? (
           <EmptyState>None of these people are in your scope.</EmptyState>
         ) : (
-          <div className="overflow-x-auto">
+          <TableCards>
             <table className="w-full text-sm">
               <thead>
                 <tr className="border-b border-line text-left text-xs text-ink-muted">
@@ -206,7 +207,7 @@ export function WorkflowPractice(): JSX.Element {
                 ))}
               </tbody>
             </table>
-          </div>
+          </TableCards>
         )}
       </CardBody>
     </Card>

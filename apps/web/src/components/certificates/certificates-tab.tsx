@@ -22,6 +22,7 @@ import {
 } from '@/lib/certificates-api';
 import { formatDate } from '@/lib/format';
 import { todayIst } from '@/components/work/my-task-columns';
+import { TableCards } from '@/components/phone';
 import { Badge, Button, EmptyState, Spinner } from '@/components/ui';
 import { Field, Input, Select, Textarea } from '@/components/form';
 import { ExpandToggle, InlinePanel } from '@/components/inline-panel';
@@ -91,7 +92,7 @@ export function CertificatesTab({ engagementId }: { engagementId: string }): JSX
         </EmptyState>
       )}
       {list.data && list.data.length > 0 && (
-        <div className="overflow-x-auto rounded-lg border border-line bg-surface">
+        <TableCards className="rounded-lg border border-line bg-surface max-md:border-0 max-md:bg-transparent">
           <table className="w-full text-sm">
             <thead className="border-b border-line bg-surface-sunken/60 text-left text-xs uppercase tracking-wide text-ink-muted">
               <tr>
@@ -146,7 +147,7 @@ export function CertificatesTab({ engagementId }: { engagementId: string }): JSX
               })}
             </tbody>
           </table>
-        </div>
+        </TableCards>
       )}
     </section>
   );

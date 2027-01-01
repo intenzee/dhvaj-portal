@@ -30,6 +30,7 @@ import { periodPresets } from '@/components/reports/profitability-period';
 import { RateCardsEditor } from '@/components/reports/rate-cards-editor';
 import { EntityPicker, type Picked } from '@/components/entity-picker';
 import { Field, Input, Select } from '@/components/form';
+import { TableCards } from '@/components/phone';
 import {
   Badge,
   Button,
@@ -258,7 +259,7 @@ export default function ProfitabilityPage(): JSX.Element {
                     Highlighted: the {PROFITABILITY_BOTTOM} lowest margins, and any loss.
                   </p>
                 )}
-                <div className="scroll-slim overflow-x-auto">
+                <TableCards>
                   <table className="w-full text-sm">
                     <thead>
                       <tr className="border-b border-line text-left text-[11px] uppercase tracking-wide text-ink-faint">
@@ -310,7 +311,7 @@ export default function ProfitabilityPage(): JSX.Element {
                       </tr>
                     </tbody>
                   </table>
-                </div>
+                </TableCards>
               </>
             )}
           </CardBody>

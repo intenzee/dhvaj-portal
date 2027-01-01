@@ -25,6 +25,7 @@ import {
   useIsPayApprover,
   usePayAction,
 } from '@/lib/payroll';
+import { TableCards } from '@/components/phone';
 import { Badge, Button, Card, CardBody, CardHeader, CardTitle, EmptyState, PageHeader, Spinner } from '@/components/ui';
 import { Field, Input, Select } from '@/components/form';
 
@@ -98,40 +99,42 @@ function Payroll({ prepares, approver }: { prepares: boolean; approver: boolean 
               <EmptyState>No payroll run yet. Start with this month’s salaries.</EmptyState>
             </div>
           ) : (
-            <table className="w-full text-sm">
-              <thead className="border-b border-line text-left text-xs text-ink-muted">
-                <tr>
-                  <th className="px-5 py-2 font-medium">Month</th>
-                  <th className="px-3 py-2 font-medium">Register</th>
-                  <th className="px-3 py-2 font-medium">Status</th>
-                  <th className="px-3 py-2 text-right font-medium">People</th>
-                  <th className="px-3 py-2 text-right font-medium">Gross</th>
-                  <th className="px-3 py-2 text-right font-medium">Net</th>
-                  <th className="px-5 py-2 font-medium">Paid</th>
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-line">
-                {runs.data!.map((r) => (
-                  <tr key={r.id} className="hover:bg-surface-raised">
-                    <td className="px-5 py-2">
-                      <Link className="font-medium text-primary-700 hover:underline" href={`/payroll/runs/${r.id}`}>
-                        {monthLabel(r.month)}
-                      </Link>
-                    </td>
-                    <td className="px-3 py-2 capitalize">{r.kind}</td>
-                    <td className="px-3 py-2">
-                      <Badge tone={RUN_STATUS_TONE[r.status]}>{RUN_STATUS_LABEL[r.status]}</Badge>
-                    </td>
-                    <td className="px-3 py-2 text-right tabular-nums">{r.people}</td>
-                    <td className="px-3 py-2 text-right tabular-nums">{formatMoney(r.gross)}</td>
-                    <td className="px-3 py-2 text-right tabular-nums">{formatMoney(r.net)}</td>
-                    <td className="px-5 py-2 text-ink-muted">
-                      {r.paidAt ? `${formatDate(r.paidAt)} · ${r.bankReference}` : '—'}
-                    </td>
+            <TableCards className="max-md:p-3">
+              <table className="w-full text-sm">
+                <thead className="border-b border-line text-left text-xs text-ink-muted">
+                  <tr>
+                    <th className="px-5 py-2 font-medium">Month</th>
+                    <th className="px-3 py-2 font-medium">Register</th>
+                    <th className="px-3 py-2 font-medium">Status</th>
+                    <th className="px-3 py-2 text-right font-medium">People</th>
+                    <th className="px-3 py-2 text-right font-medium">Gross</th>
+                    <th className="px-3 py-2 text-right font-medium">Net</th>
+                    <th className="px-5 py-2 font-medium">Paid</th>
                   </tr>
-                ))}
-              </tbody>
-            </table>
+                </thead>
+                <tbody className="divide-y divide-line">
+                  {runs.data!.map((r) => (
+                    <tr key={r.id} className="hover:bg-surface-raised">
+                      <td className="px-5 py-2">
+                        <Link className="font-medium text-primary-700 hover:underline" href={`/payroll/runs/${r.id}`}>
+                          {monthLabel(r.month)}
+                        </Link>
+                      </td>
+                      <td className="px-3 py-2 capitalize">{r.kind}</td>
+                      <td className="px-3 py-2">
+                        <Badge tone={RUN_STATUS_TONE[r.status]}>{RUN_STATUS_LABEL[r.status]}</Badge>
+                      </td>
+                      <td className="px-3 py-2 text-right tabular-nums">{r.people}</td>
+                      <td className="px-3 py-2 text-right tabular-nums">{formatMoney(r.gross)}</td>
+                      <td className="px-3 py-2 text-right tabular-nums">{formatMoney(r.net)}</td>
+                      <td className="px-5 py-2 text-ink-muted">
+                        {r.paidAt ? `${formatDate(r.paidAt)} · ${r.bankReference}` : '—'}
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </TableCards>
           )}
         </CardBody>
       </Card>

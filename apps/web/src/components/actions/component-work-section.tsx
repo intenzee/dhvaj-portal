@@ -15,6 +15,7 @@ import { useAuth } from '@/lib/auth';
 import { can } from '@/lib/principal';
 import { PERMISSION } from '@hsdg/contracts';
 import { useToast } from '@/lib/toast';
+import { TableCards } from '@/components/phone';
 import { Card, EmptyState, Badge, Button } from '@/components/ui';
 import { Modal } from '@/components/modal';
 import { ExpandToggle, InlinePanel } from '@/components/inline-panel';
@@ -135,110 +136,112 @@ export function ComponentWorkSection({ engagementId }: { engagementId: string })
           </div>
         )}
         {items.length > 0 && (
-          <table className="w-full text-sm">
-            <thead>
-              <tr className="border-b border-line bg-surface-raised/70 text-left text-[11px] uppercase tracking-wide text-ink-faint">
-                <th className="px-4 py-2.5 font-semibold">Component</th>
-                <th className="px-4 py-2.5 font-semibold">Period</th>
-                <th className="px-4 py-2.5 font-semibold">Statutory</th>
-                <th className="px-4 py-2.5 font-semibold">Internal SLA</th>
-                <th className="px-4 py-2.5 font-semibold">Status</th>
-                <th className="px-4 py-2.5" />
-              </tr>
-            </thead>
-            <tbody>
-              {items.map((w) => {
-                const open = w.status === 'scheduled' || w.status === 'active';
-                const isOpen = openRows.has(w.id);
-                return (
-                  <Fragment key={w.id}>
-                    <tr
-                      className={`border-b border-line last:border-0 ${isOpen ? 'bg-surface-sunken/60' : ''}`}
-                    >
-                      <td className="px-4 py-2.5">
-                        <button
-                          type="button"
-                          aria-expanded={isOpen}
-                          onClick={() => toggleRow(w.id)}
-                          className="group flex items-center gap-2 text-left font-medium text-primary-700 hover:underline"
-                          title={isOpen ? 'Collapse this period' : 'Open documents for this period'}
-                        >
-                          <ExpandToggle open={isOpen} />
-                          {w.componentName}
-                        </button>
-                      </td>
-                      <td className="px-4 py-2.5 text-ink-muted">
-                        {w.periodLabel}
-                        {w.isFuture && (
-                          <Badge tone="neutral" className="ml-2">
-                            Scheduled
-                          </Badge>
-                        )}
-                      </td>
-                      <td
-                        className={`px-4 py-2.5 ${w.isOverdue ? 'font-medium text-danger-600' : 'text-ink-muted'}`}
+          <TableCards className="max-md:p-3">
+            <table className="w-full text-sm">
+              <thead>
+                <tr className="border-b border-line bg-surface-raised/70 text-left text-[11px] uppercase tracking-wide text-ink-faint">
+                  <th className="px-4 py-2.5 font-semibold">Component</th>
+                  <th className="px-4 py-2.5 font-semibold">Period</th>
+                  <th className="px-4 py-2.5 font-semibold">Statutory</th>
+                  <th className="px-4 py-2.5 font-semibold">Internal SLA</th>
+                  <th className="px-4 py-2.5 font-semibold">Status</th>
+                  <th className="px-4 py-2.5" />
+                </tr>
+              </thead>
+              <tbody>
+                {items.map((w) => {
+                  const open = w.status === 'scheduled' || w.status === 'active';
+                  const isOpen = openRows.has(w.id);
+                  return (
+                    <Fragment key={w.id}>
+                      <tr
+                        className={`border-b border-line last:border-0 ${isOpen ? 'bg-surface-sunken/60' : ''}`}
                       >
-                        {w.statutoryDeadline ? formatDate(w.statutoryDeadline) : '—'}
-                      </td>
-                      <td className="px-4 py-2.5 text-ink-muted">
-                        {w.internalSlaDate ? formatDate(w.internalSlaDate) : '—'}
-                      </td>
-                      <td className="px-4 py-2.5">
-                        <Badge tone={STATUS_TONE[w.status] ?? 'neutral'}>
-                          {humanize(w.status)}
-                        </Badge>
-                      </td>
-                      <td className="px-4 py-2.5 text-right">
-                        <div className="flex justify-end gap-2">
-                          <Button
-                            size="sm"
-                            variant="ghost"
+                        <td className="px-4 py-2.5">
+                          <button
+                            type="button"
                             aria-expanded={isOpen}
                             onClick={() => toggleRow(w.id)}
-                            title={isOpen ? 'Hide documents' : 'Open documents for this period'}
+                            className="group flex items-center gap-2 text-left font-medium text-primary-700 hover:underline"
+                            title={isOpen ? 'Collapse this period' : 'Open documents for this period'}
                           >
-                            <FolderOpen className="h-4 w-4" />{' '}
-                            {isOpen ? 'Hide documents' : 'Documents'}
-                          </Button>
-                          {canManage && open && w.setsRegistrationType && (
+                            <ExpandToggle open={isOpen} />
+                            {w.componentName}
+                          </button>
+                        </td>
+                        <td className="px-4 py-2.5 text-ink-muted">
+                          {w.periodLabel}
+                          {w.isFuture && (
+                            <Badge tone="neutral" className="ml-2">
+                              Scheduled
+                            </Badge>
+                          )}
+                        </td>
+                        <td
+                          className={`px-4 py-2.5 ${w.isOverdue ? 'font-medium text-danger-600' : 'text-ink-muted'}`}
+                        >
+                          {w.statutoryDeadline ? formatDate(w.statutoryDeadline) : '—'}
+                        </td>
+                        <td className="px-4 py-2.5 text-ink-muted">
+                          {w.internalSlaDate ? formatDate(w.internalSlaDate) : '—'}
+                        </td>
+                        <td className="px-4 py-2.5">
+                          <Badge tone={STATUS_TONE[w.status] ?? 'neutral'}>
+                            {humanize(w.status)}
+                          </Badge>
+                        </td>
+                        <td className="px-4 py-2.5 text-right">
+                          <div className="flex justify-end gap-2">
                             <Button
                               size="sm"
-                              variant="subtle"
-                              onClick={() => setRegisterFor(w)}
-                              title="Record the registration number into the client master (§40)"
+                              variant="ghost"
+                              aria-expanded={isOpen}
+                              onClick={() => toggleRow(w.id)}
+                              title={isOpen ? 'Hide documents' : 'Open documents for this period'}
                             >
-                              <Stamp className="h-4 w-4" /> Record reg.
+                              <FolderOpen className="h-4 w-4" />{' '}
+                              {isOpen ? 'Hide documents' : 'Documents'}
                             </Button>
-                          )}
-                          {canManage && open && (
-                            <Button
-                              size="sm"
-                              variant="secondary"
-                              disabled={complete.isPending}
-                              onClick={() => complete.mutate(w.id)}
-                            >
-                              Complete
-                            </Button>
-                          )}
-                        </div>
-                      </td>
-                    </tr>
-                    {isOpen && (
-                      <tr className="border-b border-line last:border-0">
-                        <td colSpan={6} className="px-4 pb-4">
-                          <PeriodDocuments
-                            engagementId={engagementId}
-                            w={w}
-                            onClose={() => toggleRow(w.id)}
-                          />
+                            {canManage && open && w.setsRegistrationType && (
+                              <Button
+                                size="sm"
+                                variant="subtle"
+                                onClick={() => setRegisterFor(w)}
+                                title="Record the registration number into the client master (§40)"
+                              >
+                                <Stamp className="h-4 w-4" /> Record reg.
+                              </Button>
+                            )}
+                            {canManage && open && (
+                              <Button
+                                size="sm"
+                                variant="secondary"
+                                disabled={complete.isPending}
+                                onClick={() => complete.mutate(w.id)}
+                              >
+                                Complete
+                              </Button>
+                            )}
+                          </div>
                         </td>
                       </tr>
-                    )}
-                  </Fragment>
-                );
-              })}
-            </tbody>
-          </table>
+                      {isOpen && (
+                        <tr className="border-b border-line last:border-0">
+                          <td colSpan={6} className="px-4 pb-4">
+                            <PeriodDocuments
+                              engagementId={engagementId}
+                              w={w}
+                              onClose={() => toggleRow(w.id)}
+                            />
+                          </td>
+                        </tr>
+                      )}
+                    </Fragment>
+                  );
+                })}
+              </tbody>
+            </table>
+          </TableCards>
         )}
       </Card>
 

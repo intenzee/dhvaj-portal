@@ -19,6 +19,7 @@ import { formatCount, formatDate } from '@/lib/format';
 import { fetchNoticesReport } from '@/lib/notices-api';
 import { noticesReportCsv } from '@/lib/notices';
 import type { OfficeRow } from '@/lib/types';
+import { TableCards } from '@/components/phone';
 import {
   Button,
   Card,
@@ -59,7 +60,7 @@ function Tile({
 function Table({ head, rows }: { head: string[]; rows: ReactNode[][] }): JSX.Element {
   if (rows.length === 0) return <EmptyState>Nothing to show.</EmptyState>;
   return (
-    <div className="overflow-x-auto">
+    <TableCards>
       <table className="w-full text-sm">
         <thead>
           <tr className="border-b border-line text-left text-[11px] uppercase tracking-wide text-ink-faint">
@@ -82,7 +83,7 @@ function Table({ head, rows }: { head: string[]; rows: ReactNode[][] }): JSX.Ele
           ))}
         </tbody>
       </table>
-    </div>
+    </TableCards>
   );
 }
 

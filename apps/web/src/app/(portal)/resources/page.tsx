@@ -13,6 +13,7 @@ import { downloadCsv } from '@/lib/csv';
 import { useAuth } from '@/lib/auth';
 import { can } from '@/lib/principal';
 import { cn } from '@/lib/cn';
+import { TableCards } from '@/components/phone';
 import {
   PageHeader,
   Card,
@@ -102,7 +103,7 @@ function Workload({ r }: { r: ResourceWorkloadReport }): JSX.Element {
           </Button>
         </CardHeader>
         <CardBody>
-          <div className="scroll-slim overflow-x-auto">
+          <TableCards>
             <table className="w-full text-sm">
               <thead>
                 <tr className="border-b border-line text-left text-[11px] uppercase tracking-wide text-ink-faint">
@@ -140,7 +141,7 @@ function Workload({ r }: { r: ResourceWorkloadReport }): JSX.Element {
                 ))}
               </tbody>
             </table>
-          </div>
+          </TableCards>
         </CardBody>
       </Card>
     </div>

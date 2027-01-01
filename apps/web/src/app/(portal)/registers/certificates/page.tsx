@@ -19,6 +19,7 @@ import {
   type CertificateRegisterFilters,
 } from '@/lib/certificates-api';
 import { formatDate } from '@/lib/format';
+import { TableCards } from '@/components/phone';
 import { Badge, EmptyState, PageHeader, Spinner } from '@/components/ui';
 import { Select } from '@/components/form';
 import { CERTIFICATE_TONE } from '@/components/certificates/certificates-tab';
@@ -113,7 +114,7 @@ function CertificateRegisterScreen(): JSX.Element {
         (list.data.length === 0 ? (
           <EmptyState>No certificates match these filters.</EmptyState>
         ) : (
-          <div className="overflow-x-auto rounded-lg border border-line bg-surface">
+          <TableCards className="rounded-lg border border-line bg-surface max-md:border-0 max-md:bg-transparent">
             <table className="w-full text-sm">
               <thead className="border-b border-line bg-surface-sunken/60 text-left text-xs uppercase tracking-wide text-ink-muted">
                 <tr>
@@ -166,7 +167,7 @@ function CertificateRegisterScreen(): JSX.Element {
                 ))}
               </tbody>
             </table>
-          </div>
+          </TableCards>
         ))}
     </div>
   );

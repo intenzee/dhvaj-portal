@@ -8,6 +8,7 @@ import type { EngagementTimeReport } from '@hsdg/contracts';
 import { apiFetch, ApiError } from '@/lib/api';
 import { formatDate, formatDuration } from '@/lib/format';
 import { useToast } from '@/lib/toast';
+import { TableCards } from '@/components/phone';
 import { Card, CardHeader, CardTitle, CardBody, Badge, Button, EmptyState, Spinner } from '@/components/ui';
 import { Field, Input } from '@/components/form';
 import {
@@ -173,34 +174,36 @@ export function TimeSection({ engagementId }: { engagementId: string }): JSX.Ele
         <section>
           <h2 className="mb-2 text-sm font-semibold text-ink">Sessions</h2>
           <Card className="overflow-hidden p-0">
-            <table className="w-full text-sm">
-              <thead>
-                <tr className="border-b border-line bg-surface-raised/70 text-left text-[11px] uppercase tracking-wide text-ink-faint">
-                  <th className="px-4 py-2.5 font-semibold">Person</th>
-                  <th className="px-4 py-2.5 font-semibold">Started</th>
-                  <th className="px-4 py-2.5 font-semibold">Note</th>
-                  <th className="px-4 py-2.5 font-semibold text-right">Duration</th>
-                </tr>
-              </thead>
-              <tbody>
-                {report.data.entries.map((e) => (
-                  <tr key={e.id} className="border-b border-line last:border-0">
-                    <td className="px-4 py-2.5 text-ink">{e.employeeName}</td>
-                    <td className="px-4 py-2.5 text-ink-muted">{formatDate(e.startedAt)}</td>
-                    <td className="px-4 py-2.5 text-ink-muted">{e.note ?? '—'}</td>
-                    <td className="px-4 py-2.5 text-right tabular-nums">
-                      {e.isRunning ? (
-                        <span className="font-medium text-success-600">
-                          <LiveClock startedAt={e.startedAt} />
-                        </span>
-                      ) : (
-                        <span className="text-ink">{formatDuration(e.durationSeconds)}</span>
-                      )}
-                    </td>
+            <TableCards className="max-md:p-3">
+              <table className="w-full text-sm">
+                <thead>
+                  <tr className="border-b border-line bg-surface-raised/70 text-left text-[11px] uppercase tracking-wide text-ink-faint">
+                    <th className="px-4 py-2.5 font-semibold">Person</th>
+                    <th className="px-4 py-2.5 font-semibold">Started</th>
+                    <th className="px-4 py-2.5 font-semibold">Note</th>
+                    <th className="px-4 py-2.5 font-semibold text-right">Duration</th>
                   </tr>
-                ))}
-              </tbody>
-            </table>
+                </thead>
+                <tbody>
+                  {report.data.entries.map((e) => (
+                    <tr key={e.id} className="border-b border-line last:border-0">
+                      <td className="px-4 py-2.5 text-ink">{e.employeeName}</td>
+                      <td className="px-4 py-2.5 text-ink-muted">{formatDate(e.startedAt)}</td>
+                      <td className="px-4 py-2.5 text-ink-muted">{e.note ?? '—'}</td>
+                      <td className="px-4 py-2.5 text-right tabular-nums">
+                        {e.isRunning ? (
+                          <span className="font-medium text-success-600">
+                            <LiveClock startedAt={e.startedAt} />
+                          </span>
+                        ) : (
+                          <span className="text-ink">{formatDuration(e.durationSeconds)}</span>
+                        )}
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </TableCards>
           </Card>
         </section>
       )}

@@ -6,6 +6,7 @@ import type { PayrollJournal, PayrollRunTotals, StatutoryKind, StatutoryWorking 
 import { apiFetch } from '@/lib/api';
 import { formatDate, formatMoney } from '@/lib/format';
 import { errorText, usePayAction } from '@/lib/payroll';
+import { TableCards } from '@/components/phone';
 import { Badge, Button, EmptyState, Spinner } from '@/components/ui';
 import { Input } from '@/components/form';
 
@@ -32,61 +33,63 @@ export function StatutoryTable({ month, canRecord }: { month: string; canRecord:
   if (list.error) return <EmptyState>{errorText(list.error)}</EmptyState>;
   const today = new Date().toISOString().slice(0, 10);
   return (
-    <table className="w-full text-sm">
-      <thead className="border-b border-line text-left text-xs text-ink-muted">
-        <tr>
-          <th className="px-5 py-2 font-medium">Head</th>
-          <th className="px-3 py-2 text-right font-medium">People</th>
-          <th className="px-3 py-2 text-right font-medium">Employees</th>
-          <th className="px-3 py-2 text-right font-medium">Firm</th>
-          <th className="px-3 py-2 text-right font-medium">To deposit</th>
-          <th className="px-3 py-2 font-medium">Due</th>
-          <th className="px-5 py-2 font-medium">Challan</th>
-        </tr>
-      </thead>
-      <tbody className="divide-y divide-line">
-        {(list.data ?? []).map((s) => {
-          const overdue = !s.paidOn && Number(s.total) > 0 && s.dueOn < today;
-          return (
-            <tr key={s.kind} className="align-top">
-              <td className="px-5 py-2 font-medium text-ink">{KIND_LABEL[s.kind]}</td>
-              <td className="px-3 py-2 text-right tabular-nums">{s.people}</td>
-              <td className="px-3 py-2 text-right tabular-nums">{formatMoney(s.employee)}</td>
-              <td className="px-3 py-2 text-right tabular-nums">{formatMoney(s.employer)}</td>
-              <td className="px-3 py-2 text-right font-medium tabular-nums">{formatMoney(s.total)}</td>
-              <td className="px-3 py-2">
-                {formatDate(s.dueOn)} {overdue && <Badge tone="danger">Overdue</Badge>}
-              </td>
-              <td className="px-5 py-2">
-                {s.challanNumber ? (
-                  <span>
-                    {s.challanNumber} · paid {formatDate(s.paidOn)}
-                    {s.paidBy && <span className="text-ink-faint"> by {s.paidBy}</span>}
-                  </span>
-                ) : Number(s.total) === 0 ? (
-                  <span className="text-ink-faint">Nothing due</span>
-                ) : (
-                  <span className="text-ink-muted">Not yet deposited</span>
-                )}
-                {canRecord && Number(s.total) > 0 && (
-                  <Button
-                    size="sm"
-                    variant="ghost"
-                    className="ml-2"
-                    onClick={() => setOpen(open === s.kind ? null : s.kind)}
-                  >
-                    {s.challanNumber ? 'Correct' : 'Record challan'}
-                  </Button>
-                )}
-                {open === s.kind && (
-                  <ChallanForm working={s} onDone={() => setOpen(null)} />
-                )}
-              </td>
-            </tr>
-          );
-        })}
-      </tbody>
-    </table>
+    <TableCards>
+      <table className="w-full text-sm">
+        <thead className="border-b border-line text-left text-xs text-ink-muted">
+          <tr>
+            <th className="px-5 py-2 font-medium">Head</th>
+            <th className="px-3 py-2 text-right font-medium">People</th>
+            <th className="px-3 py-2 text-right font-medium">Employees</th>
+            <th className="px-3 py-2 text-right font-medium">Firm</th>
+            <th className="px-3 py-2 text-right font-medium">To deposit</th>
+            <th className="px-3 py-2 font-medium">Due</th>
+            <th className="px-5 py-2 font-medium">Challan</th>
+          </tr>
+        </thead>
+        <tbody className="divide-y divide-line">
+          {(list.data ?? []).map((s) => {
+            const overdue = !s.paidOn && Number(s.total) > 0 && s.dueOn < today;
+            return (
+              <tr key={s.kind} className="align-top">
+                <td className="px-5 py-2 font-medium text-ink">{KIND_LABEL[s.kind]}</td>
+                <td className="px-3 py-2 text-right tabular-nums">{s.people}</td>
+                <td className="px-3 py-2 text-right tabular-nums">{formatMoney(s.employee)}</td>
+                <td className="px-3 py-2 text-right tabular-nums">{formatMoney(s.employer)}</td>
+                <td className="px-3 py-2 text-right font-medium tabular-nums">{formatMoney(s.total)}</td>
+                <td className="px-3 py-2">
+                  {formatDate(s.dueOn)} {overdue && <Badge tone="danger">Overdue</Badge>}
+                </td>
+                <td className="px-5 py-2">
+                  {s.challanNumber ? (
+                    <span>
+                      {s.challanNumber} · paid {formatDate(s.paidOn)}
+                      {s.paidBy && <span className="text-ink-faint"> by {s.paidBy}</span>}
+                    </span>
+                  ) : Number(s.total) === 0 ? (
+                    <span className="text-ink-faint">Nothing due</span>
+                  ) : (
+                    <span className="text-ink-muted">Not yet deposited</span>
+                  )}
+                  {canRecord && Number(s.total) > 0 && (
+                    <Button
+                      size="sm"
+                      variant="ghost"
+                      className="ml-2"
+                      onClick={() => setOpen(open === s.kind ? null : s.kind)}
+                    >
+                      {s.challanNumber ? 'Correct' : 'Record challan'}
+                    </Button>
+                  )}
+                  {open === s.kind && (
+                    <ChallanForm working={s} onDone={() => setOpen(null)} />
+                  )}
+                </td>
+              </tr>
+            );
+          })}
+        </tbody>
+      </table>
+    </TableCards>
   );
 }
 

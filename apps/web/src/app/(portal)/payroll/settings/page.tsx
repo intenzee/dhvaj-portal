@@ -17,6 +17,7 @@ import { useAuth } from '@/lib/auth';
 import { can, hasRole } from '@/lib/principal';
 import { formatDate } from '@/lib/format';
 import { errorText, usePayAction } from '@/lib/payroll';
+import { TableCards } from '@/components/phone';
 import { Button, Card, CardBody, CardHeader, CardTitle, EmptyState, PageHeader, Spinner } from '@/components/ui';
 import { Field, Input, Select } from '@/components/form';
 
@@ -219,73 +220,75 @@ function RulesForm({ record, editable }: { record: PaySettingsRecord; editable: 
                   />
                 </Field>
                 <p className="text-xs font-semibold text-ink-muted">Professional tax slabs (monthly gross)</p>
-                <table className="text-sm">
-                  <thead className="text-left text-xs text-ink-muted">
-                    <tr>
-                      <th className="pr-2 font-medium">From ₹</th>
-                      <th className="pr-2 font-medium">To ₹</th>
-                      <th className="pr-2 font-medium">PT ₹</th>
-                      <th className="pr-2 font-medium">February ₹</th>
-                      <th />
-                    </tr>
-                  </thead>
-                  <tbody>
-                    {slabs.map((s, i) => {
-                      const patch = (p: Partial<PtSlab>) =>
-                        setSlabs(office, slabs.map((x, j) => (j === i ? { ...x, ...p } : x)));
-                      return (
-                        <tr key={i}>
-                          <td className="pr-2 py-1">
-                            <Input className="w-28 text-right" disabled={!editable} value={s.from} onChange={(e) => patch({ from: e.target.value })} />
-                          </td>
-                          <td className="pr-2 py-1">
-                            <Input
-                              className="w-28 text-right"
-                              placeholder="and above"
-                              disabled={!editable}
-                              value={s.to ?? ''}
-                              onChange={(e) => patch({ to: e.target.value.trim() ? e.target.value : null })}
-                            />
-                          </td>
-                          <td className="pr-2 py-1">
-                            <Input className="w-24 text-right" disabled={!editable} value={s.amount} onChange={(e) => patch({ amount: e.target.value })} />
-                          </td>
-                          <td className="pr-2 py-1">
-                            <Input
-                              className="w-24 text-right"
-                              placeholder="same"
-                              disabled={!editable}
-                              value={s.february ?? ''}
-                              onChange={(e) => {
-                                const v = e.target.value.trim();
-                                setSlabs(
-                                  office,
-                                  slabs.map((x, j) => {
-                                    if (j !== i) return x;
-                                    const { february: _old, ...rest } = x;
-                                    return v ? { ...rest, february: v } : rest;
-                                  }),
-                                );
-                              }}
-                            />
-                          </td>
-                          <td className="py-1">
-                            {editable && (
-                              <Button
-                                size="sm"
-                                variant="ghost"
-                                aria-label="Remove slab"
-                                onClick={() => setSlabs(office, slabs.filter((_, j) => j !== i))}
-                              >
-                                <Trash2 className="h-3.5 w-3.5" />
-                              </Button>
-                            )}
-                          </td>
-                        </tr>
-                      );
-                    })}
-                  </tbody>
-                </table>
+                <TableCards>
+                  <table className="text-sm">
+                    <thead className="text-left text-xs text-ink-muted">
+                      <tr>
+                        <th className="pr-2 font-medium">From ₹</th>
+                        <th className="pr-2 font-medium">To ₹</th>
+                        <th className="pr-2 font-medium">PT ₹</th>
+                        <th className="pr-2 font-medium">February ₹</th>
+                        <th />
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {slabs.map((s, i) => {
+                        const patch = (p: Partial<PtSlab>) =>
+                          setSlabs(office, slabs.map((x, j) => (j === i ? { ...x, ...p } : x)));
+                        return (
+                          <tr key={i}>
+                            <td className="pr-2 py-1">
+                              <Input className="w-28 text-right" disabled={!editable} value={s.from} onChange={(e) => patch({ from: e.target.value })} />
+                            </td>
+                            <td className="pr-2 py-1">
+                              <Input
+                                className="w-28 text-right"
+                                placeholder="and above"
+                                disabled={!editable}
+                                value={s.to ?? ''}
+                                onChange={(e) => patch({ to: e.target.value.trim() ? e.target.value : null })}
+                              />
+                            </td>
+                            <td className="pr-2 py-1">
+                              <Input className="w-24 text-right" disabled={!editable} value={s.amount} onChange={(e) => patch({ amount: e.target.value })} />
+                            </td>
+                            <td className="pr-2 py-1">
+                              <Input
+                                className="w-24 text-right"
+                                placeholder="same"
+                                disabled={!editable}
+                                value={s.february ?? ''}
+                                onChange={(e) => {
+                                  const v = e.target.value.trim();
+                                  setSlabs(
+                                    office,
+                                    slabs.map((x, j) => {
+                                      if (j !== i) return x;
+                                      const { february: _old, ...rest } = x;
+                                      return v ? { ...rest, february: v } : rest;
+                                    }),
+                                  );
+                                }}
+                              />
+                            </td>
+                            <td className="py-1">
+                              {editable && (
+                                <Button
+                                  size="sm"
+                                  variant="ghost"
+                                  aria-label="Remove slab"
+                                  onClick={() => setSlabs(office, slabs.filter((_, j) => j !== i))}
+                                >
+                                  <Trash2 className="h-3.5 w-3.5" />
+                                </Button>
+                              )}
+                            </td>
+                          </tr>
+                        );
+                      })}
+                    </tbody>
+                  </table>
+                </TableCards>
                 {editable && (
                   <Button
                     size="sm"

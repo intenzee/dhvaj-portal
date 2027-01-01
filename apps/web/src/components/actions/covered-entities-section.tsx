@@ -10,6 +10,7 @@ import { useAuth } from '@/lib/auth';
 import { can } from '@/lib/principal';
 import { useToast } from '@/lib/toast';
 import type { EntityRow } from '@/lib/types';
+import { TableCards } from '@/components/phone';
 import { Card, Badge, Button } from '@/components/ui';
 import { Modal } from '@/components/modal';
 import { Field } from '@/components/form';
@@ -79,49 +80,51 @@ export function CoveredEntitiesSection({
         )}
       </div>
       <Card className="overflow-hidden p-0">
-        <table className="w-full text-sm">
-          <thead>
-            <tr className="border-b border-line bg-surface-raised/70 text-left text-[11px] uppercase tracking-wide text-ink-faint">
-              <th className="px-4 py-2.5 font-semibold">Entity</th>
-              <th className="px-4 py-2.5 font-semibold">Code</th>
-              <th className="px-4 py-2.5 font-semibold">Role</th>
-              {canManage && <th className="px-4 py-2.5" />}
-            </tr>
-          </thead>
-          <tbody>
-            {visible.map((e) => (
-              <tr key={e.id} className="border-b border-line last:border-0">
-                <td className="px-4 py-2.5 text-ink">
-                  <span className="inline-flex items-center gap-1.5">
-                    {e.isPrimary && (
-                      <Star className="h-3.5 w-3.5 text-amber-500" aria-label="Primary entity" />
-                    )}
-                    {e.entityName}
-                  </span>
-                </td>
-                <td className="px-4 py-2.5 text-ink-muted">{e.entityCode}</td>
-                <td className="px-4 py-2.5">
-                  <Badge tone={e.isPrimary ? 'info' : 'neutral'}>{humanize(e.role)}</Badge>
-                </td>
-                {canManage && (
-                  <td className="px-4 py-2.5 text-right">
-                    {!e.isPrimary && (
-                      <button
-                        onClick={() => remove.mutate(e.id)}
-                        disabled={remove.isPending}
-                        className="rounded p-0.5 text-ink-faint hover:bg-surface-sunken hover:text-danger-600"
-                        aria-label={`Remove ${e.entityName}`}
-                        title="Remove from coverage"
-                      >
-                        <X className="h-3.5 w-3.5" />
-                      </button>
-                    )}
-                  </td>
-                )}
+        <TableCards className="max-md:p-3">
+          <table className="w-full text-sm">
+            <thead>
+              <tr className="border-b border-line bg-surface-raised/70 text-left text-[11px] uppercase tracking-wide text-ink-faint">
+                <th className="px-4 py-2.5 font-semibold">Entity</th>
+                <th className="px-4 py-2.5 font-semibold">Code</th>
+                <th className="px-4 py-2.5 font-semibold">Role</th>
+                {canManage && <th className="px-4 py-2.5" />}
               </tr>
-            ))}
-          </tbody>
-        </table>
+            </thead>
+            <tbody>
+              {visible.map((e) => (
+                <tr key={e.id} className="border-b border-line last:border-0">
+                  <td className="px-4 py-2.5 text-ink">
+                    <span className="inline-flex items-center gap-1.5">
+                      {e.isPrimary && (
+                        <Star className="h-3.5 w-3.5 text-amber-500" aria-label="Primary entity" />
+                      )}
+                      {e.entityName}
+                    </span>
+                  </td>
+                  <td className="px-4 py-2.5 text-ink-muted">{e.entityCode}</td>
+                  <td className="px-4 py-2.5">
+                    <Badge tone={e.isPrimary ? 'info' : 'neutral'}>{humanize(e.role)}</Badge>
+                  </td>
+                  {canManage && (
+                    <td className="px-4 py-2.5 text-right">
+                      {!e.isPrimary && (
+                        <button
+                          onClick={() => remove.mutate(e.id)}
+                          disabled={remove.isPending}
+                          className="rounded p-0.5 text-ink-faint hover:bg-surface-sunken hover:text-danger-600"
+                          aria-label={`Remove ${e.entityName}`}
+                          title="Remove from coverage"
+                        >
+                          <X className="h-3.5 w-3.5" />
+                        </button>
+                      )}
+                    </td>
+                  )}
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </TableCards>
       </Card>
 
       <Modal open={open} onClose={() => setOpen(false)} title="Add an entity to coverage">

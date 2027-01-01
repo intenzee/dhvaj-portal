@@ -15,6 +15,7 @@ import { noticeTypesKey, noticeTypesQuery, upsertNoticeType } from '@/lib/notice
 import { useToast } from '@/lib/toast';
 import { Modal } from '@/components/modal';
 import { Field, Input, Select } from '@/components/form';
+import { TableCards } from '@/components/phone';
 import { Badge, Button, EmptyState, Spinner } from '@/components/ui';
 
 /**
@@ -53,7 +54,7 @@ export function NoticeTypesSection(): JSX.Element {
             <h3 className="mb-1 text-xs font-semibold uppercase tracking-wide text-ink-faint">
               {NOTICE_STREAM_LABEL[s]}
             </h3>
-            <div className="overflow-x-auto rounded-lg border border-line">
+            <TableCards className="rounded-lg border border-line max-md:border-0 max-md:bg-transparent">
               <table className="w-full text-sm">
                 <thead>
                   <tr className="border-b border-line bg-surface-raised/70 text-left text-[11px] uppercase tracking-wide text-ink-faint">
@@ -93,7 +94,7 @@ export function NoticeTypesSection(): JSX.Element {
                   ))}
                 </tbody>
               </table>
-            </div>
+            </TableCards>
           </div>
         );
       })}

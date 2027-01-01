@@ -14,6 +14,7 @@ import { humanize } from '@/lib/format';
 import { useAuth } from '@/lib/auth';
 import { can } from '@/lib/principal';
 import { useToast } from '@/lib/toast';
+import { TableCards } from '@/components/phone';
 import { Card, Badge, Button } from '@/components/ui';
 import { Modal } from '@/components/modal';
 import { Field, Select } from '@/components/form';
@@ -111,51 +112,53 @@ export function ServicesSection({
         )}
       </div>
       <Card className="overflow-hidden p-0">
-        <table className="w-full text-sm">
-          <thead>
-            <tr className="border-b border-line bg-surface-raised/70 text-left text-[11px] uppercase tracking-wide text-ink-faint">
-              <th className="px-4 py-2.5 font-semibold">Service</th>
-              <th className="px-4 py-2.5 font-semibold">Office</th>
-              <th className="px-4 py-2.5 font-semibold">Lead</th>
-              <th className="px-4 py-2.5 font-semibold">Status</th>
-              {canManage && <th className="px-4 py-2.5" />}
-            </tr>
-          </thead>
-          <tbody>
-            {visible.map((s) => (
-              <tr key={s.id} className="border-b border-line last:border-0">
-                <td className="px-4 py-2.5 text-ink">
-                  <span className="inline-flex items-center gap-1.5">
-                    {s.isPrimary && (
-                      <Star className="h-3.5 w-3.5 text-amber-500" aria-label="Primary service" />
-                    )}
-                    {s.serviceName}
-                  </span>
-                </td>
-                <td className="px-4 py-2.5 text-ink-muted">{s.officeCode}</td>
-                <td className="px-4 py-2.5 text-ink-muted">{s.leadEmployeeName ?? '—'}</td>
-                <td className="px-4 py-2.5">
-                  <Badge tone={STATUS_TONE[s.status] ?? 'neutral'}>{humanize(s.status)}</Badge>
-                </td>
-                {canManage && (
-                  <td className="px-4 py-2.5 text-right">
-                    {!s.isPrimary && (
-                      <button
-                        onClick={() => remove.mutate(s)}
-                        disabled={remove.isPending}
-                        className="rounded p-0.5 text-ink-faint hover:bg-surface-sunken hover:text-danger-600"
-                        aria-label={`Remove ${s.serviceName}`}
-                        title="Remove service"
-                      >
-                        <X className="h-3.5 w-3.5" />
-                      </button>
-                    )}
-                  </td>
-                )}
+        <TableCards className="max-md:p-3">
+          <table className="w-full text-sm">
+            <thead>
+              <tr className="border-b border-line bg-surface-raised/70 text-left text-[11px] uppercase tracking-wide text-ink-faint">
+                <th className="px-4 py-2.5 font-semibold">Service</th>
+                <th className="px-4 py-2.5 font-semibold">Office</th>
+                <th className="px-4 py-2.5 font-semibold">Lead</th>
+                <th className="px-4 py-2.5 font-semibold">Status</th>
+                {canManage && <th className="px-4 py-2.5" />}
               </tr>
-            ))}
-          </tbody>
-        </table>
+            </thead>
+            <tbody>
+              {visible.map((s) => (
+                <tr key={s.id} className="border-b border-line last:border-0">
+                  <td className="px-4 py-2.5 text-ink">
+                    <span className="inline-flex items-center gap-1.5">
+                      {s.isPrimary && (
+                        <Star className="h-3.5 w-3.5 text-amber-500" aria-label="Primary service" />
+                      )}
+                      {s.serviceName}
+                    </span>
+                  </td>
+                  <td className="px-4 py-2.5 text-ink-muted">{s.officeCode}</td>
+                  <td className="px-4 py-2.5 text-ink-muted">{s.leadEmployeeName ?? '—'}</td>
+                  <td className="px-4 py-2.5">
+                    <Badge tone={STATUS_TONE[s.status] ?? 'neutral'}>{humanize(s.status)}</Badge>
+                  </td>
+                  {canManage && (
+                    <td className="px-4 py-2.5 text-right">
+                      {!s.isPrimary && (
+                        <button
+                          onClick={() => remove.mutate(s)}
+                          disabled={remove.isPending}
+                          className="rounded p-0.5 text-ink-faint hover:bg-surface-sunken hover:text-danger-600"
+                          aria-label={`Remove ${s.serviceName}`}
+                          title="Remove service"
+                        >
+                          <X className="h-3.5 w-3.5" />
+                        </button>
+                      )}
+                    </td>
+                  )}
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </TableCards>
       </Card>
 
       <Modal open={open} onClose={() => setOpen(false)} title="Add a service">

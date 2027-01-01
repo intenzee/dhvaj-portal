@@ -65,6 +65,7 @@ import {
   remindItrVerify,
   updateItrReturn,
 } from '@/lib/itr-api';
+import { TableCards } from '@/components/phone';
 import { Badge, Button, Card, EmptyState, PageHeader, Spinner } from '@/components/ui';
 import { Field, Input, Select, Textarea } from '@/components/form';
 import { ReminderToSendPanel, type ReminderToSend } from '@/components/filing/client-chase';
@@ -745,7 +746,7 @@ function IncomeCard({ r, edit }: { r: ItrReturn; edit: boolean }): JSX.Element {
               </Badge>
             ))}
           </div>
-          <div className="overflow-x-auto">
+          <TableCards>
             <table className="min-w-full divide-y divide-line text-sm" aria-label="Matching">
               <thead className="text-left text-xs uppercase tracking-wide text-ink-muted">
                 <tr>
@@ -783,7 +784,7 @@ function IncomeCard({ r, edit }: { r: ItrReturn; edit: boolean }): JSX.Element {
                 ))}
               </tbody>
             </table>
-          </div>
+          </TableCards>
         </>
       )}
 

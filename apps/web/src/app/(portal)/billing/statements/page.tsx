@@ -9,6 +9,7 @@ import { formatMoney } from '@/lib/format';
 import { useAuth } from '@/lib/auth';
 import { useFeatureFlags } from '@/lib/feature-flags';
 import { cn } from '@/lib/cn';
+import { TableCards } from '@/components/phone';
 import { Card, EmptyState, PageHeader, Spinner } from '@/components/ui';
 import { canReadAccounts } from '@/components/accounts/accounts';
 
@@ -91,33 +92,35 @@ export default function StatementsPage(): JSX.Element {
           </p>
         )}
         {list.data && list.data.length > 0 && (
-          <table className="w-full text-sm">
-            <thead>
-              <tr className="border-b border-line text-left text-xs text-ink-faint">
-                <th className="px-4 py-2">Client</th>
-                <th className="px-4 py-2">GSTIN</th>
-                <th className="px-4 py-2 text-right">Open invoices</th>
-                <th className="px-4 py-2 text-right">Outstanding</th>
-              </tr>
-            </thead>
-            <tbody>
-              {list.data.map((c) => (
-                <tr key={c.id} className="border-b border-line last:border-0">
-                  <td className="px-4 py-2">
-                    <Link href={`/billing/statements/${c.id}`} className="font-medium text-primary-700 hover:underline">
-                      {c.legalName}
-                    </Link>
-                    <span className="ml-2 text-xs text-ink-faint">{c.entityCode}</span>
-                  </td>
-                  <td className="px-4 py-2 tabular-nums text-ink-muted">{c.gstin ?? 'Unregistered'}</td>
-                  <td className="px-4 py-2 text-right tabular-nums">{c.openInvoices}</td>
-                  <td className="px-4 py-2 text-right font-medium tabular-nums">
-                    {formatMoney(c.outstanding, 'INR')}
-                  </td>
+          <TableCards className="max-md:p-3">
+            <table className="w-full text-sm">
+              <thead>
+                <tr className="border-b border-line text-left text-xs text-ink-faint">
+                  <th className="px-4 py-2">Client</th>
+                  <th className="px-4 py-2">GSTIN</th>
+                  <th className="px-4 py-2 text-right">Open invoices</th>
+                  <th className="px-4 py-2 text-right">Outstanding</th>
                 </tr>
-              ))}
-            </tbody>
-          </table>
+              </thead>
+              <tbody>
+                {list.data.map((c) => (
+                  <tr key={c.id} className="border-b border-line last:border-0">
+                    <td className="px-4 py-2">
+                      <Link href={`/billing/statements/${c.id}`} className="font-medium text-primary-700 hover:underline">
+                        {c.legalName}
+                      </Link>
+                      <span className="ml-2 text-xs text-ink-faint">{c.entityCode}</span>
+                    </td>
+                    <td className="px-4 py-2 tabular-nums text-ink-muted">{c.gstin ?? 'Unregistered'}</td>
+                    <td className="px-4 py-2 text-right tabular-nums">{c.openInvoices}</td>
+                    <td className="px-4 py-2 text-right font-medium tabular-nums">
+                      {formatMoney(c.outstanding, 'INR')}
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </TableCards>
         )}
       </Card>
     </div>

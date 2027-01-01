@@ -28,6 +28,7 @@ import {
   udinListPath,
   type UdinFilters,
 } from '@/lib/registers-api';
+import { TableCards } from '@/components/phone';
 import { Badge, Button, EmptyState, PageHeader, Spinner } from '@/components/ui';
 import { Input, Select } from '@/components/form';
 import { ExpandToggle } from '@/components/inline-panel';
@@ -301,7 +302,7 @@ function RegisterTable({
   onChanged: () => Promise<void>;
 }): JSX.Element {
   return (
-    <div className="overflow-x-auto rounded-lg border border-line bg-surface">
+    <TableCards className="rounded-lg border border-line bg-surface max-md:border-0 max-md:bg-transparent">
       <table className="w-full text-sm">
         <thead className="border-b border-line bg-surface-sunken/60 text-left text-xs uppercase tracking-wide text-ink-muted">
           <tr>
@@ -363,7 +364,7 @@ function RegisterTable({
           })}
         </tbody>
       </table>
-    </div>
+    </TableCards>
   );
 }
 
@@ -497,7 +498,7 @@ function PendingTable({
   onSaved: (e: UdinEntry) => void;
 }): JSX.Element {
   return (
-    <div className="overflow-x-auto rounded-lg border border-line bg-surface">
+    <TableCards className="rounded-lg border border-line bg-surface max-md:border-0 max-md:bg-transparent">
       <table className="w-full text-sm">
         <thead className="border-b border-line bg-surface-sunken/60 text-left text-xs uppercase tracking-wide text-ink-muted">
           <tr>
@@ -573,7 +574,7 @@ function PendingTable({
           })}
         </tbody>
       </table>
-    </div>
+    </TableCards>
   );
 }
 

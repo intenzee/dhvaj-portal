@@ -15,6 +15,7 @@ import { useToast } from '@/lib/toast';
 import { formatDate } from '@/lib/format';
 import { Modal } from '@/components/modal';
 import { Field, Input, Select, Textarea } from '@/components/form';
+import { TableCards } from '@/components/phone';
 import { Badge, Button, Card, CardBody, EmptyState, Spinner } from '@/components/ui';
 
 function size(bytes: number): string {
@@ -80,62 +81,64 @@ export function HrDocumentsTab({ employeeId }: { employeeId: string }): JSX.Elem
         {docs.isError && <EmptyState>Could not load the vault.</EmptyState>}
         {docs.data && docs.data.length === 0 && <EmptyState>No HR documents yet.</EmptyState>}
         {docs.data && docs.data.length > 0 && (
-          <table className="w-full text-sm">
-            <thead>
-              <tr className="text-left text-xs text-ink-faint">
-                <th className="pb-1 font-medium">Document</th>
-                <th className="pb-1 font-medium">Kind</th>
-                <th className="pb-1 font-medium">Added</th>
-                <th className="pb-1" />
-              </tr>
-            </thead>
-            <tbody>
-              {docs.data.map((d) => (
-                <tr key={d.id} className="border-t border-line">
-                  <td className="py-2">
-                    <span className="block font-medium text-ink">{d.title}</span>
-                    <span className="block text-xs text-ink-faint">
-                      {d.filename} · {size(d.sizeBytes)}
-                      {d.note ? ` · ${d.note}` : ''}
-                    </span>
-                  </td>
-                  <td className="py-2">
-                    {HR_DOCUMENT_KIND_LABEL[d.kind]}
-                    {d.archivedAt && (
-                      <Badge tone="neutral" className="ml-2">
-                        Archived
-                      </Badge>
-                    )}
-                  </td>
-                  <td className="py-2 text-ink-muted">
-                    {formatDate(d.createdAt)}
-                    {d.uploadedByName ? ` · ${d.uploadedByName}` : ''}
-                  </td>
-                  <td className="py-2 text-right whitespace-nowrap">
-                    <Button size="sm" variant="ghost" onClick={() => download(d)}>
-                      <Download className="h-3.5 w-3.5" /> Download
-                    </Button>
-                    <Button
-                      size="sm"
-                      variant="ghost"
-                      disabled={toggle.isPending}
-                      onClick={() => toggle.mutate(d)}
-                    >
-                      {d.archivedAt ? (
-                        <>
-                          <RotateCcw className="h-3.5 w-3.5" /> Restore
-                        </>
-                      ) : (
-                        <>
-                          <Archive className="h-3.5 w-3.5" /> Archive
-                        </>
-                      )}
-                    </Button>
-                  </td>
+          <TableCards>
+            <table className="w-full text-sm">
+              <thead>
+                <tr className="text-left text-xs text-ink-faint">
+                  <th className="pb-1 font-medium">Document</th>
+                  <th className="pb-1 font-medium">Kind</th>
+                  <th className="pb-1 font-medium">Added</th>
+                  <th className="pb-1" />
                 </tr>
-              ))}
-            </tbody>
-          </table>
+              </thead>
+              <tbody>
+                {docs.data.map((d) => (
+                  <tr key={d.id} className="border-t border-line">
+                    <td className="py-2">
+                      <span className="block font-medium text-ink">{d.title}</span>
+                      <span className="block text-xs text-ink-faint">
+                        {d.filename} · {size(d.sizeBytes)}
+                        {d.note ? ` · ${d.note}` : ''}
+                      </span>
+                    </td>
+                    <td className="py-2">
+                      {HR_DOCUMENT_KIND_LABEL[d.kind]}
+                      {d.archivedAt && (
+                        <Badge tone="neutral" className="ml-2">
+                          Archived
+                        </Badge>
+                      )}
+                    </td>
+                    <td className="py-2 text-ink-muted">
+                      {formatDate(d.createdAt)}
+                      {d.uploadedByName ? ` · ${d.uploadedByName}` : ''}
+                    </td>
+                    <td className="py-2 text-right whitespace-nowrap">
+                      <Button size="sm" variant="ghost" onClick={() => download(d)}>
+                        <Download className="h-3.5 w-3.5" /> Download
+                      </Button>
+                      <Button
+                        size="sm"
+                        variant="ghost"
+                        disabled={toggle.isPending}
+                        onClick={() => toggle.mutate(d)}
+                      >
+                        {d.archivedAt ? (
+                          <>
+                            <RotateCcw className="h-3.5 w-3.5" /> Restore
+                          </>
+                        ) : (
+                          <>
+                            <Archive className="h-3.5 w-3.5" /> Archive
+                          </>
+                        )}
+                      </Button>
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </TableCards>
         )}
       </CardBody>
       {uploading && <UploadModal employeeId={employeeId} onClose={() => setUploading(false)} />}

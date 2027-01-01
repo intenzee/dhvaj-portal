@@ -18,6 +18,7 @@ import { engagementHref } from '@/components/accounts/accounts';
 import { can } from '@/lib/principal';
 import { useFeatureFlags } from '@/lib/feature-flags';
 import { cn } from '@/lib/cn';
+import { TableCards } from '@/components/phone';
 import { Card, EmptyState, PageHeader, Spinner } from '@/components/ui';
 import { oldestLine } from '@/components/billing/receivables';
 
@@ -66,7 +67,7 @@ export default function ReceivablesPage(): JSX.Element {
         <Link href="/billing" className="text-primary-700 hover:underline">
           ← Billing
         </Link>
-        <div role="tablist" className="ml-auto flex rounded-lg border border-line p-0.5">
+        <div role="tablist" className="ml-auto flex rounded-lg border border-line p-0.5 max-md:ml-0 max-md:w-full max-md:[&>button]:min-h-10 max-md:[&>button]:flex-1">
           {(['partner', 'client'] as const).map((v) => (
             <button
               key={v}
@@ -96,46 +97,48 @@ export default function ReceivablesPage(): JSX.Element {
               Nothing is owed on the clients you bill.
             </p>
           ) : (
-            <table className="w-full min-w-[960px] text-sm">
-              <thead className="bg-surface-sunken text-xs uppercase tracking-wide text-ink-muted">
-                <tr>
-                  <th className="px-3 py-2 text-left">
-                    {view === 'partner' ? 'Engagement partner' : 'Client'}
-                  </th>
-                  {RECEIVABLE_BANDS.map((b) => (
-                    <th key={b} className="px-3 py-2 text-right">
-                      {RECEIVABLE_BAND_LABEL[b]}
+            <TableCards className="max-md:p-3">
+              <table className="w-full min-w-[960px] text-sm">
+                <thead className="bg-surface-sunken text-xs uppercase tracking-wide text-ink-muted">
+                  <tr>
+                    <th className="px-3 py-2 text-left">
+                      {view === 'partner' ? 'Engagement partner' : 'Client'}
                     </th>
+                    {RECEIVABLE_BANDS.map((b) => (
+                      <th key={b} className="px-3 py-2 text-right">
+                        {RECEIVABLE_BAND_LABEL[b]}
+                      </th>
+                    ))}
+                    <th className="px-3 py-2 text-right">Total</th>
+                    <th className="px-3 py-2 text-right text-danger-700">Over 90</th>
+                    <th className="px-3 py-2 text-left">Oldest</th>
+                    {view === 'client' && <th className="px-3 py-2 text-left">Last receipt</th>}
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-line">
+                  {rows.map((r) => (
+                    <Row key={r.id ?? 'none'} r={r} view={view} />
                   ))}
-                  <th className="px-3 py-2 text-right">Total</th>
-                  <th className="px-3 py-2 text-right text-danger-700">Over 90</th>
-                  <th className="px-3 py-2 text-left">Oldest</th>
-                  {view === 'client' && <th className="px-3 py-2 text-left">Last receipt</th>}
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-line">
-                {rows.map((r) => (
-                  <Row key={r.id ?? 'none'} r={r} view={view} />
-                ))}
-              </tbody>
-              <tfoot className="border-t border-line-strong font-medium">
-                <tr>
-                  <td className="px-3 py-2">All</td>
-                  {RECEIVABLE_BANDS.map((b) => (
-                    <td key={b} className="px-3 py-2 text-right tabular-nums">
-                      {formatMoney(q.data.totals[b], 'INR')}
+                </tbody>
+                <tfoot className="border-t border-line-strong font-medium">
+                  <tr>
+                    <td className="px-3 py-2">All</td>
+                    {RECEIVABLE_BANDS.map((b) => (
+                      <td key={b} className="px-3 py-2 text-right tabular-nums">
+                        {formatMoney(q.data.totals[b], 'INR')}
+                      </td>
+                    ))}
+                    <td className="px-3 py-2 text-right tabular-nums">
+                      {formatMoney(q.data.totals.total, 'INR')}
                     </td>
-                  ))}
-                  <td className="px-3 py-2 text-right tabular-nums">
-                    {formatMoney(q.data.totals.total, 'INR')}
-                  </td>
-                  <td className="px-3 py-2 text-right tabular-nums text-danger-700">
-                    {formatMoney(q.data.totals.over90, 'INR')}
-                  </td>
-                  <td colSpan={view === 'client' ? 2 : 1} />
-                </tr>
-              </tfoot>
-            </table>
+                    <td className="px-3 py-2 text-right tabular-nums text-danger-700">
+                      {formatMoney(q.data.totals.over90, 'INR')}
+                    </td>
+                    <td colSpan={view === 'client' ? 2 : 1} />
+                  </tr>
+                </tfoot>
+              </table>
+            </TableCards>
           )}
         </Card>
       )}

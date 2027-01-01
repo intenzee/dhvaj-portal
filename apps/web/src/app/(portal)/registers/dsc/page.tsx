@@ -34,6 +34,7 @@ import {
   setDscPin,
   type DscFilters,
 } from '@/lib/registers-api';
+import { TableCards } from '@/components/phone';
 import { Badge, Button, EmptyState, PageHeader, Spinner } from '@/components/ui';
 import { Field, Input, Select } from '@/components/form';
 import { ExpandToggle } from '@/components/inline-panel';
@@ -186,7 +187,7 @@ function DscRegisterScreen(): JSX.Element {
               : 'No tokens match.'}
           </EmptyState>
         ) : (
-          <div className="overflow-x-auto rounded-lg border border-line bg-surface">
+          <TableCards className="rounded-lg border border-line bg-surface max-md:border-0 max-md:bg-transparent">
             <table className="w-full text-sm">
               <thead className="border-b border-line bg-surface-sunken/60 text-left text-xs uppercase tracking-wide text-ink-muted">
                 <tr>
@@ -288,7 +289,7 @@ function DscRegisterScreen(): JSX.Element {
                 })}
               </tbody>
             </table>
-          </div>
+          </TableCards>
         ))}
       {list.data && list.data.total > list.data.items.length && (
         <p className="mt-2 text-xs text-ink-faint">

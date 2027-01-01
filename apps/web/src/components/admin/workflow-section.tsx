@@ -29,6 +29,7 @@ import { apiFetch, ApiError } from '@/lib/api';
 import { useToast } from '@/lib/toast';
 import { useAuth } from '@/lib/auth';
 import { can } from '@/lib/principal';
+import { TableCards } from '@/components/phone';
 import { Button, Spinner } from '@/components/ui';
 import { Field, Input, Select } from '@/components/form';
 
@@ -271,22 +272,24 @@ function InternalDueTable({ mayManage }: { mayManage: boolean }): JSX.Element {
           Changing one re-dates its open filings, except those with a date set by hand.
         </p>
       </div>
-      <table className="w-full text-sm">
-        <thead className="text-left text-xs uppercase tracking-wide text-ink-faint">
-          <tr>
-            <th className="py-2 pr-3 font-medium">Form</th>
-            <th className="py-2 pr-3 font-medium">Stream</th>
-            <th className="py-2 pr-3 font-medium">Days before</th>
-            <th className="py-2 pr-3 font-medium">Suggested</th>
-            <th className="py-2" />
-          </tr>
-        </thead>
-        <tbody>
-          {items.map((f) => (
-            <InternalDueRow key={f.ruleId} form={f} mayManage={mayManage} />
-          ))}
-        </tbody>
-      </table>
+      <TableCards>
+        <table className="w-full text-sm">
+          <thead className="text-left text-xs uppercase tracking-wide text-ink-faint">
+            <tr>
+              <th className="py-2 pr-3 font-medium">Form</th>
+              <th className="py-2 pr-3 font-medium">Stream</th>
+              <th className="py-2 pr-3 font-medium">Days before</th>
+              <th className="py-2 pr-3 font-medium">Suggested</th>
+              <th className="py-2" />
+            </tr>
+          </thead>
+          <tbody>
+            {items.map((f) => (
+              <InternalDueRow key={f.ruleId} form={f} mayManage={mayManage} />
+            ))}
+          </tbody>
+        </table>
+      </TableCards>
       {items.length === 0 && <p className="text-sm text-ink-muted">No compliance forms yet.</p>}
     </section>
   );

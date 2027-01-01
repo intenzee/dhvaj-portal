@@ -24,6 +24,7 @@ import {
 import { apiFetch, ApiError } from '@/lib/api';
 import { formatDate } from '@/lib/format';
 import { useToast } from '@/lib/toast';
+import { TableCards } from '@/components/phone';
 import { Badge, Button, Spinner } from '@/components/ui';
 import { Field, Input, Select } from '@/components/form';
 import { ExpandToggle } from '@/components/inline-panel';
@@ -102,55 +103,57 @@ export function AuditAreaLibrarySection(): JSX.Element {
         <p className="text-sm text-danger-600">Could not load the Audit Area Library.</p>
       ) : (
         <>
-          <table className="w-full text-sm">
-            <thead className="text-left text-xs text-ink-muted">
-              <tr>
-                <th className="py-1">Version</th>
-                <th>Status</th>
-                <th>Areas (active)</th>
-                <th>Engagements using</th>
-                <th>Note</th>
-                <th />
-              </tr>
-            </thead>
-            <tbody className="divide-y divide-line">
-              {v.releases.map((r) => (
-                <tr
-                  key={r.libraryVersion}
-                  className={r.libraryVersion === sel?.libraryVersion ? 'bg-primary-50/40' : ''}
-                >
-                  <td className="py-1.5 font-mono text-xs">{r.libraryVersion}</td>
-                  <td className="space-x-1">
-                    <Badge tone={r.status === 'draft' ? 'warn' : 'success'}>
-                      {r.status === 'draft'
-                        ? 'Draft'
-                        : `Released ${r.releasedAt ? formatDate(r.releasedAt) : ''}`}
-                    </Badge>
-                    {r.current && <Badge tone="info">Current</Badge>}
-                  </td>
-                  <td>
-                    {r.areaCount} ({r.activeCount})
-                  </td>
-                  <td>{r.engagementsUsing}</td>
-                  <td className="max-w-xs text-xs text-ink-muted">
-                    {r.basedOn ? `From ${r.basedOn}. ` : ''}
-                    {r.note ?? ''}
-                  </td>
-                  <td className="text-right">
-                    {r.libraryVersion !== sel?.libraryVersion && (
-                      <button
-                        type="button"
-                        className="text-xs text-primary-700 hover:underline"
-                        onClick={() => setVersion(r.libraryVersion)}
-                      >
-                        View
-                      </button>
-                    )}
-                  </td>
+          <TableCards>
+            <table className="w-full text-sm">
+              <thead className="text-left text-xs text-ink-muted">
+                <tr>
+                  <th className="py-1">Version</th>
+                  <th>Status</th>
+                  <th>Areas (active)</th>
+                  <th>Engagements using</th>
+                  <th>Note</th>
+                  <th />
                 </tr>
-              ))}
-            </tbody>
-          </table>
+              </thead>
+              <tbody className="divide-y divide-line">
+                {v.releases.map((r) => (
+                  <tr
+                    key={r.libraryVersion}
+                    className={r.libraryVersion === sel?.libraryVersion ? 'bg-primary-50/40' : ''}
+                  >
+                    <td className="py-1.5 font-mono text-xs">{r.libraryVersion}</td>
+                    <td className="space-x-1">
+                      <Badge tone={r.status === 'draft' ? 'warn' : 'success'}>
+                        {r.status === 'draft'
+                          ? 'Draft'
+                          : `Released ${r.releasedAt ? formatDate(r.releasedAt) : ''}`}
+                      </Badge>
+                      {r.current && <Badge tone="info">Current</Badge>}
+                    </td>
+                    <td>
+                      {r.areaCount} ({r.activeCount})
+                    </td>
+                    <td>{r.engagementsUsing}</td>
+                    <td className="max-w-xs text-xs text-ink-muted">
+                      {r.basedOn ? `From ${r.basedOn}. ` : ''}
+                      {r.note ?? ''}
+                    </td>
+                    <td className="text-right">
+                      {r.libraryVersion !== sel?.libraryVersion && (
+                        <button
+                          type="button"
+                          className="text-xs text-primary-700 hover:underline"
+                          onClick={() => setVersion(r.libraryVersion)}
+                        >
+                          View
+                        </button>
+                      )}
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </TableCards>
 
           {!draft && <NewDraftForm pending={mutation.isPending} send={send} />}
 

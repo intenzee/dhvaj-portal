@@ -11,6 +11,7 @@ import { formatDate, formatDuration, formatMoney, humanize } from '@/lib/format'
 import { useAuth } from '@/lib/auth';
 import { can } from '@/lib/principal';
 import { useFeatureFlags } from '@/lib/feature-flags';
+import { TableCards } from '@/components/phone';
 import { Button, Card, CardBody, CardHeader, CardTitle, EmptyState, PageHeader, Spinner } from '@/components/ui';
 import { StatusBadge } from '@/components/status-badge';
 import { CreateInvoiceModal, InvoiceDetailModal } from '@/components/actions/invoices-section';
@@ -109,28 +110,30 @@ export default function EngagementCommercialPage(): JSX.Element {
             <p className="text-sm text-ink-faint">No fee milestones; any retainer or year fee shows under Unbilled fees.</p>
           </CardBody>
         ) : (
-          <table className="w-full text-sm">
-            <thead>
-              <tr className="border-b border-line text-left text-xs text-ink-faint">
-                <th className="px-4 py-2">Fee</th>
-                <th className="px-4 py-2">Due</th>
-                <th className="px-4 py-2">Status</th>
-                <th className="px-4 py-2 text-right">Amount</th>
-              </tr>
-            </thead>
-            <tbody>
-              {e.feeMilestones.map((m) => (
-                <tr key={m.id} className="border-b border-line last:border-0">
-                  <td className="px-4 py-2 text-ink">{m.description}</td>
-                  <td className="px-4 py-2 text-ink-muted">{formatDate(m.dueOn)}</td>
-                  <td className="px-4 py-2">
-                    <StatusBadge status={m.status} />
-                  </td>
-                  <td className="px-4 py-2 text-right tabular-nums">{formatMoney(m.amount, currency)}</td>
+          <TableCards className="max-md:p-3">
+            <table className="w-full text-sm">
+              <thead>
+                <tr className="border-b border-line text-left text-xs text-ink-faint">
+                  <th className="px-4 py-2">Fee</th>
+                  <th className="px-4 py-2">Due</th>
+                  <th className="px-4 py-2">Status</th>
+                  <th className="px-4 py-2 text-right">Amount</th>
                 </tr>
-              ))}
-            </tbody>
-          </table>
+              </thead>
+              <tbody>
+                {e.feeMilestones.map((m) => (
+                  <tr key={m.id} className="border-b border-line last:border-0">
+                    <td className="px-4 py-2 text-ink">{m.description}</td>
+                    <td className="px-4 py-2 text-ink-muted">{formatDate(m.dueOn)}</td>
+                    <td className="px-4 py-2">
+                      <StatusBadge status={m.status} />
+                    </td>
+                    <td className="px-4 py-2 text-right tabular-nums">{formatMoney(m.amount, currency)}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </TableCards>
         )}
       </Card>
 
@@ -143,34 +146,36 @@ export default function EngagementCommercialPage(): JSX.Element {
             <p className="text-sm text-ink-faint">No billable time logged.</p>
           </CardBody>
         ) : (
-          <table className="w-full text-sm">
-            <thead>
-              <tr className="border-b border-line text-left text-xs text-ink-faint">
-                <th className="px-4 py-2">Person</th>
-                <th className="px-4 py-2 text-right">Billable</th>
-                <th className="px-4 py-2 text-right">Billed</th>
-                <th className="px-4 py-2 text-right">Unbilled</th>
-                <th className="px-4 py-2 text-right">Last rate / hour</th>
-              </tr>
-            </thead>
-            <tbody>
-              {e.hours.map((h) => (
-                <tr key={h.employeeId} className="border-b border-line last:border-0">
-                  <td className="px-4 py-2 text-ink">{h.employeeName}</td>
-                  <td className="px-4 py-2 text-right tabular-nums">{formatDuration(h.billableSeconds)}</td>
-                  <td className="px-4 py-2 text-right tabular-nums text-ink-muted">
-                    {formatDuration(h.billedSeconds)}
-                  </td>
-                  <td className="px-4 py-2 text-right font-medium tabular-nums">
-                    {formatDuration(h.unbilledSeconds)}
-                  </td>
-                  <td className="px-4 py-2 text-right tabular-nums text-ink-muted">
-                    {h.lastRatePerHour ? formatMoney(h.lastRatePerHour, currency) : '—'}
-                  </td>
+          <TableCards className="max-md:p-3">
+            <table className="w-full text-sm">
+              <thead>
+                <tr className="border-b border-line text-left text-xs text-ink-faint">
+                  <th className="px-4 py-2">Person</th>
+                  <th className="px-4 py-2 text-right">Billable</th>
+                  <th className="px-4 py-2 text-right">Billed</th>
+                  <th className="px-4 py-2 text-right">Unbilled</th>
+                  <th className="px-4 py-2 text-right">Last rate / hour</th>
                 </tr>
-              ))}
-            </tbody>
-          </table>
+              </thead>
+              <tbody>
+                {e.hours.map((h) => (
+                  <tr key={h.employeeId} className="border-b border-line last:border-0">
+                    <td className="px-4 py-2 text-ink">{h.employeeName}</td>
+                    <td className="px-4 py-2 text-right tabular-nums">{formatDuration(h.billableSeconds)}</td>
+                    <td className="px-4 py-2 text-right tabular-nums text-ink-muted">
+                      {formatDuration(h.billedSeconds)}
+                    </td>
+                    <td className="px-4 py-2 text-right font-medium tabular-nums">
+                      {formatDuration(h.unbilledSeconds)}
+                    </td>
+                    <td className="px-4 py-2 text-right tabular-nums text-ink-muted">
+                      {h.lastRatePerHour ? formatMoney(h.lastRatePerHour, currency) : '—'}
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </TableCards>
         )}
       </Card>
 
@@ -183,39 +188,41 @@ export default function EngagementCommercialPage(): JSX.Element {
             <p className="text-sm text-ink-faint">No invoices yet.</p>
           </CardBody>
         ) : (
-          <table className="w-full text-sm">
-            <thead>
-              <tr className="border-b border-line text-left text-xs text-ink-faint">
-                <th className="px-4 py-2">Number</th>
-                <th className="px-4 py-2">Status</th>
-                <th className="px-4 py-2">Issued</th>
-                <th className="px-4 py-2 text-right">Total</th>
-                <th className="px-4 py-2 text-right">Balance</th>
-              </tr>
-            </thead>
-            <tbody>
-              {e.invoices.map((inv) => (
-                <tr
-                  key={inv.id}
-                  className="cursor-pointer border-b border-line last:border-0 hover:bg-surface-sunken"
-                  onClick={() => setOpenInvoice(inv.id)}
-                >
-                  <td className="px-4 py-2 font-medium text-ink">
-                    <FileText className="mr-1.5 inline h-3.5 w-3.5 text-ink-faint" aria-hidden />
-                    {inv.invoiceNumber ?? <span className="font-normal italic text-ink-faint">Draft</span>}
-                  </td>
-                  <td className="px-4 py-2">
-                    <StatusBadge status={inv.status} />
-                  </td>
-                  <td className="px-4 py-2 text-ink-muted">{formatDate(inv.issueDate)}</td>
-                  <td className="px-4 py-2 text-right tabular-nums">{formatMoney(inv.total, currency)}</td>
-                  <td className="px-4 py-2 text-right font-medium tabular-nums">
-                    {formatMoney(inv.balance, currency)}
-                  </td>
+          <TableCards className="max-md:p-3">
+            <table className="w-full text-sm">
+              <thead>
+                <tr className="border-b border-line text-left text-xs text-ink-faint">
+                  <th className="px-4 py-2">Number</th>
+                  <th className="px-4 py-2">Status</th>
+                  <th className="px-4 py-2">Issued</th>
+                  <th className="px-4 py-2 text-right">Total</th>
+                  <th className="px-4 py-2 text-right">Balance</th>
                 </tr>
-              ))}
-            </tbody>
-          </table>
+              </thead>
+              <tbody>
+                {e.invoices.map((inv) => (
+                  <tr
+                    key={inv.id}
+                    className="cursor-pointer border-b border-line last:border-0 hover:bg-surface-sunken"
+                    onClick={() => setOpenInvoice(inv.id)}
+                  >
+                    <td className="px-4 py-2 font-medium text-ink">
+                      <FileText className="mr-1.5 inline h-3.5 w-3.5 text-ink-faint" aria-hidden />
+                      {inv.invoiceNumber ?? <span className="font-normal italic text-ink-faint">Draft</span>}
+                    </td>
+                    <td className="px-4 py-2">
+                      <StatusBadge status={inv.status} />
+                    </td>
+                    <td className="px-4 py-2 text-ink-muted">{formatDate(inv.issueDate)}</td>
+                    <td className="px-4 py-2 text-right tabular-nums">{formatMoney(inv.total, currency)}</td>
+                    <td className="px-4 py-2 text-right font-medium tabular-nums">
+                      {formatMoney(inv.balance, currency)}
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </TableCards>
         )}
       </Card>
 

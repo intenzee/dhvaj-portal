@@ -11,6 +11,7 @@ import type {
 import { apiFetch, ApiError } from '@/lib/api';
 import { formatDate } from '@/lib/format';
 import { useToast } from '@/lib/toast';
+import { TableCards } from '@/components/phone';
 import { Badge, Button, Spinner } from '@/components/ui';
 import { Field, Input, Select, Textarea } from '@/components/form';
 import { ExpandToggle } from '@/components/inline-panel';
@@ -169,36 +170,38 @@ function RuleRow({
 
 function VersionHistory({ rule }: { rule: AuditRuleRecord }): JSX.Element {
   return (
-    <table className="w-full text-sm">
-      <thead className="text-left text-[11px] uppercase tracking-wide text-ink-faint">
-        <tr>
-          <th>Version</th>
-          <th>Applies to periods starting</th>
-          <th>Limit</th>
-          <th>Outcome</th>
-          <th>Provision</th>
-          <th>Reason</th>
-        </tr>
-      </thead>
-      <tbody className="divide-y divide-line align-top">
-        {rule.versions.map((v) => {
-          const until = v.supersededFrom ?? v.effectiveTo;
-          return (
-            <tr key={v.id}>
-              <td className="py-1">v{v.version}</td>
-              <td>
-                {formatDate(v.effectiveFrom)}
-                {until ? ` – before ${formatDate(until)}` : ' onwards'}
-              </td>
-              <td>{limitText(rule, v)}</td>
-              <td>{v.outcome ?? '—'}</td>
-              <td className="font-mono text-xs">{v.authorityProvisionCode ?? '—'}</td>
-              <td className="text-xs text-ink-muted">{v.notes ?? '—'}</td>
-            </tr>
-          );
-        })}
-      </tbody>
-    </table>
+    <TableCards>
+      <table className="w-full text-sm">
+        <thead className="text-left text-[11px] uppercase tracking-wide text-ink-faint">
+          <tr>
+            <th>Version</th>
+            <th>Applies to periods starting</th>
+            <th>Limit</th>
+            <th>Outcome</th>
+            <th>Provision</th>
+            <th>Reason</th>
+          </tr>
+        </thead>
+        <tbody className="divide-y divide-line align-top">
+          {rule.versions.map((v) => {
+            const until = v.supersededFrom ?? v.effectiveTo;
+            return (
+              <tr key={v.id}>
+                <td className="py-1">v{v.version}</td>
+                <td>
+                  {formatDate(v.effectiveFrom)}
+                  {until ? ` – before ${formatDate(until)}` : ' onwards'}
+                </td>
+                <td>{limitText(rule, v)}</td>
+                <td>{v.outcome ?? '—'}</td>
+                <td className="font-mono text-xs">{v.authorityProvisionCode ?? '—'}</td>
+                <td className="text-xs text-ink-muted">{v.notes ?? '—'}</td>
+              </tr>
+            );
+          })}
+        </tbody>
+      </table>
+    </TableCards>
   );
 }
 

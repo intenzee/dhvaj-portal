@@ -9,6 +9,7 @@ import { can } from '@/lib/principal';
 import { formatDate, formatMoney } from '@/lib/format';
 import { errorText, useIsPayApprover } from '@/lib/payroll';
 import { EXIT_STATUS_LABEL, EXIT_STATUS_TONE } from '@/lib/payroll-tax';
+import { TableCards } from '@/components/phone';
 import { Badge, Card, CardBody, EmptyState, PageHeader, Spinner } from '@/components/ui';
 import { ExpandToggle } from '@/components/inline-panel';
 import { ExitEditor } from '@/components/payroll-tax/exit-editor';
@@ -59,68 +60,70 @@ export default function PayrollExitsPage(): JSX.Element {
       ) : (
         <Card>
           <CardBody className="p-0">
-            <table className="w-full text-sm">
-              <thead className="border-b border-line text-left text-xs text-ink-muted">
-                <tr>
-                  <th className="w-8 px-3 py-2" />
-                  <th className="py-2 font-medium">Name</th>
-                  <th className="px-3 py-2 font-medium">Last day</th>
-                  <th className="px-3 py-2 font-medium">Due by</th>
-                  <th className="px-3 py-2 font-medium">Status</th>
-                  <th className="px-3 py-2 text-right font-medium">Net</th>
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-line">
-                {(list.data ?? []).map((r) => {
-                  const isOpen = open === r.employeeId;
-                  const late = r.status !== 'approved' && r.dueBy < today;
-                  return (
-                    <Fragment key={r.employeeId}>
-                      <tr
-                        className="cursor-pointer hover:bg-surface-raised"
-                        onClick={() => setOpen(isOpen ? null : r.employeeId)}
-                      >
-                        <td className="px-3 py-2">
-                          <ExpandToggle open={isOpen} />
-                        </td>
-                        <td className="py-2">
-                          <span className="font-medium text-ink">{r.fullName}</span>{' '}
-                          <span className="text-xs text-ink-faint">{r.employeeCode}</span>
-                        </td>
-                        <td className="px-3 py-2">{formatDate(r.exitDate)}</td>
-                        <td className="px-3 py-2">
-                          {formatDate(r.dueBy)} {late && <Badge tone="danger">Late</Badge>}
-                        </td>
-                        <td className="space-x-1 px-3 py-2">
-                          <Badge tone={EXIT_STATUS_TONE[r.status]}>
-                            {r.status === 'submitted' && approver
-                              ? 'Needs your approval'
-                              : EXIT_STATUS_LABEL[r.status]}
-                          </Badge>
-                          {r.runStatus && (
-                            <span className="text-xs text-ink-muted">run {r.runStatus}</span>
-                          )}
-                        </td>
-                        <td className="px-3 py-2 text-right tabular-nums">
-                          {r.net ? formatMoney(r.net) : '—'}
-                        </td>
-                      </tr>
-                      {isOpen && (
-                        <tr>
-                          <td colSpan={6} className="bg-surface-sunken/40 px-5 py-4">
-                            <ExitEditor
-                              employeeId={r.employeeId}
-                              prepares={prepares}
-                              approver={approver}
-                            />
+            <TableCards className="max-md:p-3">
+              <table className="w-full text-sm">
+                <thead className="border-b border-line text-left text-xs text-ink-muted">
+                  <tr>
+                    <th className="w-8 px-3 py-2" />
+                    <th className="py-2 font-medium">Name</th>
+                    <th className="px-3 py-2 font-medium">Last day</th>
+                    <th className="px-3 py-2 font-medium">Due by</th>
+                    <th className="px-3 py-2 font-medium">Status</th>
+                    <th className="px-3 py-2 text-right font-medium">Net</th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-line">
+                  {(list.data ?? []).map((r) => {
+                    const isOpen = open === r.employeeId;
+                    const late = r.status !== 'approved' && r.dueBy < today;
+                    return (
+                      <Fragment key={r.employeeId}>
+                        <tr
+                          className="cursor-pointer hover:bg-surface-raised"
+                          onClick={() => setOpen(isOpen ? null : r.employeeId)}
+                        >
+                          <td className="px-3 py-2">
+                            <ExpandToggle open={isOpen} />
+                          </td>
+                          <td className="py-2">
+                            <span className="font-medium text-ink">{r.fullName}</span>{' '}
+                            <span className="text-xs text-ink-faint">{r.employeeCode}</span>
+                          </td>
+                          <td className="px-3 py-2">{formatDate(r.exitDate)}</td>
+                          <td className="px-3 py-2">
+                            {formatDate(r.dueBy)} {late && <Badge tone="danger">Late</Badge>}
+                          </td>
+                          <td className="space-x-1 px-3 py-2">
+                            <Badge tone={EXIT_STATUS_TONE[r.status]}>
+                              {r.status === 'submitted' && approver
+                                ? 'Needs your approval'
+                                : EXIT_STATUS_LABEL[r.status]}
+                            </Badge>
+                            {r.runStatus && (
+                              <span className="text-xs text-ink-muted">run {r.runStatus}</span>
+                            )}
+                          </td>
+                          <td className="px-3 py-2 text-right tabular-nums">
+                            {r.net ? formatMoney(r.net) : '—'}
                           </td>
                         </tr>
-                      )}
-                    </Fragment>
-                  );
-                })}
-              </tbody>
-            </table>
+                        {isOpen && (
+                          <tr>
+                            <td colSpan={6} className="bg-surface-sunken/40 px-5 py-4">
+                              <ExitEditor
+                                employeeId={r.employeeId}
+                                prepares={prepares}
+                                approver={approver}
+                              />
+                            </td>
+                          </tr>
+                        )}
+                      </Fragment>
+                    );
+                  })}
+                </tbody>
+              </table>
+            </TableCards>
           </CardBody>
         </Card>
       )}

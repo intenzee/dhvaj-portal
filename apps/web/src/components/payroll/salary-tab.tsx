@@ -7,6 +7,7 @@ import type { PayComponent, PayKind, SalaryStructure } from '@hsdg/contracts';
 import { apiFetch } from '@/lib/api';
 import { formatDate, formatMoney } from '@/lib/format';
 import { errorText, useIsPayApprover, usePayAction } from '@/lib/payroll';
+import { TableCards } from '@/components/phone';
 import { Badge, Button, EmptyState, Spinner } from '@/components/ui';
 import { Field, Input, Select, Textarea } from '@/components/form';
 import { InlinePanel } from '@/components/inline-panel';
@@ -205,59 +206,61 @@ export function StructureForm({
           <Input inputMode="decimal" value={ctc} onChange={(e) => setCtc(e.target.value)} />
         </Field>
       </div>
-      <table className="w-full text-sm">
-        <thead className="text-left text-xs text-ink-muted">
-          <tr>
-            <th className="pb-1 font-medium">Code</th>
-            <th className="pb-1 font-medium">Label</th>
-            <th className="pb-1 text-right font-medium">A month (₹)</th>
-            <th className="pb-1 font-medium" title="Counts as wages for PF and gratuity">
-              PF wage
-            </th>
-            <th />
-          </tr>
-        </thead>
-        <tbody>
-          {components.map((c, i) => (
-            <tr key={i}>
-              <td className="pr-2 pb-1">
-                <Input aria-label="Code" value={c.code} onChange={(e) => set(i, { code: e.target.value })} />
-              </td>
-              <td className="pr-2 pb-1">
-                <Input aria-label="Label" value={c.label} onChange={(e) => set(i, { label: e.target.value })} />
-              </td>
-              <td className="pr-2 pb-1">
-                <Input
-                  aria-label="Amount a month"
-                  inputMode="decimal"
-                  className="text-right"
-                  value={c.monthly}
-                  onChange={(e) => set(i, { monthly: e.target.value })}
-                />
-              </td>
-              <td className="pb-1 text-center">
-                <input
-                  type="checkbox"
-                  aria-label="PF wage"
-                  checked={!!c.pfWage}
-                  onChange={(e) => set(i, { pfWage: e.target.checked })}
-                />
-              </td>
-              <td className="pb-1">
-                <Button
-                  type="button"
-                  size="sm"
-                  variant="ghost"
-                  aria-label="Remove"
-                  onClick={() => setComponents((cs) => cs.filter((_, j) => j !== i))}
-                >
-                  <Trash2 className="h-3.5 w-3.5" />
-                </Button>
-              </td>
+      <TableCards>
+        <table className="w-full text-sm">
+          <thead className="text-left text-xs text-ink-muted">
+            <tr>
+              <th className="pb-1 font-medium">Code</th>
+              <th className="pb-1 font-medium">Label</th>
+              <th className="pb-1 text-right font-medium">A month (₹)</th>
+              <th className="pb-1 font-medium" title="Counts as wages for PF and gratuity">
+                PF wage
+              </th>
+              <th />
             </tr>
-          ))}
-        </tbody>
-      </table>
+          </thead>
+          <tbody>
+            {components.map((c, i) => (
+              <tr key={i}>
+                <td className="pr-2 pb-1">
+                  <Input aria-label="Code" value={c.code} onChange={(e) => set(i, { code: e.target.value })} />
+                </td>
+                <td className="pr-2 pb-1">
+                  <Input aria-label="Label" value={c.label} onChange={(e) => set(i, { label: e.target.value })} />
+                </td>
+                <td className="pr-2 pb-1">
+                  <Input
+                    aria-label="Amount a month"
+                    inputMode="decimal"
+                    className="text-right"
+                    value={c.monthly}
+                    onChange={(e) => set(i, { monthly: e.target.value })}
+                  />
+                </td>
+                <td className="pb-1 text-center">
+                  <input
+                    type="checkbox"
+                    aria-label="PF wage"
+                    checked={!!c.pfWage}
+                    onChange={(e) => set(i, { pfWage: e.target.checked })}
+                  />
+                </td>
+                <td className="pb-1">
+                  <Button
+                    type="button"
+                    size="sm"
+                    variant="ghost"
+                    aria-label="Remove"
+                    onClick={() => setComponents((cs) => cs.filter((_, j) => j !== i))}
+                  >
+                    <Trash2 className="h-3.5 w-3.5" />
+                  </Button>
+                </td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </TableCards>
       <div className="flex flex-wrap items-center gap-4 text-sm">
         <Button
           type="button"
