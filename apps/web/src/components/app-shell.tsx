@@ -175,7 +175,7 @@ export function AppShell({ children }: { children: ReactNode }): JSX.Element {
             </div>
           </>
         ) : (
-          <header className="sticky top-0 z-10 flex items-center gap-4 border-b border-line-strong bg-surface px-5 py-2.5">
+          <header className="sticky top-0 z-10 flex items-center gap-4 border-b border-line-strong bg-surface px-5 py-2.5 max-lg:gap-2 max-lg:px-3">
             <button
               onClick={toggleSidebar}
               className="rounded-lg p-2 text-ink-muted transition hover:bg-surface-sunken hover:text-ink"
@@ -191,7 +191,7 @@ export function AppShell({ children }: { children: ReactNode }): JSX.Element {
             </button>
             <GlobalSearch />
 
-            <div className="ml-auto flex items-center gap-1.5">
+            <div className="ml-auto flex items-center gap-1.5 max-lg:gap-0.5">
               <RunningTimerBanner />
               <AwayResumeBanner />
               <ThemeToggle />
@@ -206,9 +206,9 @@ export function AppShell({ children }: { children: ReactNode }): JSX.Element {
               >
                 <HelpCircle className="h-5 w-5" />
               </button>
-              <div className="mx-1 hidden h-8 w-px bg-line-strong sm:block" />
+              <div className="mx-1 hidden h-8 w-px bg-line-strong lg:block" />
               <div className="flex items-center gap-2.5 rounded-lg px-1.5 py-1">
-                <div className="hidden h-9 w-9 items-center justify-center rounded-full bg-primary-600 text-xs font-semibold text-white sm:flex">
+                <div className="hidden h-9 w-9 items-center justify-center rounded-full bg-primary-600 text-xs font-semibold text-white lg:flex">
                   {initials(principal.displayName)}
                 </div>
                 <div className="hidden text-right leading-tight lg:block">
@@ -220,7 +220,7 @@ export function AppShell({ children }: { children: ReactNode }): JSX.Element {
                 {can(principal, PERMISSION.payrollReadOwn) && (
                   <Link
                     href="/me/pay"
-                    className="rounded-lg p-2 text-ink-faint hover:bg-surface-sunken hover:text-ink"
+                    className="rounded-lg p-2 text-ink-faint hover:bg-surface-sunken hover:text-ink max-lg:hidden"
                     aria-label="My pay"
                     title="My pay"
                   >
@@ -229,7 +229,7 @@ export function AppShell({ children }: { children: ReactNode }): JSX.Element {
                 )}
                 <Link
                   href="/attendance"
-                  className="rounded-lg p-2 text-ink-faint hover:bg-surface-sunken hover:text-ink"
+                  className="rounded-lg p-2 text-ink-faint hover:bg-surface-sunken hover:text-ink max-lg:hidden"
                   aria-label="My timesheet"
                   title="My timesheet"
                 >

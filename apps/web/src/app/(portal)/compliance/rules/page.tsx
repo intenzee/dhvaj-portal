@@ -125,10 +125,10 @@ function RulesPanel(): JSX.Element {
             const current = currentVersion(r);
             return (
               <div key={r.id}>
-                <div className="flex items-center gap-3 px-4 py-3">
+                <div className="flex items-center gap-3 px-4 py-3 max-md:flex-wrap max-md:gap-2">
                   <button
                     onClick={() => setExpanded(open ? null : r.id)}
-                    className="flex min-w-0 flex-1 items-center gap-2 text-left"
+                    className="flex min-w-0 flex-1 items-center gap-2 text-left max-md:basis-full"
                   >
                     <ChevronRight
                       className={cn(
@@ -137,7 +137,7 @@ function RulesPanel(): JSX.Element {
                       )}
                     />
                     <div className="min-w-0">
-                      <span className="block truncate text-sm font-medium text-ink">
+                      <span className="block truncate text-sm font-medium text-ink max-md:whitespace-normal">
                         {r.name} <span className="text-ink-faint">({r.code})</span>
                       </span>
                       <span className="block text-xs text-ink-faint">

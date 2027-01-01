@@ -58,7 +58,7 @@ export function ClientDependencyActions({ dep }: { dep: MyClientDependency }): J
 
   return (
     <div className="flex flex-wrap items-center gap-1.5" onClick={(e) => e.stopPropagation()}>
-      <span className="text-xs text-ink-muted">
+      <span className="text-xs text-ink-muted max-md:basis-full">
         {dep.responsibleName ? `Chased by ${dep.responsibleName}` : 'Nobody is chasing it'}
       </span>
       {can(principal, PERMISSION.engagementManage) && (

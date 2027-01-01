@@ -196,7 +196,7 @@ export function GlobalSearch({ phone = false }: { phone?: boolean }): JSX.Elemen
   let index = -1;
 
   const box = (
-    <div ref={boxRef} className={phone ? '' : 'relative max-w-xl flex-1'}>
+    <div ref={boxRef} className={phone ? '' : 'relative max-w-xl flex-1 max-lg:min-w-0'}>
       <div className="flex items-center gap-2 rounded-lg border border-line-strong bg-surface-raised px-3 py-2 text-sm focus-within:border-primary-500 focus-within:bg-surface focus-within:ring-2 focus-within:ring-primary-500/20">
         <Search className="h-4 w-4 text-ink-faint" />
         <input
@@ -235,7 +235,7 @@ export function GlobalSearch({ phone = false }: { phone?: boolean }): JSX.Elemen
             <X className="h-5 w-5 text-ink-muted" aria-hidden />
           </button>
         ) : (
-          <kbd className="rounded border border-line-strong bg-surface px-1.5 py-0.5 text-[10px] font-medium text-ink-muted">
+          <kbd className="rounded border border-line-strong bg-surface px-1.5 py-0.5 text-[10px] font-medium text-ink-muted max-lg:hidden">
             Ctrl K
           </kbd>
         )}
