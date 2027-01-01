@@ -102,7 +102,7 @@ export function TaskLinks({
         className={linkClass}
         aria-label={`Engagement ${task.engagementCode}`}
       >
-        <Briefcase className="h-3.5 w-3.5" aria-hidden /> {task.engagementCode}
+        <Briefcase className="h-3.5 w-3.5 max-md:shrink-0" aria-hidden /> {task.engagementCode}
       </Link>
       {task.entityId && (
         <Link
@@ -111,7 +111,7 @@ export function TaskLinks({
           className={linkClass}
           aria-label={`Client ${task.entityName}`}
         >
-          <Building2 className="h-3.5 w-3.5" aria-hidden /> {task.entityName}
+          <Building2 className="h-3.5 w-3.5 max-md:shrink-0" aria-hidden /> {task.entityName}
         </Link>
       )}
       {person && (
@@ -121,7 +121,7 @@ export function TaskLinks({
           className={linkClass}
           aria-label={`Chat with ${person.name} about ${task.title}`}
         >
-          <MessageCircle className="h-3.5 w-3.5" aria-hidden /> Chat
+          <MessageCircle className="h-3.5 w-3.5 max-md:shrink-0" aria-hidden /> Chat
         </Link>
       )}
     </span>

@@ -94,7 +94,9 @@ export function TaxAuditBoardPanel({ today }: { today: string }): JSX.Element {
                       <th className="py-2 pr-3">Client</th>
                       <th className="py-2 pr-3">Stage</th>
                       <th className="py-2 pr-3">Report due</th>
-                      <th className="py-2 pr-3">Missed</th>
+                      <th data-cell="full" className="py-2 pr-3">
+                        Missed
+                      </th>
                       <th className="py-2 pr-3">Signing partner</th>
                       <th className="py-2">s.271B</th>
                     </tr>
@@ -132,7 +134,7 @@ export function TaxAuditBoardPanel({ today }: { today: string }): JSX.Element {
                           {r.missed.length === 0 ? (
                             '—'
                           ) : (
-                            <ul className="space-y-0.5">
+                            <ul className="space-y-0.5 max-md:before:block max-md:before:text-ink-muted max-md:before:content-['Missed']">
                               {r.missed.map((m) => (
                                 <li key={m.key}>
                                   {m.label}

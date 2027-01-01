@@ -182,7 +182,7 @@ function Kpi({
       <div className="text-[13px] font-medium text-ink-muted">{label}</div>
       <div
         className={cn(
-          'mt-1 text-2xl font-bold tabular-nums',
+          'mt-1 text-2xl font-bold tabular-nums max-md:text-lg',
           tone === 'danger'
             ? 'text-danger-600'
             : tone === 'warn'

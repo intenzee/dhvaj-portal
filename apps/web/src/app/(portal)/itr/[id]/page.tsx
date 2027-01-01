@@ -793,20 +793,22 @@ function IncomeCard({ r, edit }: { r: ItrReturn; edit: boolean }): JSX.Element {
           <summary className="cursor-pointer text-primary-700">
             Every line ({data.lines.length}) — fix a head or remove a line
           </summary>
-          <div className="mt-2 overflow-x-auto">
+          <TableCards className="mt-2">
             <table className="min-w-full divide-y divide-line text-sm">
               <tbody className="divide-y divide-line">
                 {data.lines.map((l) => (
-                  <tr key={l.id}>
-                    <td className="px-2 py-1 text-xs text-ink-muted">
+                  <tr key={l.id} className="max-md:relative">
+                    <td data-cell="sub" className="px-2 py-1 text-xs text-ink-muted">
                       {ITR_INCOME_SOURCE_LABEL[l.source]}
                     </td>
-                    <td className="px-2 py-1">
+                    <td data-cell="title" className="px-2 py-1 max-md:!pr-10">
                       {l.payerName ?? l.description ?? '—'}
                       {l.section && <span className="text-xs text-ink-muted"> · {l.section}</span>}
                     </td>
-                    <td className="px-2 py-1 text-right tabular-nums">{formatMoney(l.amount)}</td>
-                    <td className="px-2 py-1">
+                    <td data-cell="full" className="px-2 py-1 text-right tabular-nums">
+                      {formatMoney(l.amount)}
+                    </td>
+                    <td data-cell="full" className="px-2 py-1">
                       <Select
                         aria-label="Head"
                         disabled={!edit}
@@ -822,7 +824,10 @@ function IncomeCard({ r, edit }: { r: ItrReturn; edit: boolean }): JSX.Element {
                         ))}
                       </Select>
                     </td>
-                    <td className="px-2 py-1 text-right">
+                    <td
+                      data-cell="action"
+                      className="px-2 py-1 text-right max-md:absolute max-md:right-1 max-md:top-0"
+                    >
                       {edit && (
                         <Button
                           size="sm"
@@ -839,7 +844,7 @@ function IncomeCard({ r, edit }: { r: ItrReturn; edit: boolean }): JSX.Element {
                 ))}
               </tbody>
             </table>
-          </div>
+          </TableCards>
         </details>
       )}
     </Section>

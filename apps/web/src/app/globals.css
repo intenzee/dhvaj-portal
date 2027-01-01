@@ -517,6 +517,10 @@ body {
   .table-cards tr > [data-cell='full'] {
     text-align: left;
   }
+  /* An open row is its own card: a grey cell inside it would box the text in. */
+  .table-cards tr > [data-cell='full'][class*='bg-surface-sunken'] {
+    background: transparent;
+  }
   .table-cards tr > [data-cell='action'] {
     order: 1;
     display: flex;

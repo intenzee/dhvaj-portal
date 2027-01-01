@@ -187,7 +187,7 @@ export function ClauseWorkspace({
           <ul className="divide-y divide-line">
             {w.requests.map((r) => (
               <li key={r.id} className="flex flex-wrap items-center gap-2 py-1">
-                <span className="text-ink">{r.label}</span>
+                <span className="text-ink max-md:w-full">{r.label}</span>
                 <Badge tone={r.receivedDate ? 'success' : 'neutral'}>
                   {r.receivedDate ? `Received ${formatDate(r.receivedDate)}` : r.status}
                 </Badge>
@@ -263,8 +263,10 @@ export function ClauseWorkspace({
                 aria-expanded={open === wp.id}
                 onClick={() => setOpen(open === wp.id ? null : wp.id)}
               >
-                <span className="font-mono text-xs text-ink-faint">{wp.clauseNo}</span>
-                <span className="flex-1 text-ink">{wp.title}</span>
+                <span className="font-mono text-xs text-ink-faint max-md:w-10 max-md:shrink-0">
+                  {wp.clauseNo}
+                </span>
+                <span className="flex-1 text-ink max-md:basis-3/4">{wp.title}</span>
                 {wp.draftSource && !wp.draftConfirmedAt && wp.status !== 'not_applicable' && (
                   <Badge tone="info">Draft to confirm</Badge>
                 )}

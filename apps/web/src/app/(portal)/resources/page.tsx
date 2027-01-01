@@ -194,7 +194,7 @@ function GroupCard({ title, rows }: { title: string; rows: ResourceGroupRow[] })
                   <div className="h-2 flex-1 overflow-hidden rounded-full bg-surface-sunken">
                     <div className="h-full rounded-full bg-primary-500" style={{ width: `${pct}%` }} />
                   </div>
-                  <span className="w-24 shrink-0 text-right text-xs tabular-nums text-ink-muted">
+                  <span className="w-24 shrink-0 text-right text-xs tabular-nums text-ink-muted max-md:w-auto max-md:whitespace-nowrap">
                     {g.people} ppl · {g.activeAssignments}
                     {g.overdueTasks > 0 && (
                       <span className="ml-1 text-danger-600">· {g.overdueTasks} od</span>

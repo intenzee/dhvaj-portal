@@ -109,7 +109,9 @@ export function ReviewDesk({
         <ol className="space-y-1">
           {r.chain.map((c) => (
             <li key={c.level} className="flex flex-wrap items-center gap-2">
-              <span className="w-48 text-ink">{TAX_AUDIT_REVIEW_LEVEL_LABEL[c.level]}</span>
+              <span className="w-48 text-ink max-md:w-full">
+                {TAX_AUDIT_REVIEW_LEVEL_LABEL[c.level]}
+              </span>
               {c.signoff ? (
                 <Badge tone="success">
                   Signed off by {c.signoff.employeeName ?? '—'} ·{' '}

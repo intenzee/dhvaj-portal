@@ -167,7 +167,7 @@ function ChangeLog(): JSX.Element {
               <option value="update">Changed</option>
               <option value="delete">Removed</option>
             </Select>
-            <div className="flex gap-2">
+            <div className="flex gap-2 max-md:grid max-md:grid-cols-2">
               <Input
                 type="date"
                 aria-label="From"

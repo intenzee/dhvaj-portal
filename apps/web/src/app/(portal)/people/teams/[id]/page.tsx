@@ -164,7 +164,7 @@ export default function TeamPage(): JSX.Element {
         </div>
       )}
 
-      <div className="grid gap-5 lg:grid-cols-2">
+      <div className="grid gap-5 max-md:grid-cols-1 lg:grid-cols-2">
         <Card>
           <CardHeader className="flex items-center justify-between">
             <CardTitle>People ({t.members.length})</CardTitle>
@@ -258,7 +258,9 @@ export default function TeamPage(): JSX.Element {
                 {t.clients.map((c) => (
                   <li key={c.id} className="flex items-center justify-between gap-3 py-2">
                     <Link href={`/entities/${c.id}`} className="min-w-0 hover:text-primary-600">
-                      <span className="block truncate text-sm font-medium">{c.legalName}</span>
+                      <span className="block truncate text-sm font-medium max-md:whitespace-normal">
+                        {c.legalName}
+                      </span>
                       <span className="block text-xs text-ink-faint">{c.entityCode}</span>
                     </Link>
                     {live && (

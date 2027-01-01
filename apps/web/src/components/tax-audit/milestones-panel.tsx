@@ -84,18 +84,20 @@ export function MilestonesPanel({
               <span className="min-w-0 flex-1 font-medium text-ink">{m.label}</span>
               <span
                 className={
-                  m.missed ? 'w-28 text-sm font-medium text-danger-700' : 'w-28 text-sm text-ink'
+                  m.missed
+                    ? 'w-28 text-sm font-medium text-danger-700 max-md:w-auto'
+                    : 'w-28 text-sm text-ink max-md:w-auto'
                 }
               >
                 {m.dueOn ? formatDate(m.dueOn) : '—'}
               </span>
-              <span className="w-44 text-sm text-ink-muted">
+              <span className="w-44 text-sm text-ink-muted max-md:w-full">
                 {m.ownerName ?? `No ${m.roleLabel.toLowerCase()} yet`}
                 <span className="block text-xs text-ink-faint">
                   {m.ownerNamed ? `Named for this · ${m.roleLabel} by role` : m.roleLabel}
                 </span>
               </span>
-              <span className="w-28">
+              <span className="w-28 max-md:mr-auto max-md:w-auto">
                 <MilestoneState m={m} />
               </span>
               <span className="flex shrink-0 gap-1.5">

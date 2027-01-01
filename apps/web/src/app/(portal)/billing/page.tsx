@@ -254,7 +254,7 @@ function SummaryCards({ s }: { s: BillingSummary }): JSX.Element {
           <div className="text-[13px] font-medium text-ink-muted">{t.label}</div>
           <div
             className={cn(
-              'mt-1 text-2xl font-bold tabular-nums',
+              'mt-1 text-2xl font-bold tabular-nums max-md:text-lg',
               t.tone === 'danger'
                 ? 'text-danger-600'
                 : t.tone === 'warn'
@@ -285,7 +285,7 @@ function AgingPanel({ s }: { s: BillingSummary }): JSX.Element {
           : 'bg-warning-500';
   return (
     <Card className="mt-3">
-      <CardHeader className="flex items-center justify-between">
+      <CardHeader className="flex items-center justify-between max-md:flex-wrap">
         <CardTitle>Receivables aging</CardTitle>
         <span className="text-xs text-ink-faint">
           Outstanding {formatMoney(s.outstanding.amount, s.currency)} · {s.outstanding.count} invoices

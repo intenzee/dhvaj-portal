@@ -156,31 +156,31 @@ function WorkRow({
   const withReviewer = task.status === TASK_STATUS.inReview;
   return (
     <li className="px-4 py-3">
-      <div className="flex flex-wrap items-center gap-3">
+      <div className="flex flex-wrap items-center gap-3 max-md:justify-end">
         <button
           type="button"
           aria-expanded={open}
           aria-label={open ? `Close ${task.title}` : `Open ${task.title}`}
           onClick={() => setOpen(!open)}
-          className="rounded p-1 text-ink-muted hover:bg-surface-sunken"
+          className="rounded p-1 text-ink-muted hover:bg-surface-sunken max-md:self-start"
         >
           {open ? <Minus className="h-4 w-4" /> : <Plus className="h-4 w-4" />}
         </button>
-        <div className="min-w-0 flex-1">
-          <div className="flex min-w-0 items-center">
+        <div className="min-w-0 flex-1 max-md:basis-3/4">
+          <div className="flex min-w-0 items-center max-md:items-start">
             <Link
               href={hrefOf(task)}
               onClick={(e) => {
                 markOpened(task);
                 if (onOpen?.(task)) e.preventDefault();
               }}
-              className="truncate text-sm font-medium text-primary-700 hover:underline"
+              className="truncate text-sm font-medium text-primary-700 hover:underline max-md:whitespace-normal"
             >
               {task.title}
             </Link>
             <NewBadge task={task} />
           </div>
-          <span className="block truncate text-xs text-ink-faint">
+          <span className="block truncate text-xs text-ink-faint max-md:whitespace-normal">
             {task.engagementCode} · {task.entityName}
             {task.dueDate ? ` · due ${formatDate(task.dueDate)}` : ''}
             {(task.givenByName ?? task.assignedByName)

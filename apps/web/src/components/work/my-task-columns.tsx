@@ -171,6 +171,7 @@ export function useMyTaskColumns({
             aria-label={`Documents for ${row.original.title}`}
           >
             <FolderOpen className="h-4 w-4" />
+            <span className="hidden text-sm max-md:inline">Documents</span>
           </button>
         ),
       },
