@@ -99,8 +99,8 @@ export function DeviceAlerts({ compact = false }: { compact?: boolean }): JSX.El
       onClick={() => void (state === 'on' ? turnOff() : turnOn())}
       title={
         state === 'on'
-          ? 'New tasks ring on this device even with the browser closed. Click to stop.'
-          : 'Ring this device for new tasks, even with the browser closed.'
+          ? 'New work, chat messages and approvals ring on this device even with the browser closed. Click to stop.'
+          : 'Ring this device for new work, chat messages and approvals, even with the browser closed.'
       }
     >
       <BellRing className={cn('h-4 w-4', state === 'on' && 'text-success-600')} />

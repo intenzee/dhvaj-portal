@@ -86,7 +86,9 @@ function Fact({ label, children }: { label: string; children: ReactNode }): JSX.
   return (
     <div className="min-w-0">
       <div className="text-xs uppercase tracking-wide text-ink-faint">{label}</div>
-      <div className="truncate text-sm text-ink">{children}</div>
+      <div className="truncate text-sm text-ink max-md:whitespace-normal max-md:[overflow-wrap:anywhere]">
+        {children}
+      </div>
     </div>
   );
 }

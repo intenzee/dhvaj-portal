@@ -89,8 +89,9 @@ export function NotificationGate(): JSX.Element | null {
           Turn on notifications
         </h2>
         <p className="mt-1.5 text-sm text-ink-muted">
-          Tasks, reminders and replies reach you as notifications — even when the portal is in
-          another tab or closed. Without them you can miss work given to you.
+          New work, chat messages, approvals waiting for you and the day’s due work reach you as
+          notifications — even when the portal is in another tab or closed. Without them you can
+          miss work given to you.
         </p>
 
         {view === 'ask' && (
