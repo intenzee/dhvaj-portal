@@ -43,6 +43,11 @@ self.addEventListener('fetch', (event) => {
 
 /* One notification per thing: a newer one with the same tag replaces it. */
 const TAGS = { 'timesheet.reminder': 'timesheet-', 'chat.message': 'chat-' };
+/* iPhones and iPads cancel a device's alerts when one arrives and nothing is
+ * shown, so there it is shown even with the portal open. */
+const MUST_SHOW =
+  /iPhone|iPad|Macintosh/.test(self.navigator.userAgent) &&
+  !/Chrome|Firefox/.test(self.navigator.userAgent);
 const isQuickTask = (kind) => String(kind || '').startsWith('quick_task');
 
 self.addEventListener('push', (event) => {
@@ -56,7 +61,7 @@ self.addEventListener('push', (event) => {
   event.waitUntil(
     self.clients.matchAll({ type: 'window', includeUncontrolled: true }).then((wins) => {
       const inFront = wins.some((w) => w.visibilityState === 'visible' && w.focused);
-      if (inFront) return undefined;
+      if (inFront && !MUST_SHOW) return undefined;
       return self.registration.showNotification(a.title || 'Dhvaj Portal', {
         body: a.body || '',
         // A newer one replaces it, and sounds again.
