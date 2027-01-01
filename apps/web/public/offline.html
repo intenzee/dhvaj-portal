@@ -1,0 +1,29 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <title>Dhvaj — offline</title>
+    <style>
+      :root { color-scheme: light dark; --bg: #f1f5f9; --ink: #0f172a; --muted: #475569; }
+      @media (prefers-color-scheme: dark) { :root { --bg: #030712; --ink: #e2e8f0; --muted: #94a3b8; } }
+      body { margin: 0; min-height: 100vh; min-height: 100dvh; display: flex; flex-direction: column;
+        align-items: center; justify-content: center; padding: 0 2rem; box-sizing: border-box;
+        text-align: center; background: var(--bg); color: var(--ink);
+        font-family: ui-sans-serif, system-ui, -apple-system, 'Segoe UI', sans-serif; }
+      .logo { width: 64px; height: 64px; border-radius: 16px; background: #2563eb; color: #fff;
+        font-size: 30px; font-weight: 900; line-height: 64px; margin-bottom: 20px; }
+      h1 { font-size: 20px; margin: 0 0 6px; }
+      p { font-size: 15px; margin: 0; max-width: 20rem; line-height: 1.45; color: var(--muted); }
+      button { margin-top: 24px; min-height: 44px; width: 100%; max-width: 20rem; border: 0;
+        border-radius: 8px; background: #2563eb; color: #fff; font: 500 15px inherit; font-size: 15px; }
+    </style>
+  </head>
+  <body>
+    <div class="logo" aria-hidden="true">D</div>
+    <h1>You are offline</h1>
+    <p>Dhvaj needs the internet. For safety, no client records are kept on this phone.</p>
+    <button type="button" onclick="location.reload()">Try again</button>
+    <script>addEventListener('online', function () { location.reload(); });</script>
+  </body>
+</html>

@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { createPortal } from 'react-dom';
 import Link from 'next/link';
 import { usePathname, useRouter } from 'next/navigation';
@@ -23,9 +23,14 @@ interface Note {
  * The top bar's chat button (WhatsApp-green count of unread messages), and
  * the one place chat frames on the live stream are handled — so ticks,
  * "typing…" and new messages land on whatever screen the person is on, and
- * their portal says "delivered" as soon as a message reaches it.
+ * their portal says "delivered" as soon as a message reaches it. The phone's
+ * bottom bar draws it as a tab (`render`).
  */
-export function ChatButton(): JSX.Element | null {
+export function ChatButton({
+  render,
+}: {
+  render?: (unread: number) => ReactNode;
+}): JSX.Element | null {
   const { principal } = useAuth();
   const qc = useQueryClient();
   const router = useRouter();
@@ -78,19 +83,23 @@ export function ChatButton(): JSX.Element | null {
   const n = unread.data?.messages ?? 0;
   return (
     <>
-      <Link
-        href="/chat"
-        title={`Chat${n ? ` — ${n} unread` : ''}`}
-        aria-label={n ? `Chat, ${n} unread` : 'Chat'}
-        className="relative rounded-lg p-2 text-ink-muted transition hover:bg-surface-sunken hover:text-ink"
-      >
-        <MessageCircle className="h-5 w-5" />
-        {n > 0 && (
-          <span className="absolute right-0.5 top-0.5 inline-flex h-4 min-w-4 items-center justify-center rounded-full bg-[#25D366] px-1 text-[10px] font-semibold text-white">
-            {n > 99 ? '99+' : n}
-          </span>
-        )}
-      </Link>
+      {render ? (
+        render(n)
+      ) : (
+        <Link
+          href="/chat"
+          title={`Chat${n ? ` — ${n} unread` : ''}`}
+          aria-label={n ? `Chat, ${n} unread` : 'Chat'}
+          className="relative rounded-lg p-2 text-ink-muted transition hover:bg-surface-sunken hover:text-ink"
+        >
+          <MessageCircle className="h-5 w-5" />
+          {n > 0 && (
+            <span className="absolute right-0.5 top-0.5 inline-flex h-4 min-w-4 items-center justify-center rounded-full bg-[#25D366] px-1 text-[10px] font-semibold text-white">
+              {n > 99 ? '99+' : n}
+            </span>
+          )}
+        </Link>
+      )}
       {note &&
         typeof document !== 'undefined' &&
         createPortal(
@@ -100,7 +109,7 @@ export function ChatButton(): JSX.Element | null {
               setNote(null);
               router.push(`/chat?c=${note.conversationId}`);
             }}
-            className="fixed bottom-4 left-4 z-50 flex w-80 max-w-[calc(100vw-2rem)] items-center gap-3 rounded-xl border border-line bg-surface px-3.5 py-3 text-left shadow-pop"
+            className="fixed bottom-[calc(1rem+var(--bottom-bar,0px))] left-4 z-50 flex w-80 max-w-[calc(100vw-2rem)] items-center gap-3 rounded-xl border border-line bg-surface px-3.5 py-3 text-left shadow-pop"
           >
             <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-[#25D366]/15 text-xs font-semibold text-[#128C7E]">
               {initials(note.from)}

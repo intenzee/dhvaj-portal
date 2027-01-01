@@ -5,6 +5,8 @@
  * authoritative; this layer only carries requests and surfaces errors.
  */
 
+import { saveOrShare } from './save-file';
+
 export const API_BASE =
   process.env.NEXT_PUBLIC_API_URL?.replace(/\/$/, '') ?? 'http://localhost:3001/api/v1';
 
@@ -137,14 +139,6 @@ export async function downloadFile(path: string, fallbackName = 'download'): Pro
   const match = /filename="?([^"]+)"?/i.exec(disposition);
   const name = match?.[1] ?? fallbackName;
 
-  const blob = await res.blob();
-  const url = URL.createObjectURL(blob);
-  const a = document.createElement('a');
-  a.href = url;
-  a.download = name;
-  document.body.appendChild(a);
-  a.click();
-  a.remove();
-  URL.revokeObjectURL(url);
+  await saveOrShare(await res.blob(), name);
   return res.headers;
 }

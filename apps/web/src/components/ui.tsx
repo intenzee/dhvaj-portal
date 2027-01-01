@@ -13,7 +13,7 @@ export function Card({ className, ...props }: HTMLAttributes<HTMLDivElement>): J
 }
 
 export function CardHeader({ className, ...props }: HTMLAttributes<HTMLDivElement>): JSX.Element {
-  return <div className={cn('border-b border-line px-5 py-3.5', className)} {...props} />;
+  return <div className={cn('border-b border-line px-5 py-3.5 max-md:px-4', className)} {...props} />;
 }
 
 export function CardTitle({ className, ...props }: HTMLAttributes<HTMLHeadingElement>): JSX.Element {
@@ -21,7 +21,7 @@ export function CardTitle({ className, ...props }: HTMLAttributes<HTMLHeadingEle
 }
 
 export function CardBody({ className, ...props }: HTMLAttributes<HTMLDivElement>): JSX.Element {
-  return <div className={cn('px-5 py-4', className)} {...props} />;
+  return <div className={cn('px-5 py-4 max-md:px-4', className)} {...props} />;
 }
 
 /** A titled panel with an optional right-aligned "view all" link — the dashboard workhorse. */
@@ -47,7 +47,7 @@ export function Panel({
 }): JSX.Element {
   return (
     <Card role="region" aria-label={title} className={cn('flex flex-col', className)}>
-      <div className="flex items-center justify-between border-b border-line px-5 py-3.5">
+      <div className="flex items-center justify-between border-b border-line px-5 py-3.5 max-md:flex-wrap max-md:gap-2 max-md:px-4">
         <h3 className="text-[15px] font-semibold text-ink">{title}</h3>
         {action ??
           (linkHref && (
@@ -59,8 +59,8 @@ export function Panel({
             </Link>
           ))}
       </div>
-      {toolbar && <div className="border-b border-line px-5 py-2">{toolbar}</div>}
-      <div className={cn('flex-1 px-5 py-4', bodyClassName)}>{children}</div>
+      {toolbar && <div className="border-b border-line px-5 py-2 max-md:px-4">{toolbar}</div>}
+      <div className={cn('flex-1 px-5 py-4 max-md:px-4', bodyClassName)}>{children}</div>
     </Card>
   );
 }
@@ -82,8 +82,8 @@ export function Button({
     subtle: 'bg-primary-50 text-primary-700 hover:bg-primary-100',
   };
   const sizes: Record<string, string> = {
-    sm: 'px-2.5 py-1.5 text-xs',
-    md: 'px-3.5 py-2 text-sm',
+    sm: 'px-2.5 py-1.5 text-xs max-md:min-h-10 max-md:px-3 max-md:text-[13px]',
+    md: 'px-3.5 py-2 text-sm max-md:min-h-11 max-md:px-4 max-md:text-[15px]',
   };
   return (
     <button
@@ -157,17 +157,17 @@ export function PageHeader({
   back?: { href: string; label: string };
 }): JSX.Element {
   return (
-    <div className="mb-5 flex flex-wrap items-end justify-between gap-3">
+    <div className="mb-5 flex flex-wrap items-end justify-between gap-3 max-md:mb-4">
       <div className="min-w-0">
         {back && (
           <Link
             href={back.href}
-            className="mb-1.5 inline-flex items-center gap-1 text-sm text-ink-muted hover:text-primary-600"
+            className="mb-1.5 inline-flex items-center gap-1 text-sm text-ink-muted hover:text-primary-600 max-md:hidden"
           >
             <ArrowLeft className="h-3.5 w-3.5" aria-hidden /> {back.label}
           </Link>
         )}
-        <h1 className="text-2xl font-bold tracking-tight text-ink">{title}</h1>
+        <h1 className="text-2xl font-bold tracking-tight text-ink max-md:text-[22px] max-md:leading-tight">{title}</h1>
         {subtitle && <p className="mt-1 text-sm text-ink-muted">{subtitle}</p>}
       </div>
       {actions}

@@ -181,3 +181,160 @@ body {
 [data-part-heading]:focus {
   outline: none;
 }
+
+/* ── Phones ───────────────────────────────────────────────────────────────
+ * Below 768px the portal is laid out as an app (components/phone.tsx and
+ * components/phone-shell). Nothing here applies to a computer's screen. */
+@media (max-width: 767px) {
+  html {
+    -webkit-text-size-adjust: 100%;
+    /* Landing on a #part or a highlighted row clears the top bar. */
+    scroll-padding-top: 4rem;
+  }
+  body {
+    overscroll-behavior-y: contain;
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  /* iPhones zoom the page into any field whose text is under 16px. */
+  input:not([type='checkbox']):not([type='radio']):not([type='range']),
+  select,
+  textarea {
+    font-size: 16px !important;
+  }
+  input[type='checkbox'],
+  input[type='radio'] {
+    min-width: 1.25rem;
+    min-height: 1.25rem;
+  }
+
+  /* A small control with a full-size area to tap. */
+  .tap {
+    position: relative;
+  }
+  .tap::after {
+    content: '';
+    position: absolute;
+    inset: 50% auto auto 50%;
+    width: 44px;
+    height: 44px;
+    transform: translate(-50%, -50%);
+  }
+
+  /* One line that slides sideways, out to the screen's edges. */
+  .scroll-row {
+    display: flex;
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    scrollbar-width: none;
+    margin-inline: -1rem;
+    padding-inline: 1rem;
+  }
+  .scroll-row::-webkit-scrollbar {
+    display: none;
+  }
+  .scroll-row > * {
+    flex-shrink: 0;
+    white-space: nowrap;
+  }
+
+  /* A table nobody has laid out for phones scrolls inside itself, so it can
+   * never push the whole page sideways. */
+  main table:not(.table-cards table):not(.table-scroll table):not(.overflow-x-auto > table) {
+    display: block;
+    max-width: 100%;
+    overflow-x: auto;
+  }
+
+  /* Rows as cards. labelCells (components/phone.tsx) names the cells. */
+  .table-cards table,
+  .table-cards tbody,
+  .table-cards tfoot,
+  .table-cards tr,
+  .table-cards td,
+  .table-cards tbody th {
+    display: block;
+    width: auto;
+    min-width: 0;
+  }
+  .table-cards thead {
+    display: none;
+  }
+  .table-cards tbody,
+  .table-cards tfoot {
+    display: flex;
+    flex-direction: column;
+    gap: 0.625rem;
+  }
+  .table-cards tfoot,
+  .table-cards tbody + tbody {
+    margin-top: 0.625rem;
+  }
+  .table-cards tr {
+    border: 1px solid rgb(var(--line-strong));
+    border-radius: 0.875rem;
+    background-color: rgb(var(--surface));
+    padding: 0.75rem 0.875rem;
+  }
+  .table-cards td,
+  .table-cards tbody th {
+    display: flow-root;
+    border: 0;
+    padding: 0.25rem 0;
+    white-space: normal;
+    overflow-wrap: anywhere;
+    text-align: right;
+    font-size: 14px;
+    max-width: none;
+  }
+  .table-cards [data-cell='field']::before {
+    content: attr(data-label);
+    float: left;
+    max-width: 45%;
+    margin-right: 0.75rem;
+    text-align: left;
+    font-weight: 400;
+    color: rgb(var(--ink-muted));
+  }
+  .table-cards tr > [data-cell='title'] {
+    text-align: left;
+    font-size: 15px;
+    font-weight: 600;
+    padding-top: 0;
+  }
+  .table-cards tr > [data-cell='lead'] {
+    float: left;
+    margin-right: 0.75rem;
+    padding-top: 0;
+  }
+  .table-cards tr > [data-cell='full'] {
+    text-align: left;
+  }
+  .table-cards tr > [data-cell='action'] {
+    clear: both;
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: flex-end;
+    gap: 0.5rem;
+    padding-top: 0.5rem;
+  }
+  .table-cards tr > [data-cell='hide'],
+  .table-cards tr > [data-cell='blank'] {
+    display: none;
+  }
+
+  .sheet-in {
+    animation: sheet-in 0.2s ease-out;
+  }
+}
+@keyframes sheet-in {
+  from {
+    transform: translateY(1.5rem);
+    opacity: 0;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .sheet-in {
+    animation: none;
+  }
+}

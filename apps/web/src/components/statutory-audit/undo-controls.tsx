@@ -149,7 +149,7 @@ export function UndoControls({ engagementId }: { engagementId: string }): JSX.El
       {prompt && undo?.id === prompt.id && (
         <div
           role="status"
-          className="fixed bottom-4 left-4 z-50 flex max-w-sm items-center gap-3 rounded-lg border border-line bg-surface px-3.5 py-2.5 text-sm shadow-pop"
+          className="fixed bottom-[calc(1rem+var(--bottom-bar,0px))] left-4 z-50 flex max-w-sm items-center gap-3 rounded-lg border border-line bg-surface px-3.5 py-2.5 text-sm shadow-pop"
         >
           <span className="min-w-0 flex-1 truncate text-ink" title={prompt.description}>
             {prompt.description}

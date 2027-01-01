@@ -63,7 +63,7 @@ export function InlinePanel({
       aria-label={title}
       className={`mt-2 rounded-lg border border-primary-600/30 border-l-4 border-l-primary-600 bg-surface-sunken/40 ${className}`}
     >
-      <header className="flex items-start justify-between gap-3 border-b border-line px-4 py-2.5">
+      <header className="flex items-start justify-between gap-3 border-b border-line px-4 py-2.5 max-md:px-3">
         <div className="min-w-0">
           <h3 className="text-sm font-semibold text-ink">{title}</h3>
           {description && <p className="text-xs text-ink-muted">{description}</p>}
@@ -73,12 +73,12 @@ export function InlinePanel({
           onClick={onClose}
           aria-label={`Collapse ${title}`}
           title="Collapse"
-          className="group shrink-0"
+          className="tap group shrink-0"
         >
           <ExpandToggle open />
         </button>
       </header>
-      <div className="p-4">{children}</div>
+      <div className="p-4 max-md:p-3">{children}</div>
       {footer && <footer className="border-t border-line px-4 py-2.5">{footer}</footer>}
     </section>
   );

@@ -35,7 +35,7 @@ export function SignInRequests(): JSX.Element | null {
   const waiting = Array.isArray(q.data) ? q.data.filter((r) => r.userId !== principal?.userId) : [];
   if (waiting.length === 0) return null;
   return (
-    <div className="fixed bottom-4 right-4 z-50 w-[min(22rem,calc(100vw-2rem))] space-y-3">
+    <div className="fixed bottom-[calc(1rem+var(--bottom-bar,0px))] right-4 z-50 w-[min(22rem,calc(100vw-2rem))] space-y-3">
       {waiting.map((r) => (
         <RequestCard key={r.id} request={r} />
       ))}

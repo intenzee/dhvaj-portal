@@ -1,6 +1,6 @@
 'use client';
 
-import { useCallback, useEffect, useState, type ReactNode } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import Link from 'next/link';
 import { usePathname, useRouter } from 'next/navigation';
 import { useQuery } from '@tanstack/react-query';
@@ -12,18 +12,16 @@ import {
   CalendarClock,
   LogOut,
   Plus,
-  Layers,
-  Building2,
-  Menu,
-  X,
+  Smartphone,
   PanelLeftClose,
   PanelLeftOpen,
   MessageSquarePlus,
-  type LucideIcon,
 } from 'lucide-react';
-import { FEATURE_FLAG, PERMISSION, type PermissionSlug } from '@hsdg/contracts';
+import { PERMISSION } from '@hsdg/contracts';
 import { useAuth } from '@/lib/auth';
-import { useFeatureFlags } from '@/lib/feature-flags';
+import { useCreateActions, useNavOptions } from '@/lib/use-nav';
+import { activeTab, phoneTabs } from '@/lib/phone-nav';
+import { useIsPhone } from '@/lib/use-is-phone';
 import { activeNavHref, visibleNavSections } from '@/lib/nav';
 import { roleLabel, initials, can, type Principal } from '@/lib/principal';
 import { useTrackOnboardingVisit } from '@/lib/onboarding';
@@ -41,33 +39,15 @@ import { ChangePasswordModal } from './change-password-modal';
 import { NewQuickTaskModal } from './quick-tasks/new-quick-task-modal';
 import { QuickTaskInboxButton } from './quick-tasks/quick-task-inbox';
 import { ChatButton } from './chat/chat-button';
-import { mayOpenEngagements } from '@/lib/client-access';
-import { useFirmChecks } from '@/lib/firm-checks';
+import { LockScreen, useAppLock } from './phone-shell/app-lock';
+import { BottomBar } from './phone-shell/bottom-bar';
+import { InstallBanner } from './phone-shell/install-banner';
+import { OfflineBar } from './phone-shell/offline-bar';
+import { PhoneTopBar } from './phone-shell/top-bar';
 import { NotificationGate } from './notification-gate';
 import { IdleSignOut } from './idle-sign-out';
 import { SignInRequests } from './sign-in-requests';
 import { IDLE_SIGN_OUT_ON } from '@/lib/idle';
-
-/** "New …" quick-create actions, shown only to users who may create that thing. */
-const CREATE_ACTIONS: {
-  label: string;
-  href: string;
-  icon: LucideIcon;
-  permission: PermissionSlug;
-}[] = [
-  {
-    label: 'New engagement',
-    href: '/engagements/new',
-    icon: Layers,
-    permission: PERMISSION.engagementCreate,
-  },
-  {
-    label: 'New client',
-    href: '/entities/new',
-    icon: Building2,
-    permission: PERMISSION.entityManage,
-  },
-];
 
 const SIDEBAR_KEY = 'dhvaj-sidebar-collapsed';
 
@@ -116,9 +96,16 @@ export function AppShell({ children }: { children: ReactNode }): JSX.Element {
   const router = useRouter();
   const pathname = usePathname();
   const [collapsed, toggleSidebar] = useSidebarCollapsed();
-  const [mobileOpen, setMobileOpen] = useState(false);
   const [helpOpen, setHelpOpen] = useState(false);
   const [changingPassword, setChangingPassword] = useState(false);
+  const phone = useIsPhone();
+  const navOptions = useNavOptions();
+  const lock = useAppLock(principal?.userId);
+  const wasOpen = useRef(false);
+  const tabs = useMemo(
+    () => (principal ? phoneTabs(principal, navOptions) : []),
+    [principal, navOptions],
+  );
   const closeHelp = useCallback(() => setHelpOpen(false), []);
 
   useTrackOnboardingVisit(principal, pathname);
@@ -126,9 +113,6 @@ export function AppShell({ children }: { children: ReactNode }): JSX.Element {
   useEffect(() => {
     if (!loading && !principal) router.replace('/login');
   }, [loading, principal, router]);
-
-  // Close the phone menu whenever the route changes.
-  useEffect(() => setMobileOpen(false), [pathname]);
 
   if (loading) {
     return (
@@ -138,6 +122,19 @@ export function AppShell({ children }: { children: ReactNode }): JSX.Element {
     );
   }
   if (!principal) return <div className="min-h-screen" />;
+
+  const lockScreen = lock.locked ? (
+    <LockScreen
+      userId={principal.userId}
+      name={principal.displayName}
+      onOpen={lock.open}
+      onSignOut={() => logout()}
+    />
+  ) : null;
+  // Locked as it opens: nothing is fetched until the person is known. Locked
+  // later, the screen they left stays underneath as it was.
+  if (lockScreen && !wasOpen.current) return lockScreen;
+  wasOpen.current = true;
 
   return (
     <div className="flex min-h-screen bg-canvas text-ink">
@@ -151,29 +148,6 @@ export function AppShell({ children }: { children: ReactNode }): JSX.Element {
         <SidebarContent principal={principal} pathname={pathname} collapsed={collapsed} />
       </aside>
 
-      {/* Sidebar — phone drawer */}
-      {mobileOpen && (
-        <div
-          className="fixed inset-0 z-40 bg-slate-900/50 md:hidden"
-          onClick={() => setMobileOpen(false)}
-        >
-          <aside
-            className="flex h-full w-72 max-w-[85vw] flex-col bg-sidebar shadow-pop"
-            onClick={(e) => e.stopPropagation()}
-            aria-label="Main menu"
-          >
-            <button
-              onClick={() => setMobileOpen(false)}
-              className="absolute left-[min(18rem,85vw)] top-3 ml-2 rounded-lg bg-sidebar p-2 text-white"
-              aria-label="Close menu"
-            >
-              <X className="h-5 w-5" />
-            </button>
-            <SidebarContent principal={principal} pathname={pathname} collapsed={false} />
-          </aside>
-        </div>
-      )}
-
       {/* Main column */}
       <div
         className={cn(
@@ -181,98 +155,115 @@ export function AppShell({ children }: { children: ReactNode }): JSX.Element {
           collapsed ? 'md:ml-16' : 'md:ml-64',
         )}
       >
-        <header className="sticky top-0 z-10 flex items-center gap-2 border-b border-line-strong bg-surface px-3 py-2.5 sm:gap-4 sm:px-5">
-          <button
-            onClick={() => setMobileOpen(true)}
-            className="rounded-lg p-2 text-ink-muted transition hover:bg-surface-sunken hover:text-ink md:hidden"
-            aria-label="Open menu"
-          >
-            <Menu className="h-5 w-5" />
-          </button>
-          <button
-            onClick={toggleSidebar}
-            className="hidden rounded-lg p-2 text-ink-muted transition hover:bg-surface-sunken hover:text-ink md:block"
-            title={`${collapsed ? 'Expand' : 'Collapse'} sidebar (⌘/Ctrl+B)`}
-            aria-label={collapsed ? 'Expand sidebar' : 'Collapse sidebar'}
-            aria-pressed={collapsed}
-          >
-            {collapsed ? (
-              <PanelLeftOpen className="h-5 w-5" />
-            ) : (
-              <PanelLeftClose className="h-5 w-5" />
-            )}
-          </button>
-          <GlobalSearch />
-
-          <div className="ml-auto flex items-center gap-1.5">
-            <RunningTimerBanner />
-            <AwayResumeBanner />
-            <ThemeToggle />
-            <ChatButton />
-            <QuickTaskInboxButton />
-            <NotificationBell />
-            <button
-              onClick={() => setHelpOpen(true)}
-              title="Help & quick guide"
-              aria-label="Help"
-              className="relative rounded-lg p-2 text-ink-muted transition hover:bg-surface-sunken hover:text-ink"
+        {/* A phone has its own bars; the page itself stays the same <main>, so
+            turning the phone round never loses what was typed. */}
+        {phone ? (
+          <>
+            <PhoneTopBar
+              pathname={pathname}
+              root={tabs.some((t) => t.href === pathname) || ['/more', '/chat'].includes(pathname)}
             >
-              <HelpCircle className="h-5 w-5" />
-            </button>
-            <div className="mx-1 hidden h-8 w-px bg-line-strong sm:block" />
-            <div className="flex items-center gap-2.5 rounded-lg px-1.5 py-1">
-              <div className="hidden h-9 w-9 items-center justify-center rounded-full bg-primary-600 text-xs font-semibold text-white sm:flex">
-                {initials(principal.displayName)}
-              </div>
-              <div className="hidden text-right leading-tight lg:block">
-                <div className="text-sm font-semibold text-ink">{principal.displayName}</div>
-                <div className="text-xs text-ink-faint">
-                  {roleLabel(principal.effectiveRole)} · {principal.officeCode}
-                </div>
-              </div>
-              {can(principal, PERMISSION.payrollReadOwn) && (
-                <Link
-                  href="/me/pay"
-                  className="rounded-lg p-2 text-ink-faint hover:bg-surface-sunken hover:text-ink"
-                  aria-label="My pay"
-                  title="My pay"
-                >
-                  <Wallet className="h-4 w-4" />
-                </Link>
-              )}
-              <Link
-                href="/attendance"
-                className="rounded-lg p-2 text-ink-faint hover:bg-surface-sunken hover:text-ink"
-                aria-label="My timesheet"
-                title="My timesheet"
-              >
-                <CalendarClock className="h-4 w-4" />
-              </Link>
-              {principal.authMethod === 'password' && (
-                <button
-                  onClick={() => setChangingPassword(true)}
-                  className="rounded-lg p-2 text-ink-faint hover:bg-surface-sunken hover:text-ink"
-                  aria-label="Change password"
-                  title="Change password"
-                >
-                  <KeyRound className="h-4 w-4" />
-                </button>
-              )}
-              <button
-                onClick={() => logout()}
-                className="rounded-lg p-2 text-ink-faint hover:bg-surface-sunken hover:text-ink"
-                aria-label="Sign out"
-                title="Sign out"
-              >
-                <LogOut className="h-4 w-4" />
-              </button>
+              <GlobalSearch phone />
+              <QuickTaskInboxButton />
+              <NotificationBell />
+            </PhoneTopBar>
+            <OfflineBar />
+            <InstallBanner />
+            <div className="flex flex-wrap gap-2 px-4 pt-3 empty:hidden">
+              <RunningTimerBanner />
+              <AwayResumeBanner />
             </div>
-          </div>
-        </header>
+          </>
+        ) : (
+          <header className="sticky top-0 z-10 flex items-center gap-4 border-b border-line-strong bg-surface px-5 py-2.5">
+            <button
+              onClick={toggleSidebar}
+              className="rounded-lg p-2 text-ink-muted transition hover:bg-surface-sunken hover:text-ink"
+              title={`${collapsed ? 'Expand' : 'Collapse'} sidebar (⌘/Ctrl+B)`}
+              aria-label={collapsed ? 'Expand sidebar' : 'Collapse sidebar'}
+              aria-pressed={collapsed}
+            >
+              {collapsed ? (
+                <PanelLeftOpen className="h-5 w-5" />
+              ) : (
+                <PanelLeftClose className="h-5 w-5" />
+              )}
+            </button>
+            <GlobalSearch />
+
+            <div className="ml-auto flex items-center gap-1.5">
+              <RunningTimerBanner />
+              <AwayResumeBanner />
+              <ThemeToggle />
+              <ChatButton />
+              <QuickTaskInboxButton />
+              <NotificationBell />
+              <button
+                onClick={() => setHelpOpen(true)}
+                title="Help & quick guide"
+                aria-label="Help"
+                className="relative rounded-lg p-2 text-ink-muted transition hover:bg-surface-sunken hover:text-ink"
+              >
+                <HelpCircle className="h-5 w-5" />
+              </button>
+              <div className="mx-1 hidden h-8 w-px bg-line-strong sm:block" />
+              <div className="flex items-center gap-2.5 rounded-lg px-1.5 py-1">
+                <div className="hidden h-9 w-9 items-center justify-center rounded-full bg-primary-600 text-xs font-semibold text-white sm:flex">
+                  {initials(principal.displayName)}
+                </div>
+                <div className="hidden text-right leading-tight lg:block">
+                  <div className="text-sm font-semibold text-ink">{principal.displayName}</div>
+                  <div className="text-xs text-ink-faint">
+                    {roleLabel(principal.effectiveRole)} · {principal.officeCode}
+                  </div>
+                </div>
+                {can(principal, PERMISSION.payrollReadOwn) && (
+                  <Link
+                    href="/me/pay"
+                    className="rounded-lg p-2 text-ink-faint hover:bg-surface-sunken hover:text-ink"
+                    aria-label="My pay"
+                    title="My pay"
+                  >
+                    <Wallet className="h-4 w-4" />
+                  </Link>
+                )}
+                <Link
+                  href="/attendance"
+                  className="rounded-lg p-2 text-ink-faint hover:bg-surface-sunken hover:text-ink"
+                  aria-label="My timesheet"
+                  title="My timesheet"
+                >
+                  <CalendarClock className="h-4 w-4" />
+                </Link>
+                {principal.authMethod === 'password' && (
+                  <button
+                    onClick={() => setChangingPassword(true)}
+                    className="rounded-lg p-2 text-ink-faint hover:bg-surface-sunken hover:text-ink"
+                    aria-label="Change password"
+                    title="Change password"
+                  >
+                    <KeyRound className="h-4 w-4" />
+                  </button>
+                )}
+                <button
+                  onClick={() => logout()}
+                  className="rounded-lg p-2 text-ink-faint hover:bg-surface-sunken hover:text-ink"
+                  aria-label="Sign out"
+                  title="Sign out"
+                >
+                  <LogOut className="h-4 w-4" />
+                </button>
+              </div>
+            </div>
+          </header>
+        )}
         {changingPassword && <ChangePasswordModal onClose={() => setChangingPassword(false)} />}
 
-        <main className="min-w-0 flex-1 p-4 sm:p-5 lg:p-6">{children}</main>
+        <main className="min-w-0 flex-1 p-4 max-md:pb-[calc(1.5rem+var(--bottom-bar,0px))] md:p-5 lg:p-6">
+          {children}
+        </main>
         <TelemetryTracker />
+        {phone && <BottomBar tabs={tabs} active={activeTab(tabs, pathname)} pathname={pathname} />}
       </div>
 
       <HelpPanel open={helpOpen} onClose={closeHelp} />
@@ -282,11 +273,12 @@ export function AppShell({ children }: { children: ReactNode }): JSX.Element {
       {IDLE_SIGN_OUT_ON && <IdleSignOut />}
       {/* Someone asking to be let in: administrators only. */}
       <SignInRequests />
+      {lockScreen}
     </div>
   );
 }
 
-/** Brand, quick-create and the grouped nav — shared by the desktop sidebar and the phone drawer. */
+/** Brand, quick-create and the grouped nav. */
 function SidebarContent({
   principal,
   pathname,
@@ -296,17 +288,8 @@ function SidebarContent({
   pathname: string;
   collapsed: boolean;
 }): JSX.Element {
-  const { isOn } = useFeatureFlags();
-  const sections = visibleNavSections(principal, {
-    workLinks: isOn(FEATURE_FLAG.workLinks),
-    todayView: isOn(FEATURE_FLAG.todayView),
-    filingRuns: isOn(FEATURE_FLAG.filingRuns),
-    notices: isOn(FEATURE_FLAG.notices),
-    registers: isOn(FEATURE_FLAG.registers),
-    certificates: isOn(FEATURE_FLAG.certificates),
-    clientKyc: isOn(FEATURE_FLAG.clientKyc),
-    itrDesk: isOn(FEATURE_FLAG.itrDesk),
-  });
+  const options = useNavOptions();
+  const sections = visibleNavSections(principal, options);
   const activeHref = activeNavHref(
     sections.flatMap((s) => s.items),
     pathname,
@@ -360,9 +343,7 @@ function SidebarContent({
                 >
                   <Icon className="h-[18px] w-[18px] shrink-0" aria-hidden />
                   {!collapsed && <span className="truncate">{item.label}</span>}
-                  {!collapsed && item.badge && isOn(FEATURE_FLAG.workLinks) && (
-                    <NavCount badge={item.badge} />
-                  )}
+                  {!collapsed && item.badge && options.workLinks && <NavCount badge={item.badge} />}
                   {!collapsed && !item.ready && (
                     <span className="ml-auto rounded bg-white/5 px-1 text-[9px] uppercase tracking-wide text-sidebar-muted">
                       soon
@@ -374,6 +355,17 @@ function SidebarContent({
           </div>
         ))}
       </nav>
+      <Link
+        href="/mobile-app"
+        title="Put the portal on your phone's home screen"
+        className={cn(
+          'flex items-center gap-3 border-t border-sidebar-border py-3 text-sm font-medium text-sidebar-muted transition hover:bg-sidebar-hover hover:text-white',
+          collapsed ? 'justify-center px-0' : 'px-6',
+        )}
+      >
+        <Smartphone className="h-[18px] w-[18px] shrink-0" aria-hidden />
+        {!collapsed && 'Add mobile app'}
+      </Link>
     </>
   );
 }
@@ -388,15 +380,7 @@ function QuickCreate({
 }): JSX.Element | null {
   const [open, setOpen] = useState(false);
   const [composing, setComposing] = useState(false);
-  const checks = useFirmChecks();
-  const actions = CREATE_ACTIONS.filter((a) =>
-    // Strict access: only a client's partner or manager opens engagements.
-    a.permission === PERMISSION.engagementCreate
-      ? mayOpenEngagements(principal, checks)
-      : can(principal, a.permission),
-  );
-  // A quick task needs only an employee record to give it.
-  const mayTask = !!principal.employeeId && can(principal, PERMISSION.notificationRead);
+  const { actions, mayTask } = useCreateActions(principal);
 
   useEffect(() => {
     if (!open) return;

@@ -12,6 +12,7 @@ import {
   ListTodo,
   FileText,
   Gavel,
+  X,
   type LucideIcon,
 } from 'lucide-react';
 import {
@@ -80,8 +81,9 @@ export function stepActive(current: number, delta: 1 | -1, count: number): numbe
  * Global search (Ctrl K). With ff_filing_runs it asks GET /search, which finds
  * filings, tasks and documents too and reads forms and months ("bharat gstr1
  * sep" → that filing, first). Without it, clients and engagements as before.
+ * `phone`: a button in the top bar that opens the search over the whole screen.
  */
-export function GlobalSearch(): JSX.Element {
+export function GlobalSearch({ phone = false }: { phone?: boolean }): JSX.Element {
   const router = useRouter();
   const { isOn } = useFeatureFlags();
   const wide = isOn(FEATURE_FLAG.filingRuns);
@@ -172,7 +174,15 @@ export function GlobalSearch(): JSX.Element {
 
   useEffect(() => setActive(-1), [debounced]);
 
+  const [shown, setShown] = useState(false);
+  const close = (): void => {
+    setShown(false);
+    setOpen(false);
+    setTerm('');
+  };
+
   const go = (href: string): void => {
+    setShown(false);
     setOpen(false);
     setTerm('');
     router.push(href);
@@ -185,13 +195,16 @@ export function GlobalSearch(): JSX.Element {
   const headed = wide;
   let index = -1;
 
-  return (
-    <div ref={boxRef} className="relative hidden max-w-xl flex-1 sm:block">
+  const box = (
+    <div ref={boxRef} className={phone ? '' : 'relative max-w-xl flex-1'}>
       <div className="flex items-center gap-2 rounded-lg border border-line-strong bg-surface-raised px-3 py-2 text-sm focus-within:border-primary-500 focus-within:bg-surface focus-within:ring-2 focus-within:ring-primary-500/20">
         <Search className="h-4 w-4 text-ink-faint" />
         <input
           ref={inputRef}
           value={term}
+          autoFocus={phone}
+          type="search"
+          enterKeyHint="search"
           role="combobox"
           aria-expanded={open && enabled}
           aria-controls="global-search-results"
@@ -215,18 +228,28 @@ export function GlobalSearch(): JSX.Element {
               ? 'Search clients, filings, tasks… try “bharat gstr1 sep”'
               : 'Search clients and engagements…'
           }
-          className="flex-1 bg-transparent text-ink placeholder:text-ink-faint focus:outline-none"
+          className="min-w-0 flex-1 bg-transparent text-ink placeholder:text-ink-faint focus:outline-none [&::-webkit-search-cancel-button]:hidden"
         />
-        <kbd className="rounded border border-line-strong bg-surface px-1.5 py-0.5 text-[10px] font-medium text-ink-muted">
-          Ctrl K
-        </kbd>
+        {phone ? (
+          <button type="button" onClick={close} aria-label="Close search" className="tap">
+            <X className="h-5 w-5 text-ink-muted" aria-hidden />
+          </button>
+        ) : (
+          <kbd className="rounded border border-line-strong bg-surface px-1.5 py-0.5 text-[10px] font-medium text-ink-muted">
+            Ctrl K
+          </kbd>
+        )}
       </div>
 
       {open && enabled && (
         <div
           id="global-search-results"
           role="listbox"
-          className="absolute left-0 right-0 top-full z-20 mt-1.5 max-h-[28rem] overflow-y-auto rounded-lg border border-line-strong bg-surface py-1 shadow-pop"
+          className={
+            phone
+              ? '-mx-3 mt-2'
+              : 'absolute left-0 right-0 top-full z-20 mt-1.5 max-h-[28rem] overflow-y-auto rounded-lg border border-line-strong bg-surface py-1 shadow-pop'
+          }
         >
           {understood && (
             <div className="px-3 pb-1 pt-1.5 text-xs text-ink-faint">{understood}</div>
@@ -256,7 +279,7 @@ export function GlobalSearch(): JSX.Element {
                     onMouseEnter={() => setActive(i)}
                     onClick={() => go(r.href)}
                     className={cn(
-                      'group flex w-full items-center gap-3 px-3 py-2 text-left hover:bg-surface-raised',
+                      'group flex w-full items-center gap-3 px-3 py-2 text-left hover:bg-surface-raised max-md:py-3',
                       active === i && 'bg-surface-raised',
                     )}
                   >
@@ -284,5 +307,29 @@ export function GlobalSearch(): JSX.Element {
         </div>
       )}
     </div>
+  );
+
+  if (!phone) return box;
+  return (
+    <>
+      <button
+        type="button"
+        onClick={() => setShown(true)}
+        aria-label="Search"
+        className="rounded-lg text-ink-muted active:bg-surface-sunken"
+      >
+        <Search className="h-5 w-5" aria-hidden />
+      </button>
+      {shown && (
+        <div
+          role="dialog"
+          aria-modal="true"
+          aria-label="Search"
+          className="fixed inset-0 z-50 overflow-y-auto overscroll-contain bg-surface px-3 pb-8 pt-[calc(0.5rem+env(safe-area-inset-top))]"
+        >
+          {box}
+        </div>
+      )}
+    </>
   );
 }

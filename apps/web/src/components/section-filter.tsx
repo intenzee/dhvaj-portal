@@ -38,7 +38,7 @@ function Chip({
       aria-pressed={active}
       onClick={onClick}
       className={cn(
-        'rounded-full border px-3 py-1 text-xs font-medium transition',
+        'rounded-full border px-3 py-1 text-xs font-medium transition max-md:px-3.5 max-md:py-2 max-md:text-[13px]',
         active
           ? 'border-primary-600 bg-primary-600 text-white'
           : 'border-line-strong bg-surface text-ink-muted hover:bg-surface-raised',
@@ -78,7 +78,7 @@ export function SectionChips({
     <div
       role="group"
       aria-label="Section"
-      className={cn('flex flex-wrap items-center gap-2', className)}
+      className={cn('scroll-row flex flex-wrap items-center gap-2', className)}
     >
       <span className="text-xs font-medium text-ink-faint">Section</span>
       <Chip active={value.length === 0} onClick={() => onChange([])}>

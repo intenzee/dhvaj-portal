@@ -1,6 +1,6 @@
 'use client';
 
-import { useState, type ReactNode } from 'react';
+import { useEffect, useState, type ReactNode } from 'react';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { AuthProvider } from './auth';
 import { ToastProvider } from './toast';
@@ -16,6 +16,12 @@ export function Providers({ children }: { children: ReactNode }): JSX.Element {
         },
       }),
   );
+
+  // The offline page, on every device. Alerts (lib/push.ts) use the same worker.
+  useEffect(() => {
+    if (process.env.NODE_ENV !== 'production' || !('serviceWorker' in navigator)) return;
+    navigator.serviceWorker.register('/sw.js', { scope: '/' }).catch(() => undefined);
+  }, []);
 
   return (
     <QueryClientProvider client={client}>

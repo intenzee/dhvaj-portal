@@ -16,6 +16,7 @@ import { entraSignIn, entraSignOut, isEntraConfigured } from './entra';
 import { newTelemetrySession } from './telemetry';
 import { stopPush } from './push';
 import { setRemindLater } from './notification-gate';
+import { markSeen } from './app-lock';
 import {
   markActive,
   mayRenew,
@@ -69,6 +70,8 @@ function freshSession(): void {
   markActive();
   writeSignOutNotice(null);
   setRemindLater(false);
+  // Just signed in: the app lock has nothing to ask.
+  markSeen();
 }
 
 async function loadMe(): Promise<Principal> {

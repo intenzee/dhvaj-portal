@@ -26,7 +26,7 @@ export function ToastProvider({ children }: { children: ReactNode }): JSX.Elemen
   return (
     <ToastContext.Provider value={toast}>
       {children}
-      <div className="pointer-events-none fixed bottom-4 right-4 z-50 flex w-80 flex-col gap-2">
+      <div className="pointer-events-none fixed bottom-[calc(1rem+var(--bottom-bar,0px))] right-4 z-50 flex w-80 max-w-[calc(100vw-2rem)] flex-col gap-2">
         {items.map((t) => (
           <div
             key={t.id}
