@@ -128,7 +128,7 @@ function RuleRow({ versions }: { versions: PlanningSignalRuleRecord[] }): JSX.El
         className="group flex w-full flex-wrap items-center gap-2.5 text-left"
       >
         <ExpandToggle open={open} />
-        <span className="font-mono text-xs text-ink">{latest.ruleCode}</span>
+        <span className="font-mono text-xs text-ink max-md:[overflow-wrap:anywhere]">{latest.ruleCode}</span>
         <span className="text-sm text-ink">{latest.name}</span>
         <Badge tone="neutral">{latest.triggerSection}</Badge>
         <Badge tone={ATTENTION_TONE[latest.suggestedAttention]}>
@@ -152,9 +152,9 @@ function RuleRow({ versions }: { versions: PlanningSignalRuleRecord[] }): JSX.El
 
 function RuleDetail({ rule }: { rule: PlanningSignalRuleRecord }): JSX.Element {
   return (
-    <dl className="grid gap-x-4 gap-y-2 text-sm sm:grid-cols-[10rem_1fr]">
+    <dl className="grid grid-cols-1 gap-x-4 gap-y-2 text-sm sm:grid-cols-[10rem_1fr]">
       <dt className="text-ink-muted">Rule key</dt>
-      <dd className="font-mono text-xs">{rule.ruleKey}</dd>
+      <dd className="min-w-0 font-mono text-xs max-md:[overflow-wrap:anywhere]">{rule.ruleKey}</dd>
       <dt className="text-ink-muted">Trigger</dt>
       <dd>
         {PLANNING_RULE_TRIGGER_SOURCE_LABEL[rule.triggerSource]} · {rule.triggerSection}
@@ -171,9 +171,9 @@ function RuleDetail({ rule }: { rule: PlanningSignalRuleRecord }): JSX.Element {
       <dt className="text-ink-muted">Flows to</dt>
       <dd>{rule.destinations.map((d) => PLANNING_DESTINATION_LABEL[d]).join(', ') || '—'}</dd>
       <dt className="text-ink-muted">Guidance</dt>
-      <dd className="font-mono text-xs">{rule.guidanceAnchors.join(', ') || '—'}</dd>
+      <dd className="min-w-0 font-mono text-xs max-md:[overflow-wrap:anywhere]">{rule.guidanceAnchors.join(', ') || '—'}</dd>
       <dt className="text-ink-muted">Source link</dt>
-      <dd className="font-mono text-xs">{rule.sourceLink ?? '—'}</dd>
+      <dd className="min-w-0 font-mono text-xs max-md:[overflow-wrap:anywhere]">{rule.sourceLink ?? '—'}</dd>
     </dl>
   );
 }

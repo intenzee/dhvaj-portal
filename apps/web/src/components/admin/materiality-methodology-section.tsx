@@ -147,7 +147,7 @@ export function MaterialityMethodologySection(): JSX.Element {
                     </>
                   }
                 >
-                  <dl className="grid gap-x-4 gap-y-2 text-sm sm:grid-cols-[11rem_1fr]">
+                  <dl className="grid grid-cols-1 gap-x-4 gap-y-2 text-sm sm:grid-cols-[11rem_1fr]">
                     <dt className="text-ink-muted">Guidance</dt>
                     <dd>{guidanceText(r)}</dd>
                     <dt className="text-ink-muted">Applies to</dt>

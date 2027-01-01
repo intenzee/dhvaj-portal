@@ -389,7 +389,7 @@ function RulesPanel({ lib }: { lib: AnalyticsLibrary }): JSX.Element {
                 </>
               }
             >
-              <dl className="grid gap-x-4 gap-y-2 text-sm sm:grid-cols-[11rem_1fr]">
+              <dl className="grid grid-cols-1 gap-x-4 gap-y-2 text-sm sm:grid-cols-[11rem_1fr]">
                 <dt className="text-ink-muted">Rule key</dt>
                 <dd className="font-mono text-xs">{r.ruleKey}</dd>
                 <dt className="text-ink-muted">Formula</dt>
@@ -737,7 +737,7 @@ function ProfilesPanel({ lib }: { lib: AnalyticsLibrary }): JSX.Element {
                 </>
               }
             >
-              <dl className="grid gap-x-4 gap-y-2 text-sm sm:grid-cols-[11rem_1fr]">
+              <dl className="grid grid-cols-1 gap-x-4 gap-y-2 text-sm sm:grid-cols-[11rem_1fr]">
                 <dt className="text-ink-muted">Description</dt>
                 <dd className="text-xs">{p.description || '—'}</dd>
                 <dt className="text-ink-muted">Debt definition</dt>

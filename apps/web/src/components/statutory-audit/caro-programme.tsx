@@ -562,7 +562,7 @@ function ClauseForm({
 
   if (!editable) {
     return (
-      <dl className="grid gap-x-4 gap-y-1 sm:grid-cols-[10rem_1fr]">
+      <dl className="grid grid-cols-1 gap-x-4 gap-y-1 sm:grid-cols-[10rem_1fr]">
         <dt className="text-ink-faint">Relevance to facts</dt>
         <dd className="text-ink">
           {CARO_RELEVANCE_LABEL[item.relevance]}

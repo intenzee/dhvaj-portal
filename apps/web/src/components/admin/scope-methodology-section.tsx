@@ -106,7 +106,7 @@ export function ScopeMethodologySection(): JSX.Element {
                   count={versions.length}
                   badges={<Badge tone="neutral">{SCOPE_METHODOLOGY_KIND_LABEL[r.kind]}</Badge>}
                 >
-                  <dl className="grid gap-x-4 gap-y-2 text-sm sm:grid-cols-[11rem_1fr]">
+                  <dl className="grid grid-cols-1 gap-x-4 gap-y-2 text-sm sm:grid-cols-[11rem_1fr]">
                     <dt className="text-ink-muted">Item key</dt>
                     <dd className="font-mono text-xs">{r.itemKey}</dd>
                     <dt className="text-ink-muted">Answers offered</dt>

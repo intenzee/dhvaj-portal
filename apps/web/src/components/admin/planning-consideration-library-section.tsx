@@ -143,7 +143,7 @@ function ConsiderationRow({
       </button>
       {open && (
         <div className="mt-3 space-y-4 pl-7">
-          <dl className="grid gap-x-4 gap-y-2 text-sm sm:grid-cols-[10rem_1fr]">
+          <dl className="grid grid-cols-1 gap-x-4 gap-y-2 text-sm sm:grid-cols-[10rem_1fr]">
             <dt className="text-ink-muted">Key</dt>
             <dd className="font-mono text-xs">{latest.considerationKey}</dd>
             <dt className="text-ink-muted">Fires on</dt>
