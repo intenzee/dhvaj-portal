@@ -530,9 +530,10 @@ function Checklist({
       <ul className="divide-y divide-line rounded-md border border-line">
         {items.map((i) => (
           <li key={i.id} className="px-2.5 py-1.5">
-            <div className="flex flex-wrap items-center gap-2">
+            <div className="flex flex-wrap items-center gap-2 max-md:flex-nowrap">
               <input
                 type="checkbox"
+                className="max-md:shrink-0"
                 aria-label={i.label}
                 checked={i.status === 'done'}
                 disabled={
@@ -549,31 +550,40 @@ function Checklist({
                   else void patch(i, e.target.checked ? 'done' : 'open');
                 }}
               />
-              <span className={i.status === 'not_applicable' ? 'text-ink-muted line-through' : ''}>
-                {i.label}
-              </span>
-              {i.required && <span className="text-[10px] text-danger-600">required</span>}
-              {i.tickedBy === 'partner' && (
-                <span className="text-[10px] text-primary-700">partner ticks</span>
-              )}
-              {i.autoTick === 'event' ? (
-                <span className="text-[10px] text-ink-muted">
-                  ticks when the meeting is recorded
+              {/* On a phone the name and its notes share one column beside the tick box. */}
+              <div className="max-md:flex max-md:min-w-0 max-md:flex-1 max-md:flex-wrap max-md:items-baseline max-md:gap-x-2 md:contents">
+                <span
+                  className={i.status === 'not_applicable' ? 'text-ink-muted line-through' : ''}
+                >
+                  {i.label}
                 </span>
-              ) : i.autoTick === 'meetings' ? (
-                <span className="text-[10px] text-ink-muted">
-                  ticks when the year’s board meetings are recorded
+                {i.required && <span className="text-[10px] text-danger-600">required</span>}
+                {i.tickedBy === 'partner' && (
+                  <span className="text-[10px] text-primary-700">partner ticks</span>
+                )}
+                {i.autoTick === 'event' ? (
+                  <span className="text-[10px] text-ink-muted">
+                    ticks when the meeting is recorded
+                  </span>
+                ) : i.autoTick === 'meetings' ? (
+                  <span className="text-[10px] text-ink-muted">
+                    ticks when the year’s board meetings are recorded
+                  </span>
+                ) : (
+                  i.autoTick && (
+                    <span className="text-[10px] text-ink-muted">auto: {i.autoTick}</span>
+                  )
+                )}
+                <span className="ml-auto text-xs text-ink-muted max-md:ml-0 max-md:empty:hidden">
+                  {i.status === 'done' &&
+                    i.doneByName &&
+                    `${i.doneByName}, ${formatDate(i.doneAt)}`}
+                  {i.status === 'done' &&
+                    i.doneNote &&
+                    ` · ${i.tickedBy === 'partner' ? 'UDIN ' : ''}${i.doneNote}`}
+                  {i.status === 'not_applicable' && (i.naReason ? `N/A — ${i.naReason}` : 'N/A')}
                 </span>
-              ) : (
-                i.autoTick && <span className="text-[10px] text-ink-muted">auto: {i.autoTick}</span>
-              )}
-              <span className="ml-auto text-xs text-ink-muted">
-                {i.status === 'done' && i.doneByName && `${i.doneByName}, ${formatDate(i.doneAt)}`}
-                {i.status === 'done' &&
-                  i.doneNote &&
-                  ` · ${i.tickedBy === 'partner' ? 'UDIN ' : ''}${i.doneNote}`}
-                {i.status === 'not_applicable' && (i.naReason ? `N/A — ${i.naReason}` : 'N/A')}
-              </span>
+              </div>
               {editable && i.status === 'open' && (
                 <Button
                   size="sm"
