@@ -158,7 +158,9 @@ describe('ITR desk (e2e)', () => {
         `SELECT id FROM hsdg.entity_types WHERE category = 'individual' LIMIT 1`,
       )
     ).rows[0]!.id;
-  });
+    // The whole app loads inside this hook (the flags must be set first), which
+    // takes longer than a test may on a busy machine.
+  }, 120_000);
 
   afterAll(async () => {
     await su?.end();

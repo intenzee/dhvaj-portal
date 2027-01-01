@@ -308,6 +308,8 @@ describe('Automations (e2e)', () => {
   });
 
   it('AU-02: recorded today as filed on 25 Oct, it is 5 days late by the filed date', async () => {
+    // Other suites file late for Partner A too: only what this filing adds counts.
+    const toldBefore = (await notes(partnerA, 'filing_late')).length;
     const res = await http()
       .post(`/api/v1/compliance-instances/${inst}/lodge`)
       .set(await as(SY))
@@ -323,7 +325,7 @@ describe('Automations (e2e)', () => {
         .expect(200)
     ).body;
     expect(ws.instance.lateCharges).toMatchObject({ daysLate: 5, lateFee: 250 });
-    const late = await notes(partnerA, 'filing_late');
+    const late = (await notes(partnerA, 'filing_late')).slice(toldBefore);
     expect(late).toHaveLength(1);
     expect(late[0]!.title).toContain('filed 5 days late');
     expect(late[0]!.body).toContain('₹250');
