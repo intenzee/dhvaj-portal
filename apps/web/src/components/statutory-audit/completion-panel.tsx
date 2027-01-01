@@ -350,7 +350,7 @@ function SignOffCard({
               rows={8}
               value={memo}
               onChange={(e) => onMemo(e.target.value)}
-              className="mt-1 min-h-0 text-xs"
+              className="mt-1 min-h-0 text-xs max-md:leading-normal"
               aria-label="Sign-off memo"
             />
           ) : (
@@ -457,7 +457,7 @@ function ArchiveCard({
               rows={6}
               value={note}
               onChange={(e) => onNote(e.target.value)}
-              className="mt-1 min-h-0 text-xs"
+              className="mt-1 min-h-0 text-xs max-md:leading-normal"
               aria-label="Archive note"
             />
           ) : (
@@ -609,7 +609,7 @@ function ItemRow({
             placeholder="Note / conclusion…"
             onChange={(e) => setNote(e.target.value)}
             onBlur={saveNote}
-            className="mt-1 min-h-0 text-xs"
+            className="mt-1 min-h-0 text-xs max-md:leading-normal"
           />
         ) : (
           item.note && (

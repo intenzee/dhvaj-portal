@@ -570,7 +570,10 @@ export function ScheduleIiiWorkspace({
           {(completion?.items ?? [])
             .filter((i) => i.met !== null)
             .map((i) => (
-              <li key={i.key} className="flex flex-wrap items-baseline gap-2">
+              <li
+                key={i.key}
+                className="flex flex-wrap items-baseline gap-2 max-md:relative max-md:block max-md:pl-6 max-md:[&>span]:block max-md:[&>svg]:absolute max-md:[&>svg]:left-0 max-md:[&>svg]:top-0.5"
+              >
                 {i.met ? (
                   <CheckCircle2
                     className="h-4 w-4 self-center text-success-600"

@@ -74,7 +74,7 @@ function BudgetInput({
   const [a, setA] = useState(activity ?? '');
   const dirty = h !== (value ? String(value / 60) : '') || (withActivity && a !== (activity ?? ''));
   return (
-    <div className="flex items-center justify-end gap-1.5">
+    <div className="flex items-center justify-end gap-1.5 max-md:flex-wrap">
       {withActivity && (
         <Select
           className="w-36 py-1 text-xs"
@@ -101,6 +101,7 @@ function BudgetInput({
       <Button
         size="sm"
         variant="secondary"
+        className="max-md:shrink-0"
         disabled={!dirty || busy || (h !== '' && !(Number(h) >= 0))}
         onClick={() => onSave(h === '' ? null : Number(h), a || null)}
       >

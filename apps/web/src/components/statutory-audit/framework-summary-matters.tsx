@@ -171,7 +171,7 @@ function MatterRow({
           )}
         </div>
         {editable && (
-          <div className="flex shrink-0 gap-1">
+          <div className="flex shrink-0 gap-1 max-md:w-full max-md:flex-wrap">
             <Button
               size="sm"
               variant="ghost"
