@@ -141,7 +141,7 @@ export function ProgressScreen(): JSX.Element {
         }
       />
 
-      <div className="mb-4 grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-5">
+      <div className="mb-4 grid grid-cols-2 gap-3 sm:grid-cols-2 lg:grid-cols-5">
         <Field label="Period">
           <Select value={preset} onChange={(e) => setPreset(e.target.value as PeriodPreset)}>
             {Object.values(PERIOD_PRESET).map((p) => (

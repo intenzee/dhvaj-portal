@@ -20,6 +20,7 @@ import { useUrlState } from '@/lib/url-state';
 import { Spinner } from '@/components/ui';
 import { InstanceWorkspace, workspaceKey } from './instance-workspace';
 import { FilingClock } from './filing-clock';
+import { useBackCloses } from '@/lib/use-back-closes';
 
 /** The URL parameter that opens a filing in the drawer, so it can be linked. */
 export const OPEN_FILING_PARAM = 'open';
@@ -122,6 +123,7 @@ export function FilingDrawer({
 }): JSX.Element | null {
   const { openId, open, close } = useOpenFiling();
   const { index, prev, next } = drawerNeighbours(items, openId);
+  useBackCloses(!!openId, close);
   const headingRef = useRef<HTMLHeadingElement>(null);
   // The same query the body runs (shared by key): it names a filing that is not
   // (or no longer) in the list — e.g. once approved it leaves "To review".
@@ -152,7 +154,7 @@ export function FilingDrawer({
       role="dialog"
       aria-modal="false"
       aria-labelledby="filing-drawer-title"
-      className="fixed inset-y-0 right-0 z-40 flex w-full flex-col border-l border-line-strong bg-surface shadow-pop sm:w-[46rem] sm:max-w-[92vw]"
+      className="fixed inset-y-0 right-0 z-40 flex w-full flex-col border-l border-line-strong bg-surface shadow-pop max-md:pt-[env(safe-area-inset-top)] sm:w-[46rem] sm:max-w-[92vw]"
     >
       <header className="flex shrink-0 items-center gap-2 border-b border-line px-4 py-3">
         <div className="min-w-0 flex-1">
@@ -177,7 +179,7 @@ export function FilingDrawer({
           disabled={!prev}
           aria-label="Previous filing"
           title="Previous"
-          className="rounded-lg p-1.5 text-ink-muted hover:bg-surface-sunken disabled:opacity-40"
+          className="tap rounded-lg p-1.5 text-ink-muted hover:bg-surface-sunken disabled:opacity-40"
         >
           <ChevronUp className="h-5 w-5" />
         </button>
@@ -187,14 +189,14 @@ export function FilingDrawer({
           disabled={!next}
           aria-label="Next filing"
           title="Next"
-          className="rounded-lg p-1.5 text-ink-muted hover:bg-surface-sunken disabled:opacity-40"
+          className="tap rounded-lg p-1.5 text-ink-muted hover:bg-surface-sunken disabled:opacity-40"
         >
           <ChevronDown className="h-5 w-5" />
         </button>
         {item?.href && (
           <Link
             href={item.href}
-            className="rounded-lg p-1.5 text-ink-muted hover:bg-surface-sunken"
+            className="tap rounded-lg p-1.5 text-ink-muted hover:bg-surface-sunken"
             aria-label="Open in engagement"
             title="Open in engagement"
           >
@@ -205,12 +207,12 @@ export function FilingDrawer({
           type="button"
           onClick={close}
           aria-label="Close"
-          className="rounded-lg p-1.5 text-ink-faint hover:bg-surface-sunken hover:text-ink"
+          className="tap rounded-lg p-1.5 text-ink-faint hover:bg-surface-sunken hover:text-ink"
         >
           <X className="h-5 w-5" />
         </button>
       </header>
-      <div className="min-h-0 flex-1 overflow-y-auto px-4 py-4">
+      <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-4 py-4 max-md:pb-[calc(1rem+env(safe-area-inset-bottom))]">
         <DrawerBody key={openId} instanceId={openId} listKey={listKey} />
       </div>
     </aside>

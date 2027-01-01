@@ -1,6 +1,6 @@
 'use client';
 
-import { Suspense, useState } from 'react';
+import { Suspense, useState, useRef } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { useQuery } from '@tanstack/react-query';
 import { AlarmClock, ArrowLeft, Plus } from 'lucide-react';
@@ -13,6 +13,7 @@ import { NewQuickTaskModal } from '@/components/quick-tasks/new-quick-task-modal
 import { QuickTaskThread } from '@/components/quick-tasks/quick-task-thread';
 import { DeviceAlerts } from '@/components/quick-tasks/device-alerts';
 import { QUICK_TASK_KEYS, STATUS_TONE, quickTime } from '@/components/quick-tasks/quick-task-api';
+import { useIsPhone } from '@/lib/use-is-phone';
 
 type Box = 'inbox' | 'sent' | 'all';
 const BOXES: { key: Box; label: string }[] = [
@@ -98,8 +99,18 @@ function QuickTasks(): JSX.Element {
     queryFn: () => apiFetch<QuickTaskSummary[]>(`/quick-tasks?${query.toString()}`),
     refetchInterval: 15_000,
   });
-  const go = (id: string | null) =>
-    router.replace(id ? `/quick-tasks?t=${id}` : '/quick-tasks', { scroll: false });
+  const phone = useIsPhone();
+  // On a phone a task opens over the list, so Back returns to the list.
+  const pushed = useRef(false);
+  const go = (id: string | null): void => {
+    if (!id && pushed.current) {
+      pushed.current = false;
+      router.back();
+    } else if (id && !open && phone) {
+      pushed.current = true;
+      router.push(`/quick-tasks?t=${id}`, { scroll: false });
+    } else router.replace(id ? `/quick-tasks?t=${id}` : '/quick-tasks', { scroll: false });
+  };
 
   return (
     <>
@@ -115,7 +126,12 @@ function QuickTasks(): JSX.Element {
           </div>
         }
       />
-      <div className="grid h-[calc(100vh-13rem)] min-h-[28rem] overflow-hidden rounded-xl border border-line-strong bg-surface shadow-card md:grid-cols-[22rem_1fr]">
+      <div
+        className={cn(
+          'grid h-[calc(100vh-13rem)] min-h-[28rem] overflow-hidden rounded-xl border border-line-strong bg-surface shadow-card md:grid-cols-[22rem_1fr]',
+          open ? 'phone-fill phone-over' : 'max-md:h-auto max-md:min-h-0',
+        )}
+      >
         <div className={cn('flex min-h-0 flex-col border-r border-line', open && 'hidden md:flex')}>
           <div className="space-y-2 border-b border-line p-3">
             <div className="flex gap-1 rounded-lg bg-surface-sunken p-1">
@@ -176,7 +192,7 @@ function QuickTasks(): JSX.Element {
               <button
                 type="button"
                 onClick={() => go(null)}
-                className="flex items-center gap-1 border-b border-line px-4 py-2 text-xs text-ink-muted md:hidden"
+                className="flex items-center gap-1 border-b border-line px-4 py-3 text-sm font-medium text-ink-muted md:hidden"
               >
                 <ArrowLeft className="h-3.5 w-3.5" /> All tasks
               </button>

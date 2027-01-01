@@ -1,7 +1,16 @@
+import { copyFileSync } from 'node:fs';
+import { createRequire } from 'node:module';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
+
+// The phone's PDF viewer (components/pdf-view.tsx) loads its worker from
+// public/: Next 14 cannot minify it as part of the build.
+copyFileSync(
+  createRequire(import.meta.url).resolve('pdfjs-dist/legacy/build/pdf.worker.min.mjs'),
+  path.join(__dirname, 'public', 'pdf.worker.min.mjs'),
+);
 
 /**
  * Security headers on every page. No full Content-Security-Policy yet (the
@@ -14,7 +23,8 @@ const securityHeaders = [
   { key: 'X-Frame-Options', value: 'SAMEORIGIN' },
   { key: 'Content-Security-Policy', value: "frame-ancestors 'self'" },
   { key: 'Referrer-Policy', value: 'strict-origin-when-cross-origin' },
-  { key: 'Permissions-Policy', value: 'camera=(), microphone=(), geolocation=()' },
+  // The microphone is for the chat's voice messages, on the portal's own pages only.
+  { key: 'Permissions-Policy', value: 'camera=(), microphone=(self), geolocation=()' },
   // A private portal: no page (client upload links included) is indexed.
   { key: 'X-Robots-Tag', value: 'noindex, nofollow' },
 ];

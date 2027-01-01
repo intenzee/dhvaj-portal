@@ -32,6 +32,8 @@ import { M365Editor } from '@/components/document-editor/m365-editor';
 import { isM365Enabled, isM365File } from '@/lib/m365';
 import type { EditorHandle } from '@/components/document-editor/types';
 import type { DocumentRow } from '@/lib/types';
+import { useBackCloses } from '@/lib/use-back-closes';
+import { PdfView } from '@/components/pdf-view';
 
 interface Loaded {
   loading: boolean;
@@ -43,7 +45,11 @@ interface Loaded {
 }
 
 /** What to send when saving an edited file back as a new version. */
-function outputFor(kind: FileKind, contentType: string, filename: string | null): { mime: string; filename: string } {
+function outputFor(
+  kind: FileKind,
+  contentType: string,
+  filename: string | null,
+): { mime: string; filename: string } {
   const name = filename ?? 'document';
   const base = name.replace(/\.[^.]+$/, '') || 'document';
   switch (kind) {
@@ -138,14 +144,18 @@ export function DocumentPreview({
         // Storage often answers application/octet-stream, which makes the browser
         // download a PDF instead of drawing it — so give the bytes the PDF type.
         const blob =
-          detectKind(contentType, filename ?? guessName) === 'pdf' && fetched.blob.type !== 'application/pdf'
+          detectKind(contentType, filename ?? guessName) === 'pdf' &&
+          fetched.blob.type !== 'application/pdf'
             ? new Blob([fetched.blob], { type: 'application/pdf' })
             : fetched.blob;
         objectUrl = URL.createObjectURL(blob);
         setState({ loading: false, blob, contentType, filename, url: objectUrl });
       } catch (err) {
         if (!cancelled)
-          setState({ loading: false, error: err instanceof ApiError ? err.message : 'Could not load the file.' });
+          setState({
+            loading: false,
+            error: err instanceof ApiError ? err.message : 'Could not load the file.',
+          });
       }
     })();
     return () => {
@@ -155,7 +165,8 @@ export function DocumentPreview({
   }, [downloadPath, reloadKey, liveEditor, guessName]);
 
   const requestClose = useCallback(() => {
-    if (!liveEditor && mode === 'edit' && dirty && !window.confirm('Discard unsaved changes?')) return;
+    if (!liveEditor && mode === 'edit' && dirty && !window.confirm('Discard unsaved changes?'))
+      return;
     // The Microsoft 365 editor syncs its live copy back on close — nudge the list
     // to pick up any new version.
     if (liveEditor && onSaved) {
@@ -188,7 +199,12 @@ export function DocumentPreview({
       const contentBase64 = await blobToBase64(blob);
       await apiFetch(`/engagements/${engagementId}/documents/${doc.id}/versions`, {
         method: 'POST',
-        body: { filename: out.filename, contentType: out.mime, contentBase64, note: 'Edited in portal' },
+        body: {
+          filename: out.filename,
+          contentType: out.mime,
+          contentBase64,
+          note: 'Edited in portal',
+        },
       });
       toast('Saved as a new version.');
       setDirty(false);
@@ -210,32 +226,39 @@ export function DocumentPreview({
     }
   };
 
+  useBackCloses(true, requestClose);
   const markDirty = useCallback(() => setDirty(true), []);
 
   return (
     <div
       className={`fixed inset-0 z-50 flex items-center justify-center bg-slate-900/50 ${
-        maximized ? 'p-0' : 'p-4'
+        maximized ? 'p-0' : 'p-4 max-md:p-0'
       }`}
       onClick={requestClose}
     >
       <div
-        className={`flex flex-col overflow-hidden border-line-strong bg-surface shadow-pop ${
+        className={`flex flex-col overflow-hidden border-line-strong max-md:pb-[env(safe-area-inset-bottom)] max-md:pt-[env(safe-area-inset-top)] bg-surface shadow-pop ${
           maximized
             ? 'h-screen w-screen rounded-none border-0'
-            : 'h-[88vh] w-full max-w-5xl rounded-xl border'
+            : 'h-[88vh] w-full max-w-5xl rounded-xl border max-md:h-full max-md:rounded-none max-md:border-0'
         }`}
         onClick={(e) => e.stopPropagation()}
         role="dialog"
         aria-modal="true"
       >
-        <div className="flex items-center justify-between gap-3 border-b border-line px-5 py-3">
-          <div className="min-w-0">
+        <div className="relative flex items-center justify-between gap-3 border-b border-line px-5 py-3 max-md:flex-wrap max-md:px-4">
+          <div className="min-w-0 max-md:w-full max-md:pr-12">
             <div className="truncate text-sm font-semibold text-ink">
               {doc.title}
-              {useM365 && <span className="ml-2 text-xs font-normal text-primary-600">Microsoft 365 editor</span>}
+              {useM365 && (
+                <span className="ml-2 text-xs font-normal text-primary-600">
+                  Microsoft 365 editor
+                </span>
+              )}
               {!liveEditor && mode === 'edit' && (
-                <span className="ml-2 text-xs font-normal text-primary-600">Editing{dirty ? ' • unsaved' : ''}</span>
+                <span className="ml-2 text-xs font-normal text-primary-600">
+                  Editing{dirty ? ' • unsaved' : ''}
+                </span>
               )}
             </div>
             <div className="truncate text-xs text-ink-faint">
@@ -254,13 +277,21 @@ export function DocumentPreview({
                   Cancel
                 </Button>
                 <Button size="sm" onClick={() => void save()} disabled={saving || !dirty}>
-                  {saving ? <Loader2 className="h-4 w-4 animate-spin" /> : <Save className="h-4 w-4" />}
+                  {saving ? (
+                    <Loader2 className="h-4 w-4 animate-spin" />
+                  ) : (
+                    <Save className="h-4 w-4" />
+                  )}
                   {saving ? 'Saving…' : 'Save new version'}
                 </Button>
               </>
             )}
             {kind === 'pdf' && state.url && (
-              <Button size="sm" variant="secondary" onClick={() => window.open(state.url, '_blank', 'noopener')}>
+              <Button
+                size="sm"
+                variant="secondary"
+                onClick={() => window.open(state.url, '_blank', 'noopener')}
+              >
                 <ExternalLink className="h-4 w-4" /> Open in new tab
               </Button>
             )}
@@ -271,7 +302,7 @@ export function DocumentPreview({
             )}
             <button
               onClick={toggleMaximized}
-              className="rounded-lg p-2 text-ink-faint hover:bg-surface-sunken hover:text-ink"
+              className="rounded-lg p-2 text-ink-faint hover:bg-surface-sunken hover:text-ink max-md:hidden"
               aria-label={maximized ? 'Restore window' : 'Maximize to full screen'}
               aria-pressed={maximized}
               title={maximized ? 'Restore' : 'Maximize'}
@@ -280,7 +311,7 @@ export function DocumentPreview({
             </button>
             <button
               onClick={requestClose}
-              className="rounded-lg p-2 text-ink-faint hover:bg-surface-sunken hover:text-ink"
+              className="tap rounded-lg p-2 text-ink-faint hover:bg-surface-sunken hover:text-ink max-md:absolute max-md:right-3 max-md:top-3"
               aria-label="Close preview"
             >
               <X className="h-5 w-5" />
@@ -300,7 +331,10 @@ export function DocumentPreview({
             />
           )}
           {officeKind && !useM365 && (
-            <p role="status" className="border-b border-line bg-warning-50 px-5 py-2 text-xs text-warning-700">
+            <p
+              role="status"
+              className="border-b border-line bg-warning-50 px-5 py-2 text-xs text-warning-700"
+            >
               {isM365Enabled
                 ? `Microsoft 365 could not open this file (${m365Failed?.replace(/\.$/, '')}) — showing the portal viewer.`
                 : 'Microsoft 365 is not switched on for this portal — showing the portal viewer.'}
@@ -357,7 +391,7 @@ function Body({
   onDownload: () => void;
 }): JSX.Element {
   if (kind === 'pdf' && url) {
-    return <iframe title={title} src={url} className="h-full w-full border-0" />;
+    return <PdfView title={title} url={url} className="h-full w-full border-0" />;
   }
   if (kind === 'image' && url) {
     return (
@@ -382,7 +416,15 @@ function Body({
     return <WordEditor ref={editorRef} blob={blob} readOnly={readOnly} onDirty={onDirty} />;
   }
   if (kind === 'text') {
-    return <TextEditor ref={editorRef} blob={blob} mime={contentType} readOnly={readOnly} onDirty={onDirty} />;
+    return (
+      <TextEditor
+        ref={editorRef}
+        blob={blob}
+        mime={contentType}
+        readOnly={readOnly}
+        onDirty={onDirty}
+      />
+    );
   }
   return (
     <div className="flex h-full flex-col items-center justify-center gap-3 px-6 text-center">

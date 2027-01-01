@@ -154,15 +154,19 @@ export function PageHeader({
   subtitle,
   actions,
   back,
+  className,
 }: {
   title: string;
+  className?: string;
   subtitle?: string;
   actions?: ReactNode;
   /** A "← Back to …" link above the title, for detail pages. */
   back?: { href: string; label: string };
 }): JSX.Element {
   return (
-    <div className="mb-5 flex flex-wrap items-end justify-between gap-3 max-md:mb-4">
+    <div
+      className={cn('mb-5 flex flex-wrap items-end justify-between gap-3 max-md:mb-4', className)}
+    >
       <div className="min-w-0">
         {back && (
           <Link

@@ -120,7 +120,10 @@ interface State {
   // Step 7 — business
   primaryIndustrySlug: string;
   businessDescription: string;
-  act: Record<'manufacturing' | 'trading' | 'services' | 'import' | 'export' | 'ecommerce' | 'regulated', boolean>;
+  act: Record<
+    'manufacturing' | 'trading' | 'services' | 'import' | 'export' | 'ecommerce' | 'regulated',
+    boolean
+  >;
   // Step 8 — accounting
   currentAccountingFramework: string;
   isGovernmentCompany: boolean;
@@ -231,9 +234,18 @@ export function AddClientWizard(): JSX.Element {
   });
   const set = <K extends keyof State>(k: K, v: State[K]): void => setS((p) => ({ ...p, [k]: v }));
 
-  const types = useQuery({ queryKey: ['entity-types'], queryFn: () => apiFetch<EntityType[]>('/entity-types') });
-  const offices = useQuery({ queryKey: ['admin', 'offices'], queryFn: () => apiFetch<OfficeRow[]>('/offices') });
-  const industries = useQuery({ queryKey: ['industries'], queryFn: () => apiFetch<Industry[]>('/industries') });
+  const types = useQuery({
+    queryKey: ['entity-types'],
+    queryFn: () => apiFetch<EntityType[]>('/entity-types'),
+  });
+  const offices = useQuery({
+    queryKey: ['admin', 'offices'],
+    queryFn: () => apiFetch<OfficeRow[]>('/offices'),
+  });
+  const industries = useQuery({
+    queryKey: ['industries'],
+    queryFn: () => apiFetch<Industry[]>('/industries'),
+  });
   const clients = useQuery({
     queryKey: ['clients', 'all'],
     queryFn: () => apiFetch<{ items: ClientRow[] }>('/clients?limit=100'),
@@ -248,7 +260,8 @@ export function AddClientWizard(): JSX.Element {
   }, [types.data, s.kind]);
 
   useEffect(() => {
-    if (kindTypes[0] && !kindTypes.some((t) => t.slug === s.typeSlug)) set('typeSlug', kindTypes[0].slug);
+    if (kindTypes[0] && !kindTypes.some((t) => t.slug === s.typeSlug))
+      set('typeSlug', kindTypes[0].slug);
   }, [kindTypes]); // eslint-disable-line react-hooks/exhaustive-deps
   // The PAN (or a GSTIN's 6th letter) sets the type until the person picks one (CM-3).
   const gstinNumbers = s.registrations
@@ -266,7 +279,9 @@ export function AddClientWizard(): JSX.Element {
     });
     const type = fromPan && types.data.find((t) => t.slug === fromPan.slug);
     if (!type) return;
-    const kind: Kind = ['individual', 'proprietorship'].includes(type.category) ? 'individual' : 'legal_entity';
+    const kind: Kind = ['individual', 'proprietorship'].includes(type.category)
+      ? 'individual'
+      : 'legal_entity';
     if (kind !== s.kind) set('kind', kind);
     if (type.slug !== s.typeSlug) set('typeSlug', type.slug);
     set('typeFromPan', true);
@@ -276,7 +291,10 @@ export function AddClientWizard(): JSX.Element {
   }, [offices.data]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const typeCategory = useMemo(
-    () => kindTypes.find((t) => t.slug === s.typeSlug)?.category ?? types.data?.find((t) => t.slug === s.typeSlug)?.category ?? '',
+    () =>
+      kindTypes.find((t) => t.slug === s.typeSlug)?.category ??
+      types.data?.find((t) => t.slug === s.typeSlug)?.category ??
+      '',
     [kindTypes, types.data, s.typeSlug],
   );
 
@@ -319,7 +337,8 @@ export function AddClientWizard(): JSX.Element {
     onError: (err) => {
       const dupe = duplicateConflictOf(err);
       setConflict(dupe);
-      if (!dupe) toast(err instanceof ApiError ? err.message : 'Could not create the entity.', 'error');
+      if (!dupe)
+        toast(err instanceof ApiError ? err.message : 'Could not create the entity.', 'error');
     },
   });
 
@@ -371,12 +390,21 @@ export function AddClientWizard(): JSX.Element {
             {step === 8 && <AccountingStep s={s} set={set} />}
             {step === 9 && <RegulatoryProfileStep />}
             {step === 10 && <ContactsStep s={s} set={set} />}
-            {step === 11 && <ReviewStep s={s} missing={missing} typeName={kindTypes.find((t) => t.slug === s.typeSlug)?.name ?? s.typeSlug} />}
+            {step === 11 && (
+              <ReviewStep
+                s={s}
+                missing={missing}
+                typeName={kindTypes.find((t) => t.slug === s.typeSlug)?.name ?? s.typeSlug}
+              />
+            )}
 
             {conflict && <DuplicateConflictNotice conflict={conflict} entityId={null} />}
 
             <div className="flex items-center justify-between border-t border-line pt-4">
-              <Button variant="ghost" onClick={() => (step === 0 ? router.back() : setStep(step - 1))}>
+              <Button
+                variant="ghost"
+                onClick={() => (step === 0 ? router.back() : setStep(step - 1))}
+              >
                 {step === 0 ? 'Cancel' : 'Back'}
               </Button>
               {step < STEPS.length - 1 ? (
@@ -404,13 +432,19 @@ function Stepper({ step, onStep }: { step: number; onStep: (n: number) => void }
               onClick={() => onStep(i)}
               className={cn(
                 'flex w-full items-center gap-2 rounded-lg px-2.5 py-1.5 text-left text-sm transition',
-                i === step ? 'bg-primary-50 font-semibold text-primary-700' : 'text-ink-muted hover:bg-surface-sunken',
+                i === step
+                  ? 'bg-primary-50 font-semibold text-primary-700'
+                  : 'text-ink-muted hover:bg-surface-sunken',
               )}
             >
               <span
                 className={cn(
                   'flex h-5 w-5 shrink-0 items-center justify-center rounded-full text-[11px]',
-                  i < step ? 'bg-primary-600 text-white' : i === step ? 'border border-primary-600 text-primary-700' : 'border border-line text-ink-faint',
+                  i < step
+                    ? 'bg-primary-600 text-white'
+                    : i === step
+                      ? 'border border-primary-600 text-primary-700'
+                      : 'border border-line text-ink-faint',
                 )}
               >
                 {i < step ? <Check className="h-3 w-3" /> : i + 1}
@@ -444,7 +478,10 @@ function Step1({
 }): JSX.Element {
   return (
     <div className="space-y-4">
-      <Field label="Entry point" hint="A group is not a legal entity — create it under Clients, then link entities (§3).">
+      <Field
+        label="Entry point"
+        hint="A group is not a legal entity — create it under Clients, then link entities (§3)."
+      >
         <div className="flex gap-2">
           {(['legal_entity', 'individual'] as Kind[]).map((k) => (
             <button
@@ -455,7 +492,9 @@ function Step1({
               }}
               className={cn(
                 'rounded-lg border px-3 py-1.5 text-sm',
-                s.kind === k ? 'border-primary-500 bg-primary-50 font-medium text-primary-700' : 'border-line text-ink-muted',
+                s.kind === k
+                  ? 'border-primary-500 bg-primary-50 font-medium text-primary-700'
+                  : 'border-line text-ink-muted',
               )}
             >
               {k === 'legal_entity' ? 'Legal entity' : 'Individual / Proprietor'}
@@ -465,10 +504,17 @@ function Step1({
       </Field>
 
       <Field label="Legal name" required>
-        <Input value={s.legalName} onChange={(e) => set('legalName', e.target.value)} placeholder="Acme Manufacturing Pvt Ltd" />
+        <Input
+          value={s.legalName}
+          onChange={(e) => set('legalName', e.target.value)}
+          placeholder="Acme Manufacturing Pvt Ltd"
+        />
         {withCompanySuffix(s.legalName.trim(), s.typeSlug) !== s.legalName.trim() && (
           <p className="mt-1 text-xs text-ink-muted">
-            Will be saved as <span className="font-medium text-ink">{withCompanySuffix(s.legalName.trim(), s.typeSlug)}</span>
+            Will be saved as{' '}
+            <span className="font-medium text-ink">
+              {withCompanySuffix(s.legalName.trim(), s.typeSlug)}
+            </span>
           </p>
         )}
       </Field>
@@ -499,7 +545,7 @@ function Step1({
         </div>
       )}
 
-      <div className="grid grid-cols-2 gap-4">
+      <div className="grid grid-cols-2 max-md:grid-cols-1 gap-4">
         <Field label="Trade / brand name">
           <Input value={s.tradeName} onChange={(e) => set('tradeName', e.target.value)} />
         </Field>
@@ -508,8 +554,14 @@ function Step1({
         </Field>
       </div>
 
-      <div className="grid grid-cols-2 gap-4">
-        <Field label="Entity type" required hint={s.typeFromPan ? 'From PAN — change it if the PAN is not the whole story.' : undefined}>
+      <div className="grid grid-cols-2 max-md:grid-cols-1 gap-4">
+        <Field
+          label="Entity type"
+          required
+          hint={
+            s.typeFromPan ? 'From PAN — change it if the PAN is not the whole story.' : undefined
+          }
+        >
           <Select
             value={s.typeSlug}
             onChange={(e) => {
@@ -536,8 +588,11 @@ function Step1({
         </Field>
       </div>
 
-      <div className="grid grid-cols-2 gap-4">
-        <Field label="Client relationship" hint="Link to an existing client (§2), or leave to attach later.">
+      <div className="grid grid-cols-2 max-md:grid-cols-1 gap-4">
+        <Field
+          label="Client relationship"
+          hint="Link to an existing client (§2), or leave to attach later."
+        >
           <Select value={s.clientId} onChange={(e) => set('clientId', e.target.value)}>
             <option value="">— None yet —</option>
             {clients.map((c) => (
@@ -558,7 +613,7 @@ function Step1({
         </Field>
       </div>
 
-      <div className="grid grid-cols-3 gap-4">
+      <div className="grid grid-cols-3 max-md:grid-cols-1 gap-4">
         <Field
           label="PAN"
           hint={
@@ -580,10 +635,18 @@ function Step1({
           />
         </Field>
         <Field label="Country of incorp.">
-          <Input value={s.countryOfIncorporation} onChange={(e) => set('countryOfIncorporation', e.target.value.toUpperCase())} maxLength={2} />
+          <Input
+            value={s.countryOfIncorporation}
+            onChange={(e) => set('countryOfIncorporation', e.target.value.toUpperCase())}
+            maxLength={2}
+          />
         </Field>
         <Field label={s.kind === 'individual' ? 'Date of birth' : 'Date of incorporation'}>
-          <Input type="date" value={s.incorporationDate} onChange={(e) => set('incorporationDate', e.target.value)} />
+          <Input
+            type="date"
+            value={s.incorporationDate}
+            onChange={(e) => set('incorporationDate', e.target.value)}
+          />
         </Field>
       </div>
       <Field label="Legal / operational status (§6)">
@@ -620,19 +683,35 @@ function Step2Constitution({
   return (
     <div className="space-y-4">
       <Field label="ROC" hint="Registrar of Companies.">
-        <Input value={s.roc} onChange={(e) => set('roc', e.target.value)} placeholder="RoC-Mumbai" />
+        <Input
+          value={s.roc}
+          onChange={(e) => set('roc', e.target.value)}
+          placeholder="RoC-Mumbai"
+        />
       </Field>
       {typeCategory === 'llp' ? (
         <Field label="Contribution (₹)">
-          <Input value={s.llpContribution} onChange={(e) => set('llpContribution', e.target.value)} inputMode="decimal" />
+          <Input
+            value={s.llpContribution}
+            onChange={(e) => set('llpContribution', e.target.value)}
+            inputMode="decimal"
+          />
         </Field>
       ) : (
-        <div className="grid grid-cols-2 gap-4">
+        <div className="grid grid-cols-2 max-md:grid-cols-1 gap-4">
           <Field label="Authorised capital (₹)">
-            <Input value={s.authorisedCapital} onChange={(e) => set('authorisedCapital', e.target.value)} inputMode="decimal" />
+            <Input
+              value={s.authorisedCapital}
+              onChange={(e) => set('authorisedCapital', e.target.value)}
+              inputMode="decimal"
+            />
           </Field>
           <Field label="Paid-up capital (₹)">
-            <Input value={s.paidUpCapital} onChange={(e) => set('paidUpCapital', e.target.value)} inputMode="decimal" />
+            <Input
+              value={s.paidUpCapital}
+              onChange={(e) => set('paidUpCapital', e.target.value)}
+              inputMode="decimal"
+            />
           </Field>
         </div>
       )}
@@ -667,29 +746,46 @@ function RegistrationsStep({
       </p>
       {s.registrations.map((r, i) => (
         <div key={i} className="rounded-lg border border-line p-3">
-          <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">
+          <div className="grid grid-cols-2 max-md:grid-cols-1 gap-3 sm:grid-cols-3">
             <Field label="Type">
-              <Select value={r.registrationType} onChange={(e) => update(i, { registrationType: e.target.value })}>
+              <Select
+                value={r.registrationType}
+                onChange={(e) => update(i, { registrationType: e.target.value })}
+              >
                 {REGISTRATION_TYPES.map((v) => (
-                  <option key={v} value={v}>{humanize(v)}</option>
+                  <option key={v} value={v}>
+                    {humanize(v)}
+                  </option>
                 ))}
               </Select>
             </Field>
             <Field label="Number">
-              <Input value={r.registrationNumber} onChange={(e) => update(i, { registrationNumber: e.target.value.toUpperCase() })} />
-              {r.registrationType === 'gstin' && <GstinHint value={r.registrationNumber} pan={s.pan} />}
+              <Input
+                value={r.registrationNumber}
+                onChange={(e) => update(i, { registrationNumber: e.target.value.toUpperCase() })}
+              />
+              {r.registrationType === 'gstin' && (
+                <GstinHint value={r.registrationNumber} pan={s.pan} />
+              )}
             </Field>
             <Field label="Status">
               <Select value={r.status} onChange={(e) => update(i, { status: e.target.value })}>
                 {REGISTRATION_STATUSES.map((v) => (
-                  <option key={v} value={v}>{humanize(v)}</option>
+                  <option key={v} value={v}>
+                    {humanize(v)}
+                  </option>
                 ))}
               </Select>
             </Field>
             <Field label="Applicability">
-              <Select value={r.applicability} onChange={(e) => update(i, { applicability: e.target.value })}>
+              <Select
+                value={r.applicability}
+                onChange={(e) => update(i, { applicability: e.target.value })}
+              >
                 {REGISTRATION_APPLICABILITIES.map((v) => (
-                  <option key={v} value={v}>{humanize(v)}</option>
+                  <option key={v} value={v}>
+                    {humanize(v)}
+                  </option>
                 ))}
               </Select>
             </Field>
@@ -703,15 +799,29 @@ function RegistrationsStep({
               />
             </Field>
             <Field label="Valid from">
-              <Input type="date" value={r.validFrom} onChange={(e) => update(i, { validFrom: e.target.value })} />
+              <Input
+                type="date"
+                value={r.validFrom}
+                onChange={(e) => update(i, { validFrom: e.target.value })}
+              />
             </Field>
           </div>
           <div className="mt-2 text-right">
-            <RemoveButton onClick={() => set('registrations', s.registrations.filter((_, j) => j !== i))} />
+            <RemoveButton
+              onClick={() =>
+                set(
+                  'registrations',
+                  s.registrations.filter((_, j) => j !== i),
+                )
+              }
+            />
           </div>
         </div>
       ))}
-      <AddButton label="Add registration" onClick={() => set('registrations', [...s.registrations, emptyReg()])} />
+      <AddButton
+        label="Add registration"
+        onClick={() => set('registrations', [...s.registrations, emptyReg()])}
+      />
     </div>
   );
 }
@@ -725,16 +835,24 @@ function AddressesStep({
   set: <K extends keyof State>(k: K, v: State[K]) => void;
 }): JSX.Element {
   const update = (i: number, patch: Partial<AddrRow>): void =>
-    set('addresses', s.addresses.map((r, j) => (j === i ? { ...r, ...patch } : r)));
+    set(
+      'addresses',
+      s.addresses.map((r, j) => (j === i ? { ...r, ...patch } : r)),
+    );
   return (
     <div className="space-y-3">
       {s.addresses.map((a, i) => (
         <div key={i} className="rounded-lg border border-line p-3">
-          <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">
+          <div className="grid grid-cols-2 max-md:grid-cols-1 gap-3 sm:grid-cols-3">
             <Field label="Type">
-              <Select value={a.addressType} onChange={(e) => update(i, { addressType: e.target.value })}>
+              <Select
+                value={a.addressType}
+                onChange={(e) => update(i, { addressType: e.target.value })}
+              >
                 {ADDRESS_TYPES.map((v) => (
-                  <option key={v} value={v}>{humanize(v)}</option>
+                  <option key={v} value={v}>
+                    {humanize(v)}
+                  </option>
                 ))}
               </Select>
             </Field>
@@ -745,22 +863,44 @@ function AddressesStep({
               <Input value={a.city} onChange={(e) => update(i, { city: e.target.value })} />
             </Field>
             <Field label="State">
-              <GstStateSelect value={a.state} onChange={(code) => update(i, { state: code })} allowOutside />
+              <GstStateSelect
+                value={a.state}
+                onChange={(code) => update(i, { state: code })}
+                allowOutside
+              />
             </Field>
             <Field label="Pincode">
-              <Input value={a.pincode} onChange={(e) => update(i, { pincode: e.target.value })} placeholder="400001" />
+              <Input
+                value={a.pincode}
+                onChange={(e) => update(i, { pincode: e.target.value })}
+                placeholder="400001"
+              />
             </Field>
             <label className="flex items-end gap-2 pb-2 text-sm text-ink-muted">
-              <input type="checkbox" checked={a.isPrimary} onChange={(e) => update(i, { isPrimary: e.target.checked })} />
+              <input
+                type="checkbox"
+                checked={a.isPrimary}
+                onChange={(e) => update(i, { isPrimary: e.target.checked })}
+              />
               Primary
             </label>
           </div>
           <div className="mt-2 text-right">
-            <RemoveButton onClick={() => set('addresses', s.addresses.filter((_, j) => j !== i))} />
+            <RemoveButton
+              onClick={() =>
+                set(
+                  'addresses',
+                  s.addresses.filter((_, j) => j !== i),
+                )
+              }
+            />
           </div>
         </div>
       ))}
-      <AddButton label="Add address" onClick={() => set('addresses', [...s.addresses, emptyAddr()])} />
+      <AddButton
+        label="Add address"
+        onClick={() => set('addresses', [...s.addresses, emptyAddr()])}
+      />
     </div>
   );
 }
@@ -777,7 +917,10 @@ function OwnershipStep({
 }): JSX.Element {
   return (
     <div className="space-y-4">
-      <Field label="Client relationship (§2)" hint="Group / business family lives on the client record.">
+      <Field
+        label="Client relationship (§2)"
+        hint="Group / business family lives on the client record."
+      >
         <Select value={s.clientId} onChange={(e) => set('clientId', e.target.value)}>
           <option value="">— None yet —</option>
           {clients.map((c) => (
@@ -804,35 +947,51 @@ function ListingStep({
   set: <K extends keyof State>(k: K, v: State[K]) => void;
 }): JSX.Element {
   const update = (i: number, patch: Partial<ListingRow>): void =>
-    set('listings', s.listings.map((r, j) => (j === i ? { ...r, ...patch } : r)));
+    set(
+      'listings',
+      s.listings.map((r, j) => (j === i ? { ...r, ...patch } : r)),
+    );
   return (
     <div className="space-y-4">
-      <div className="grid grid-cols-2 gap-4">
+      <div className="grid grid-cols-2 max-md:grid-cols-1 gap-4">
         <Field label="Listing status">
           <Select value={s.listingStatus} onChange={(e) => set('listingStatus', e.target.value)}>
             {LISTING_STATUSES.map((v) => (
-              <option key={v} value={v}>{humanize(v)}</option>
+              <option key={v} value={v}>
+                {humanize(v)}
+              </option>
             ))}
           </Select>
         </Field>
         <Field label="Regulated sector (§15)" hint="Stored as a regulatory fact.">
-          <Input value={s.regulatedSector} onChange={(e) => set('regulatedSector', e.target.value)} placeholder="nbfc / banking / …" />
+          <Input
+            value={s.regulatedSector}
+            onChange={(e) => set('regulatedSector', e.target.value)}
+            placeholder="nbfc / banking / …"
+          />
         </Field>
       </div>
       {s.listings.map((l, i) => (
         <div key={i} className="rounded-lg border border-line p-3">
-          <div className="grid grid-cols-3 gap-3">
+          <div className="grid grid-cols-3 max-md:grid-cols-1 gap-3">
             <Field label="Exchange">
               <Select value={l.exchange} onChange={(e) => update(i, { exchange: e.target.value })}>
                 {EXCHANGES.map((v) => (
-                  <option key={v} value={v}>{v.toUpperCase()}</option>
+                  <option key={v} value={v}>
+                    {v.toUpperCase()}
+                  </option>
                 ))}
               </Select>
             </Field>
             <Field label="Security">
-              <Select value={l.securityType} onChange={(e) => update(i, { securityType: e.target.value })}>
+              <Select
+                value={l.securityType}
+                onChange={(e) => update(i, { securityType: e.target.value })}
+              >
                 {SECURITY_TYPES.map((v) => (
-                  <option key={v} value={v}>{humanize(v)}</option>
+                  <option key={v} value={v}>
+                    {humanize(v)}
+                  </option>
                 ))}
               </Select>
             </Field>
@@ -841,11 +1000,21 @@ function ListingStep({
             </Field>
           </div>
           <div className="mt-2 text-right">
-            <RemoveButton onClick={() => set('listings', s.listings.filter((_, j) => j !== i))} />
+            <RemoveButton
+              onClick={() =>
+                set(
+                  'listings',
+                  s.listings.filter((_, j) => j !== i),
+                )
+              }
+            />
           </div>
         </div>
       ))}
-      <AddButton label="Add listing line" onClick={() => set('listings', [...s.listings, emptyListing()])} />
+      <AddButton
+        label="Add listing line"
+        onClick={() => set('listings', [...s.listings, emptyListing()])}
+      />
     </div>
   );
 }
@@ -859,39 +1028,72 @@ function FinancialsStep({
   set: <K extends keyof State>(k: K, v: State[K]) => void;
 }): JSX.Element {
   const update = (i: number, patch: Partial<FinRow>): void =>
-    set('financials', s.financials.map((r, j) => (j === i ? { ...r, ...patch } : r)));
+    set(
+      'financials',
+      s.financials.map((r, j) => (j === i ? { ...r, ...patch } : r)),
+    );
   return (
     <div className="space-y-3">
-      <p className="text-sm text-ink-muted">Stored by financial year and never overwritten (§16).</p>
+      <p className="text-sm text-ink-muted">
+        Stored by financial year and never overwritten (§16).
+      </p>
       {s.financials.map((f, i) => (
         <div key={i} className="rounded-lg border border-line p-3">
-          <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">
+          <div className="grid grid-cols-2 max-md:grid-cols-1 gap-3 sm:grid-cols-3">
             <Field label="Financial year">
-              <Input value={f.financialYear} onChange={(e) => update(i, { financialYear: e.target.value })} placeholder="2024-25" />
+              <Input
+                value={f.financialYear}
+                onChange={(e) => update(i, { financialYear: e.target.value })}
+                placeholder="2024-25"
+              />
             </Field>
             <Field label="Turnover (₹)">
-              <Input value={f.turnover} onChange={(e) => update(i, { turnover: e.target.value })} inputMode="decimal" />
+              <Input
+                value={f.turnover}
+                onChange={(e) => update(i, { turnover: e.target.value })}
+                inputMode="decimal"
+              />
             </Field>
             <Field label="Net worth (₹)">
-              <Input value={f.netWorth} onChange={(e) => update(i, { netWorth: e.target.value })} inputMode="decimal" />
+              <Input
+                value={f.netWorth}
+                onChange={(e) => update(i, { netWorth: e.target.value })}
+                inputMode="decimal"
+              />
             </Field>
             <Field label="Total borrowings (₹)">
-              <Input value={f.totalBorrowings} onChange={(e) => update(i, { totalBorrowings: e.target.value })} inputMode="decimal" />
+              <Input
+                value={f.totalBorrowings}
+                onChange={(e) => update(i, { totalBorrowings: e.target.value })}
+                inputMode="decimal"
+              />
             </Field>
             <Field label="Source">
               <Select value={f.source} onChange={(e) => update(i, { source: e.target.value })}>
                 {FINANCIAL_SOURCES.map((v) => (
-                  <option key={v} value={v}>{humanize(v)}</option>
+                  <option key={v} value={v}>
+                    {humanize(v)}
+                  </option>
                 ))}
               </Select>
             </Field>
           </div>
           <div className="mt-2 text-right">
-            <RemoveButton onClick={() => set('financials', s.financials.filter((_, j) => j !== i))} />
+            <RemoveButton
+              onClick={() =>
+                set(
+                  'financials',
+                  s.financials.filter((_, j) => j !== i),
+                )
+              }
+            />
           </div>
         </div>
       ))}
-      <AddButton label="Add financial year" onClick={() => set('financials', [...s.financials, emptyFin()])} />
+      <AddButton
+        label="Add financial year"
+        onClick={() => set('financials', [...s.financials, emptyFin()])}
+      />
     </div>
   );
 }
@@ -906,25 +1108,55 @@ function BusinessStep({
   set: <K extends keyof State>(k: K, v: State[K]) => void;
   industries: Industry[];
 }): JSX.Element {
-  const flags: (keyof State['act'])[] = ['manufacturing', 'trading', 'services', 'import', 'export', 'ecommerce', 'regulated'];
+  const flags: (keyof State['act'])[] = [
+    'manufacturing',
+    'trading',
+    'services',
+    'import',
+    'export',
+    'ecommerce',
+    'regulated',
+  ];
   return (
     <div className="space-y-4">
       <Field label="Primary industry">
-        <Select value={s.primaryIndustrySlug} onChange={(e) => set('primaryIndustrySlug', e.target.value)}>
+        <Select
+          value={s.primaryIndustrySlug}
+          onChange={(e) => set('primaryIndustrySlug', e.target.value)}
+        >
           <option value="">— Select —</option>
           {industries.map((i) => (
-            <option key={i.id} value={i.slug}>{i.name}</option>
+            <option key={i.id} value={i.slug}>
+              {i.name}
+            </option>
           ))}
         </Select>
       </Field>
       <Field label="Business description">
-        <Textarea value={s.businessDescription} onChange={(e) => set('businessDescription', e.target.value)} rows={3} />
+        <Textarea
+          value={s.businessDescription}
+          onChange={(e) => set('businessDescription', e.target.value)}
+          rows={3}
+        />
       </Field>
       <Field label="Activities">
         <div className="flex flex-wrap gap-2">
           {flags.map((f) => (
-            <label key={f} className={cn('cursor-pointer rounded-lg border px-3 py-1.5 text-sm', s.act[f] ? 'border-primary-500 bg-primary-50 text-primary-700' : 'border-line text-ink-muted')}>
-              <input type="checkbox" className="sr-only" checked={s.act[f]} onChange={(e) => set('act', { ...s.act, [f]: e.target.checked })} />
+            <label
+              key={f}
+              className={cn(
+                'cursor-pointer rounded-lg border px-3 py-1.5 text-sm',
+                s.act[f]
+                  ? 'border-primary-500 bg-primary-50 text-primary-700'
+                  : 'border-line text-ink-muted',
+              )}
+            >
+              <input
+                type="checkbox"
+                className="sr-only"
+                checked={s.act[f]}
+                onChange={(e) => set('act', { ...s.act, [f]: e.target.checked })}
+              />
               {humanize(f)}
             </label>
           ))}
@@ -949,14 +1181,23 @@ function AccountingStep({
         Engine&rsquo;s, not this form (§19).
       </p>
       <Field label="Current accounting framework">
-        <Select value={s.currentAccountingFramework} onChange={(e) => set('currentAccountingFramework', e.target.value)}>
+        <Select
+          value={s.currentAccountingFramework}
+          onChange={(e) => set('currentAccountingFramework', e.target.value)}
+        >
           {ACCOUNTING_FRAMEWORKS.map((v) => (
-            <option key={v} value={v}>{humanize(v)}</option>
+            <option key={v} value={v}>
+              {humanize(v)}
+            </option>
           ))}
         </Select>
       </Field>
       <label className="flex items-center gap-2 text-sm text-ink-muted">
-        <input type="checkbox" checked={s.isGovernmentCompany} onChange={(e) => set('isGovernmentCompany', e.target.checked)} />
+        <input
+          type="checkbox"
+          checked={s.isGovernmentCompany}
+          onChange={(e) => set('isGovernmentCompany', e.target.checked)}
+        />
         Government company (structured fact for the engine)
       </label>
     </div>
@@ -987,44 +1228,77 @@ function ContactsStep({
   set: <K extends keyof State>(k: K, v: State[K]) => void;
 }): JSX.Element {
   const update = (i: number, patch: Partial<ContactRow>): void =>
-    set('contacts', s.contacts.map((r, j) => (j === i ? { ...r, ...patch } : r)));
+    set(
+      'contacts',
+      s.contacts.map((r, j) => (j === i ? { ...r, ...patch } : r)),
+    );
   return (
     <div className="space-y-3">
       {s.contacts.map((c, i) => (
         <div key={i} className="rounded-lg border border-line p-3">
-          <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">
+          <div className="grid grid-cols-2 max-md:grid-cols-1 gap-3 sm:grid-cols-3">
             <Field label="Name">
               <Input value={c.fullName} onChange={(e) => update(i, { fullName: e.target.value })} />
             </Field>
             <Field label="Designation">
-              <Input value={c.designation} onChange={(e) => update(i, { designation: e.target.value })} />
+              <Input
+                value={c.designation}
+                onChange={(e) => update(i, { designation: e.target.value })}
+              />
             </Field>
             <Field label="Email">
-              <Input type="email" value={c.email} onChange={(e) => update(i, { email: e.target.value })} />
+              <Input
+                type="email"
+                value={c.email}
+                onChange={(e) => update(i, { email: e.target.value })}
+              />
             </Field>
             <Field label="Type">
-              <Select value={c.contactType} onChange={(e) => update(i, { contactType: e.target.value })}>
+              <Select
+                value={c.contactType}
+                onChange={(e) => update(i, { contactType: e.target.value })}
+              >
                 <option value="">—</option>
                 {CONTACT_TYPES.map((v) => (
-                  <option key={v} value={v}>{humanize(v)}</option>
+                  <option key={v} value={v}>
+                    {humanize(v)}
+                  </option>
                 ))}
               </Select>
             </Field>
             <label className="flex items-end gap-2 pb-2 text-sm text-ink-muted">
-              <input type="checkbox" checked={c.isPrimary} onChange={(e) => update(i, { isPrimary: e.target.checked })} />
+              <input
+                type="checkbox"
+                checked={c.isPrimary}
+                onChange={(e) => update(i, { isPrimary: e.target.checked })}
+              />
               Primary
             </label>
             <label className="flex items-end gap-2 pb-2 text-sm text-ink-muted">
-              <input type="checkbox" checked={c.isPortalUser} onChange={(e) => update(i, { isPortalUser: e.target.checked })} />
+              <input
+                type="checkbox"
+                checked={c.isPortalUser}
+                onChange={(e) => update(i, { isPortalUser: e.target.checked })}
+              />
               Portal user
             </label>
           </div>
           <div className="mt-2 text-right">
-            <RemoveButton onClick={() => set('contacts', s.contacts.filter((_, j) => j !== i))} />
+            <RemoveButton
+              onClick={() =>
+                set(
+                  'contacts',
+                  s.contacts.filter((_, j) => j !== i),
+                )
+              }
+            />
           </div>
         </div>
       ))}
-      <AddButton label="Add contact" onClick={() => set('contacts', [...s.contacts, emptyContact()])} />
+      <AddButton
+        label="Add contact"
+        onClick={() => set('contacts', [...s.contacts, emptyContact()])}
+      />
     </div>
   );
 }
@@ -1052,7 +1326,7 @@ function ReviewStep({
   ];
   return (
     <div className="space-y-4">
-      <div className="grid grid-cols-2 gap-x-6 gap-y-1.5 text-sm sm:grid-cols-3">
+      <div className="grid grid-cols-2 max-md:grid-cols-1 gap-x-6 gap-y-1.5 text-sm sm:grid-cols-3">
         {rows.map(([k, v]) => (
           <div key={k} className="flex justify-between border-b border-line/60 py-1">
             <span className="text-ink-faint">{k}</span>
@@ -1093,7 +1367,10 @@ function AddButton({ label, onClick }: { label: string; onClick: () => void }): 
 }
 function RemoveButton({ onClick }: { onClick: () => void }): JSX.Element {
   return (
-    <button onClick={onClick} className="inline-flex items-center gap-1 text-xs text-danger-600 hover:text-danger-700">
+    <button
+      onClick={onClick}
+      className="inline-flex items-center gap-1 text-xs text-danger-600 hover:text-danger-700"
+    >
       <Trash2 className="h-3.5 w-3.5" /> Remove
     </button>
   );
@@ -1103,11 +1380,16 @@ function RemoveButton({ onClick }: { onClick: () => void }): JSX.Element {
 function computeMissing(s: State, typeCategory: string): { code: string; label: string }[] {
   const out: { code: string; label: string }[] = [];
   if (!s.pan.trim()) out.push({ code: 'pan', label: 'PAN not recorded' });
-  if (!s.incorporationDate) out.push({ code: 'incorporation_date', label: 'Date of incorporation/birth not recorded' });
-  if (!s.legalStatus) out.push({ code: 'legal_status', label: 'Legal/operational status not assessed' });
-  if (s.registrations.length === 0) out.push({ code: 'registrations', label: 'No registrations recorded' });
-  if (!s.contacts.some((c) => c.isPrimary)) out.push({ code: 'primary_contact', label: 'No primary contact recorded' });
-  if (s.financials.length === 0) out.push({ code: 'financials', label: 'No financial year recorded' });
+  if (!s.incorporationDate)
+    out.push({ code: 'incorporation_date', label: 'Date of incorporation/birth not recorded' });
+  if (!s.legalStatus)
+    out.push({ code: 'legal_status', label: 'Legal/operational status not assessed' });
+  if (s.registrations.length === 0)
+    out.push({ code: 'registrations', label: 'No registrations recorded' });
+  if (!s.contacts.some((c) => c.isPrimary))
+    out.push({ code: 'primary_contact', label: 'No primary contact recorded' });
+  if (s.financials.length === 0)
+    out.push({ code: 'financials', label: 'No financial year recorded' });
   if (typeCategory === 'company' && !s.registrations.some((r) => r.registrationType === 'cin'))
     out.push({ code: 'cin', label: 'CIN not recorded for a company' });
   if (typeCategory === 'llp' && !s.registrations.some((r) => r.registrationType === 'llpin'))
@@ -1119,7 +1401,10 @@ function computeMissing(s: State, typeCategory: string): { code: string; label: 
 function buildPayload(s: State): Record<string, unknown> {
   const regulatoryAttributes: Record<string, unknown>[] = [];
   if (s.regulatedSector.trim())
-    regulatoryAttributes.push({ attributeCode: 'regulated_sector', valueText: s.regulatedSector.trim() });
+    regulatoryAttributes.push({
+      attributeCode: 'regulated_sector',
+      valueText: s.regulatedSector.trim(),
+    });
   if (s.isGovernmentCompany)
     regulatoryAttributes.push({ attributeCode: 'is_government_company', valueBoolean: true });
 
@@ -1133,14 +1418,18 @@ function buildPayload(s: State): Record<string, unknown> {
     officeCode: s.officeCode,
     ...(s.clientId ? { clientId: s.clientId } : {}),
     ...(clean(s.pan) ? { pan: s.pan.trim().toUpperCase() } : {}),
-    ...(clean(s.countryOfIncorporation) ? { countryOfIncorporation: s.countryOfIncorporation.trim().toUpperCase() } : {}),
+    ...(clean(s.countryOfIncorporation)
+      ? { countryOfIncorporation: s.countryOfIncorporation.trim().toUpperCase() }
+      : {}),
     status: s.status,
     ...(s.legalStatus ? { legalStatus: s.legalStatus } : {}),
     listingStatus: s.listingStatus,
     currentAccountingFramework: s.currentAccountingFramework,
     ...(s.incorporationDate ? { incorporationDate: s.incorporationDate } : {}),
     ...(clean(s.roc) ? { roc: s.roc.trim() } : {}),
-    ...(num(s.authorisedCapital) !== undefined ? { authorisedCapital: num(s.authorisedCapital) } : {}),
+    ...(num(s.authorisedCapital) !== undefined
+      ? { authorisedCapital: num(s.authorisedCapital) }
+      : {}),
     ...(num(s.paidUpCapital) !== undefined ? { paidUpCapital: num(s.paidUpCapital) } : {}),
     ...(num(s.llpContribution) !== undefined ? { llpContribution: num(s.llpContribution) } : {}),
     ...(clean(s.businessDescription) ? { businessDescription: s.businessDescription.trim() } : {}),
@@ -1181,7 +1470,13 @@ function buildPayload(s: State): Record<string, unknown> {
       ? { businessActivities: [{ industrySlug: s.primaryIndustrySlug, isPrimary: true }] }
       : {}),
     ...(s.listings.length
-      ? { listings: s.listings.map((l) => ({ exchange: l.exchange, securityType: l.securityType, ...(clean(l.symbol) ? { symbol: l.symbol.trim() } : {}) })) }
+      ? {
+          listings: s.listings.map((l) => ({
+            exchange: l.exchange,
+            securityType: l.securityType,
+            ...(clean(l.symbol) ? { symbol: l.symbol.trim() } : {}),
+          })),
+        }
       : {}),
     ...(regulatoryAttributes.length ? { regulatoryAttributes } : {}),
     ...(s.financials.length
@@ -1193,7 +1488,9 @@ function buildPayload(s: State): Record<string, unknown> {
               source: f.source,
               ...(num(f.turnover) !== undefined ? { turnover: num(f.turnover) } : {}),
               ...(num(f.netWorth) !== undefined ? { netWorth: num(f.netWorth) } : {}),
-              ...(num(f.totalBorrowings) !== undefined ? { totalBorrowings: num(f.totalBorrowings) } : {}),
+              ...(num(f.totalBorrowings) !== undefined
+                ? { totalBorrowings: num(f.totalBorrowings) }
+                : {}),
             })),
         }
       : {}),

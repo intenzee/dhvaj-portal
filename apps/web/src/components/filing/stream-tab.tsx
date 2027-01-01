@@ -466,10 +466,10 @@ export function StreamTab({
                         {p.quarter}
                       </p>
                     )}
-                    <div className="flex flex-wrap items-center hover:bg-surface-sunken/50">
+                    <div className="flex flex-wrap items-center hover:bg-surface-sunken/50 max-md:justify-end">
                       <button
                         type="button"
-                        className="group flex min-w-0 flex-1 flex-wrap items-center gap-2 px-4 py-2 text-left"
+                        className="group flex min-w-0 flex-1 flex-wrap items-center gap-2 px-4 py-2 text-left max-md:min-h-12 max-md:basis-full"
                         aria-expanded={open}
                         onClick={() => url.set({ [param.key]: open ? null : param.value })}
                       >
@@ -492,7 +492,7 @@ export function StreamTab({
                               ))}
                         </span>
                         {p.nextAction && (
-                          <span className="ml-auto text-xs text-ink-muted">
+                          <span className="ml-auto text-xs text-ink-muted max-md:ml-0 max-md:basis-full">
                             Next: {p.nextAction}
                           </span>
                         )}
@@ -509,10 +509,13 @@ export function StreamTab({
                     {open && (
                       <div
                         data-open-period={p.periodKey}
-                        className="border-l-4 border-l-primary-600 bg-surface-sunken/40 px-4 py-3"
+                        className="border-l-4 border-l-primary-600 bg-surface-sunken/40 px-4 py-3 max-md:px-2"
                       >
                         {sectioned ? (
-                          <div className="grid gap-4 min-[1680px]:grid-cols-3" data-layout="stack-until-wide">
+                          <div
+                            className="grid gap-4 min-[1680px]:grid-cols-3"
+                            data-layout="stack-until-wide"
+                          >
                             {GST_SECTIONS.map((s) => (
                               <section
                                 key={s.key}

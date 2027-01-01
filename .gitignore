@@ -46,3 +46,6 @@ infra/terraform/.terraform/
 
 # Claude Code local overrides
 .claude/settings.local.json
+
+# Copied from pdfjs-dist by next.config.mjs
+apps/web/public/pdf.worker.min.mjs

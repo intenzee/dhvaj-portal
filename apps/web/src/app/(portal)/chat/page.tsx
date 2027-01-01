@@ -11,14 +11,25 @@ import { useAuth } from '@/lib/auth';
 import { EmptyState, PageHeader, Spinner } from '@/components/ui';
 import { ChatList } from '@/components/chat/chat-list';
 import { ChatThread } from '@/components/chat/chat-thread';
+import { useIsPhone } from '@/lib/use-is-phone';
 
 function Chat(): JSX.Element {
   const params = useSearchParams();
   const router = useRouter();
   const { principal } = useAuth();
   const open = params.get('c');
-  const go = (id: string | null) =>
-    router.replace(id ? `/chat?c=${id}` : '/chat', { scroll: false });
+  const phone = useIsPhone();
+  // On a phone a chat opens over the list, so Back returns to the list.
+  const pushed = useRef(false);
+  const go = (id: string | null): void => {
+    if (!id && pushed.current) {
+      pushed.current = false;
+      router.back();
+    } else if (id && !open && phone) {
+      pushed.current = true;
+      router.push(`/chat?c=${id}`, { scroll: false });
+    } else router.replace(id ? `/chat?c=${id}` : '/chat', { scroll: false });
+  };
   const toast = useToast();
 
   // Change list 12 — /chat?to=<person>&draft=<text> (a task's Chat link): open
@@ -59,9 +70,15 @@ function Chat(): JSX.Element {
     <>
       <PageHeader
         title="Chat"
+        className="max-md:hidden"
         subtitle="Direct messages with anyone in the firm — text, photos, voice messages and documents. Only the two of you can read a chat."
       />
-      <div className="grid h-[calc(100vh-13rem)] min-h-[28rem] overflow-hidden rounded-xl border border-line-strong bg-surface shadow-card md:grid-cols-[22rem_1fr]">
+      <div
+        className={cn(
+          'phone-fill grid h-[calc(100vh-13rem)] min-h-[28rem] overflow-hidden rounded-xl border border-line-strong bg-surface shadow-card md:grid-cols-[22rem_1fr]',
+          open && 'phone-over',
+        )}
+      >
         <div className={cn('min-h-0 min-w-0 border-r border-line', open && 'hidden md:block')}>
           <ChatList activeId={open} onOpen={(id) => go(id)} />
         </div>

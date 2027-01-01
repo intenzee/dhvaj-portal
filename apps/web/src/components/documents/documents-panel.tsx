@@ -37,6 +37,7 @@ import { Field, Input, Select } from '@/components/form';
 import { DocumentPreview } from '@/components/document-preview';
 import { detectKind } from '@/lib/file-kind';
 import { isM365File, prefetchM365Session } from '@/lib/m365';
+import { PdfView } from '@/components/pdf-view';
 
 /** How a document is filed — drives the list filter and pre-scopes new uploads. */
 export interface DocumentScope {
@@ -50,7 +51,15 @@ export interface DocumentScope {
  * complianceInstanceId.
  */
 export type DocumentListFilters = Partial<
-  Record<'stream' | 'financialYear' | 'periodKey' | 'section' | 'registrationId' | 'complianceInstanceId', string>
+  Record<
+    | 'stream'
+    | 'financialYear'
+    | 'periodKey'
+    | 'section'
+    | 'registrationId'
+    | 'complianceInstanceId',
+    string
+  >
 >;
 
 /** One version in a document's history (subset of the API detail response). */
@@ -145,7 +154,13 @@ export function DocumentsPanel({
   });
 
   // Required-documents checklist — only for a component-work period.
-  const checklistKey = ['engagement', engagementId, 'component-work', componentInstanceId, 'checklist'];
+  const checklistKey = [
+    'engagement',
+    engagementId,
+    'component-work',
+    componentInstanceId,
+    'checklist',
+  ];
   const checklist = useQuery({
     queryKey: checklistKey,
     queryFn: () =>
@@ -384,7 +399,7 @@ export function DocumentsPanel({
               onRestore={() => restore.mutate(selected)}
             />
           ) : (
-            <div className="flex h-full min-h-[16rem] items-center justify-center p-6 text-center text-sm text-ink-faint">
+            <div className="flex h-full min-h-[16rem] items-center max-md:hidden justify-center p-6 text-center text-sm text-ink-faint">
               Select a document to preview it here.
             </div>
           )}
@@ -614,7 +629,7 @@ function PreviewPane({
           <img src={preview.url} alt={doc.title} className="mx-auto max-h-[24rem] object-contain" />
         )}
         {!preview.loading && !preview.error && kind === 'pdf' && preview.url && (
-          <iframe title={doc.title} src={preview.url} className="h-[24rem] w-full border-0" />
+          <PdfView title={doc.title} url={preview.url} className="h-[24rem] w-full border-0" />
         )}
         {!preview.loading &&
           !preview.error &&
@@ -676,7 +691,8 @@ function PreviewPane({
                 onClick={() => reextract.mutate()}
                 title="Extract text for search (Azure Document Intelligence)"
               >
-                <ScanText className="h-4 w-4" /> {reextract.isPending ? 'Extracting…' : 'Extract text'}
+                <ScanText className="h-4 w-4" />{' '}
+                {reextract.isPending ? 'Extracting…' : 'Extract text'}
               </Button>
             )}
             {canManage && (
@@ -851,11 +867,7 @@ function UploadModal({
             Cancel
           </Button>
           <Button disabled={files.length === 0 || upload.isPending} onClick={() => upload.mutate()}>
-            {upload.isPending
-              ? 'Uploading…'
-              : multi
-                ? `Upload ${files.length} files`
-                : 'Upload'}
+            {upload.isPending ? 'Uploading…' : multi ? `Upload ${files.length} files` : 'Upload'}
           </Button>
         </>
       }

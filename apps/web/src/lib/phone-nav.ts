@@ -89,5 +89,8 @@ export function stepTrail(trail: readonly string[], pathname: string): string[] 
 /** The name of the menu entry a screen sits under, for the top bar. */
 export function screenName(pathname: string): string {
   const href = activeNavHref(NAV_ITEMS, pathname);
-  return NAV_ITEMS.find((i) => i.href === href && href !== '/')?.label ?? '';
+  return (
+    NAV_ITEMS.find((i) => i.href === href && href !== '/')?.label ??
+    (pathname.startsWith('/quick-tasks') ? 'Quick tasks' : '')
+  );
 }

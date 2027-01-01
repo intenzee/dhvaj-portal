@@ -604,7 +604,7 @@ export function NewEngagementWizard(): JSX.Element {
                   </Select>
                 )}
               </Field>
-              <div className="grid grid-cols-3 gap-4">
+              <div className="grid grid-cols-3 max-md:grid-cols-1 gap-4">
                 <Field label="Financial year" required>
                   <Input
                     value={financialYear}

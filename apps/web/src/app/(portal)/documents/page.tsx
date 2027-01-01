@@ -118,12 +118,12 @@ export default function DocumentsPage(): JSX.Element {
     <div>
       <PageHeader title="Documents" subtitle="Evidence across every engagement you can access." />
 
-      <div className="filter-grid mb-4 flex flex-wrap items-center gap-2">
+      <div className="mb-4 flex flex-wrap items-center gap-2">
         <input
           value={search}
           onChange={(e) => reset(() => setSearch(e.target.value))}
           placeholder="Search title, file name, or contents…"
-          className="w-full max-w-xs rounded-md border border-line-strong px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-primary-500"
+          className="w-full max-w-xs rounded-md max-md:max-w-none border border-line-strong px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-primary-500"
         />
         <FilterChip
           label="All statuses"

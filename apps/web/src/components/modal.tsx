@@ -3,6 +3,7 @@
 import { useEffect, useRef, type ReactNode } from 'react';
 import { X } from 'lucide-react';
 import { PHONE_QUERY } from '@/lib/use-is-phone';
+import { useBackCloses } from '@/lib/use-back-closes';
 
 /** Open modals, innermost last — so Escape closes only the topmost one when a
  *  dialog opens another (e.g. a form inside a workspace). */
@@ -41,6 +42,7 @@ export function Modal({
   const isWorkspace = resolved === 'workspace';
   const onCloseRef = useRef(onClose);
   onCloseRef.current = onClose;
+  useBackCloses(open, onClose);
 
   useEffect(() => {
     if (!open) return;

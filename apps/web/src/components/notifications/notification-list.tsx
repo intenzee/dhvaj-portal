@@ -45,10 +45,10 @@ export function NotificationList({
               className="min-w-0 flex-1 text-left"
               title={href ? 'Open' : undefined}
             >
-              <div className="flex items-center gap-2">
+              <div className="flex items-center gap-2 max-md:flex-wrap max-md:gap-y-1">
                 <span
                   className={cn(
-                    'truncate text-sm',
+                    'truncate text-sm max-md:w-full max-md:whitespace-normal',
                     unread ? 'font-semibold text-ink' : 'text-ink-muted',
                   )}
                 >
@@ -58,9 +58,13 @@ export function NotificationList({
                   {NOTIFICATION_TYPE_LABEL[n.type as NotificationType] ?? humanize(n.type)}
                 </Badge>
                 {n.resolvedAt && <Badge tone="success">Done</Badge>}
-                {href && <ArrowRight className="h-3.5 w-3.5 text-ink-faint" />}
+                {href && <ArrowRight className="h-3.5 w-3.5 text-ink-faint max-md:hidden" />}
               </div>
-              {n.body && <p className="mt-0.5 truncate text-sm text-ink-muted">{n.body}</p>}
+              {n.body && (
+                <p className="mt-0.5 truncate text-sm text-ink-muted max-md:line-clamp-3 max-md:whitespace-normal">
+                  {n.body}
+                </p>
+              )}
               <p className="mt-0.5 text-xs text-ink-faint">{formatDate(n.createdAt)}</p>
             </button>
             <div className="flex shrink-0 items-center gap-1">
@@ -69,7 +73,7 @@ export function NotificationList({
                   onClick={() => onRead(n.id)}
                   title="Mark read"
                   aria-label={`Mark read: ${n.title}`}
-                  className="rounded-lg p-1.5 text-ink-faint hover:bg-surface-sunken hover:text-ink"
+                  className="tap rounded-lg p-1.5 text-ink-faint hover:bg-surface-sunken hover:text-ink"
                 >
                   <Check className="h-4 w-4" />
                 </button>
@@ -78,7 +82,7 @@ export function NotificationList({
                 onClick={() => onDismiss(n.id)}
                 title="Dismiss"
                 aria-label={`Dismiss: ${n.title}`}
-                className="rounded-lg p-1.5 text-ink-faint hover:bg-surface-sunken hover:text-ink"
+                className="tap rounded-lg p-1.5 text-ink-faint hover:bg-surface-sunken hover:text-ink"
               >
                 <X className="h-4 w-4" />
               </button>

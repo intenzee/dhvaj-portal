@@ -308,7 +308,7 @@ export function AddressModal({
         <Field label="Address line" required>
           <Input value={line1} onChange={(e) => setLine1(e.target.value)} />
         </Field>
-        <div className="grid grid-cols-3 gap-3">
+        <div className="grid grid-cols-3 max-md:grid-cols-1 gap-3">
           <Field label="City">
             <Input value={city} onChange={(e) => setCity(e.target.value)} />
           </Field>
@@ -412,7 +412,7 @@ export function RelationshipModal({
               ))}
           </ul>
         )}
-        <div className="grid grid-cols-3 gap-3">
+        <div className="grid grid-cols-3 max-md:grid-cols-1 gap-3">
           <Field label="Who">
             <Select
               value={subject}
@@ -552,7 +552,7 @@ export function ListingModal({
         />
       }
     >
-      <div className="grid grid-cols-3 gap-3">
+      <div className="grid grid-cols-3 max-md:grid-cols-1 gap-3">
         <Field label="Exchange">
           <Select value={exchange} onChange={(e) => setExchange(e.target.value)}>
             {EXCHANGES.map((x) => (
